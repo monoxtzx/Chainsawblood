@@ -2677,6 +2677,7 @@ function drawAnime(c, A, f, u, ox, oy) {
   const sk = A.sk, sk2 = A.sk2;
   if (A.back) A.back(U, o, f);
   if (A.hairBack) A.hairBack(U, o, f);
+  if (A.cBack) A.cBack(U, o, f); // costume pieces behind the body (capes, tails, back half of a swim ring)
   // --- back arm ---
   const arm = (H, sh, hand, sleeve, skin) => { const el = [(sh[0] + hand[0]) / 2 - 0.8, (sh[1] + hand[1]) / 2 + 0.6]; H.t(sh, el, 2.6, sleeve); if (A.rolled) { H.t(el, hand, 2, skin); H.e(el[0], el[1], 1.5, 1.3, sleeve); H.e(hand[0], hand[1], 1.2, 1.2, skin); return; } H.t(el, hand, A.bareArms ? 2 : 2.4, A.bareArms ? skin : (A.cuffs ? sleeve : sleeve)); if (!A.bareArms) H.t([hand[0] - (hand[0] - el[0]) * 0.25, hand[1] - (hand[1] - el[1]) * 0.25], hand, 2, skin); if (A.wristCuff) H.t([hand[0] - (hand[0] - el[0]) * 0.34, hand[1] - (hand[1] - el[1]) * 0.34], [hand[0] - (hand[0] - el[0]) * 0.14, hand[1] - (hand[1] - el[1]) * 0.14], 2.3, A.wristCuff); H.e(hand[0], hand[1], 1.2, 1.2, skin); };
   arm(U, [-3, -20], [o.hb[0] - o.lean * 0.5, o.hb[1] - o.bob], A.sleeve2 || A.sleeve, sk2);
@@ -2712,6 +2713,7 @@ function drawAnime(c, A, f, u, ox, oy) {
   if (A.ribbon) { U.r(-0.6, -21, 2.6, 1.2, A.ribbon); U.r(0.2, -19.8, 1, 2, A.ribbon); }
   if (A.belt) { U.r(-3.7, -13, 7.4, 1, A.belt); if (A.buckle) U.r(0, -13, 1.4, 1, A.buckle); }
   if (A.cord) { U.r(0.4, -17.5, 1, 1.4, A.cord); U.r(-0.2, -17.8, 2.2, 0.8, '#2a2a30'); } // Denji's starter cord on the chest
+  if (A.cMid) A.cMid(U, o, f); // costume pieces over the torso / lower garment
   // --- head ---
   U.r(-0.6, -23.4, 2.4, 2.4, sk2);
   U.e(0.4, -27.8, 5.3, 5.5, sk); U.p([[-3.6, -26.5], [5.4, -26.5], [4.6, -23.8], [2.4, -22.4], [0, -22.6], [-2.6, -24]], sk);
@@ -2734,9 +2736,11 @@ function drawAnime(c, A, f, u, ox, oy) {
     A.hairFront(U, o, f); if (!A.noFaceClip) c.restore();
   }
   if (A.faceFx) A.faceFx(U, o, f);
+  if (A.cFace) A.cFace(U, o, f);
   // --- front arm + weapon ---
   if (A.weaponBack) A.weaponBack(U, o, f);
   arm(U, [3, -20], o.hf, A.sleeve, sk);
+  if (A.cFront) A.cFront(U, o, f);
   if (A.weapon) A.weapon(U, o, f);
 }
 
@@ -3481,6 +3485,103 @@ const BUNNY_LOOK_MODEST = L => ({ top: 'suit', jacket: '#16141a', jacket2: '#0e0
   bottom: 'shorts', shorts: '#16141a', shorts2: '#3a3842', skirt: null, skirt2: null, thigh: '#efe2c8', thigh2: '#d6c6a8', shin: '#efe2c8', shin2: '#d6c6a8', sho: '#121216', sho2: '#121216', wristCuff: '#f4f4f4', bowtie: '#16141a', bunnyTail: true });
 const BUNNY_LOOK = L => ({ top: 'bunny', bottom: null, bareArms: true, rolled: false, sleeve: L.sk, sleeve2: L.sk2, shirt: L.sk, shirt2: L.sk2, jacket: null, jacket2: null, jacket3: null, vest: null, tie: null, ribbon: null, belt: null, buckle: null, cord: null, print: null,
   thigh: '#3a2e38', thigh2: '#2c232b', shin: '#3a2e38', shin2: '#2c232b', sho: '#121216', sho2: '#121216', sole: '#2a2830', wristCuff: '#f4f4f4', leo: '#16141a' });
+// ---- costumes v2: whole new clothing shapes + props, animated (baked as 4 phases like weapon skins), tiered by price ----
+// Asa (a high-school student) always gets modest versions; adult women's swimwear is one-piece only.
+SHOP.FEM = ['power', 'kobeni', 'reze', 'himeno', 'asa', 'quanxi'];
+SHOP.BUNNY.look = L => BUNNY_LOOK(L); SHOP.BUNNY.head = 'bunnyears';
+SHOP.BUNNY_ASA.look = L => BUNNY_LOOK_MODEST(L); SHOP.BUNNY_ASA.head = 'bunnyears';
+const CPH = () => WFX.ph || 0;
+const COS_CLEAR = { vest: null, tie: null, ribbon: null, belt: null, buckle: null, cord: null, print: null, bowtie: null, bunnyTail: null, wristCuff: null, leo: null, rolled: false, bareArms: false, cuffs: null,
+  top: null, bottom: null, skirt: null, skirt2: null, shorts: null, shorts2: null, jacket: null, jacket2: null, jacket3: null, sole: null, cBack: null, cMid: null, cFront: null, cFace: null };
+const cosL = o => Object.assign({}, COS_CLEAR, o);
+const COS_FX = {
+  pompom(H, x, y, ph, c1, c2) { const j = [[0, 0], [0.5, -0.5], [0, -0.8], [-0.5, -0.3]][ph]; x += j[0]; y += j[1];
+    for (let i = 0; i < 7; i++) { const a = i * 0.9 + ph * 0.55, r = 1.7 + (i % 2) * 0.5; H.e(x + Math.cos(a) * r, y + Math.sin(a) * r, 1.3, 1.3, i % 2 ? c2 : c1); }
+    H.e(x, y, 1.2, 1.2, c1); H.px(x + Math.cos(ph * 1.6) * 2.6, y + Math.sin(ph * 1.6) * 2.6, '#ffffff'); },
+  drips(H) { const ph = CPH(); for (let i = 0; i < 3; i++) { const k = (ph + i) % 4; H.px(-3.6 + i * 3.4, -15 + k * 3.4, k < 3 ? '#8ad8ff' : '#8ad8ff70'); }
+    if (ph === 0) { H.px(4.6, -24, '#ffffff'); H.px(4.6, -25, '#ffffff80'); H.px(3.6, -24, '#ffffff80'); } if (ph === 2) H.px(-5.6, -19, '#ffffff'); },
+  snow(H) { const ph = CPH(); for (let i = 0; i < 5; i++) { const k = (ph + i) % 4; H.px(-11 + i * 5.4 + (i % 2 ? k * 0.4 : -k * 0.4), -35 + k * 8 + (i % 3) * 3, i % 2 ? '#ffffff' : '#d8ecff'); } },
+  petals(H) { const ph = CPH(); for (let i = 0; i < 3; i++) { const k = (ph + i) % 4, x = -10 + i * 8 + k * 0.9, y = -33 + k * 7 + i * 4; H.r(x, y, 1.4, 0.8, '#ff8ab0'); H.px(x + 0.8, y - 0.4, '#ffd0e0'); } },
+  stars(H) { const ph = CPH(); [[-11, -31], [10, -27], [-10, -8], [11, -13]].forEach(([x, y], i) => { const k = (ph + i) % 4; if (k < 2) { H.px(x, y, '#fff8c0'); if (k === 0) for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) H.px(x + dx, y + dy, '#fff8c090'); } }); },
+  bubbles(H) { const ph = CPH(); for (let i = 0; i < 3; i++) { const k = (ph + i * 1.3) % 4, x = [8, -9, 10][i] + (k % 2 ? 0.5 : -0.5), y = [-12, -20, -26][i] - k * 2.4; H.e(x, y, 0.9, 0.9, '#bfe8ff'); H.px(x - 0.4, y - 0.5, '#ffffff'); } },
+  duckRing(H, front) { const ph = CPH(), y = -11.6 + [0, -0.6, -1, -0.6][ph], Y = '#ffd424', Y2 = '#e0a812';
+    if (!front) { H.e(0.2, y - 0.8, 7.8, 2.4, Y2); H.p([[-7.2, y - 1.4], [-9.6, y - 3.6], [-8.4, y - 0.8]], Y); return; }
+    H.e(0.2, y + 0.6, 7.8, 2.3, Y); H.l(-6, y + 0.2, -2, y + 1.8, '#fff4a0'); H.l(-5.6, y + 2.4, 4, y + 2.6, Y2);
+    H.e(6.9, y - 2.2, 1.6, 2.4, Y); H.e(7.6, y - 4.8, 2.1, 1.9, Y); H.px(8.2, y - 5.4, '#14100e'); H.px(7.4, y - 4.2, '#ff9a6a');
+    const op = ph === 2; H.p([[9.2, y - 5.1], [11.4, y - 4.8 - (op ? 0.7 : 0)], [9.2, y - 4.1]], '#ff8a1a'); if (op) H.p([[9.2, y - 4.1], [11, y - 3.4], [9.2, y - 3.6]], '#e0681a');
+    if (ph === 1 || ph === 2) { H.px(9.6, y - 7.4, '#ffffff'); H.px(10.6, y - 8, '#ffffffa0'); } },
+};
+const SWIM_LOOK = (L, cid) => { const fem = SHOP.FEM.includes(cid), B = '#2a8ad8', B2 = '#1a5ea0', W = '#f4f4f4', SD = '#ffd040', SD2 = '#d8a820';
+  if (cid === 'asa') return cosL({ shirt: B, shirt2: B2, sleeve: B, sleeve2: B2, wristCuff: W, bottom: 'shorts', shorts: '#1a3a6a', shorts2: '#2a5a9a', thigh: '#1a3a6a', thigh2: '#14304e', shin: '#1a3a6a', shin2: '#14304e', sho: SD, sho2: SD2,
+    cMid: H => { H.l(-3.6, -17.2, 3.6, -17.2, W); H.r(-1.8, -22.2, 4.6, 1, B2); COS_FX.drips(H); } });
+  if (fem) return cosL({ shirt: B, shirt2: B2, bareArms: true, sleeve: L.sk, sleeve2: L.sk2, thigh: L.sk, thigh2: L.sk2, shin: L.sk, shin2: L.sk2, sho: SD, sho2: SD2,
+    cMid: H => { H.p([[-0.4, -21.4], [2.4, -21.4], [1, -19.8]], L.sk); H.p([[-3.9, -13.4], [3.9, -13.4], [4.9, -9.4], [-4.9, -9.4]], B); H.p([[-3.9, -13.4], [-2.2, -13.4], [-2.6, -9.4], [-4.9, -9.4]], B2); H.l(-4.7, -9.6, 4.7, -9.6, W);
+      [[-2, -18], [1.6, -16.4], [-1, -14.6], [2.6, -19.6], [-2.8, -11.4], [1.8, -11.2], [3.6, -12.6]].forEach(([x, y]) => H.px(x, y, W)); COS_FX.drips(H); } });
+  return cosL({ shirt: L.sk, shirt2: L.sk2, bareArms: true, sleeve: L.sk, sleeve2: L.sk2, bottom: 'shorts', shorts: B, shorts2: W, thigh: L.sk, thigh2: L.sk2, shin: L.sk, shin2: L.sk2, sho: SD, sho2: SD2,
+    cMid: H => { H.l(0.6, -19, 0.6, -14.5, L.sk2); H.l(-3.6, -13.2, 3.6, -13.2, W); H.r(2.6, -12.6, 1, 2.6, W); COS_FX.drips(H); } });
+};
+SHOP.COSTUMES = [
+  { id: 'pajama', th: 'ชุดนอนลายทาง', price: 140, anim: true, head: 'nightcap', desc: 'ชุดนอนฟ้าลายทาง รองเท้าใส่ในบ้าน หมวกนอนมีพู่ + ZZZ ลอยตลอด ง่วงแต่ฆ่าปีศาจได้',
+    look: L => cosL({ shirt: '#8ab8ea', shirt2: '#6a98ca', sleeve: '#8ab8ea', sleeve2: '#6a98ca', thigh: '#8ab8ea', thigh2: '#6a98ca', shin: '#8ab8ea', shin2: '#6a98ca', sho: '#f4b0c8', sho2: '#d890a8', wristCuff: '#f4f8ff',
+      cMid: H => { for (const x of [-2.6, -0.4, 1.8]) H.l(x, -21, x + 0.2, -12.6, '#f4f8ff'); H.r(-1.8, -22.2, 4.6, 1, '#f4f8ff'); for (const y of [-19.5, -17, -14.5]) H.px(1, y, '#ffffff'); H.r(-3.2, -15.6, 2.2, 1.8, '#6a98ca'); } }) },
+  { id: 'doctor', th: 'เสื้อกาวน์หมอ', price: 200, anim: true, head: 'headmirror', desc: 'เสื้อกาวน์ขาวยาว หูฟังแพทย์ ปากกาในกระเป๋า + กระจกส่องหัวแวววับ "ผ่าตัดปีศาจด่วน!"',
+    look: L => cosL({ top: 'jacket', jacket: '#f4f4f6', jacket2: '#d4d6de', jacket3: '#b8bac4', shirt: '#6ab4c8', shirt2: '#4a94a8', sleeve: '#f4f4f6', sleeve2: '#d4d6de', thigh: '#4a94a8', thigh2: '#3a7a8e', shin: '#4a94a8', shin2: '#3a7a8e', sho: '#f4f4f6', sho2: '#d4d6de',
+      cMid: H => { H.p([[-4.8, -11.6], [-1.2, -11.6], [-1.4, -5.6], [-5.2, -5.6]], '#d4d6de'); H.p([[2.8, -11.6], [4.8, -11.6], [5.4, -5.6], [2.6, -5.6]], '#f4f4f6');
+        H.l(-0.4, -21.2, -0.8, -16.6, '#3a3a44'); H.l(2.6, -21.2, 2.4, -16.2, '#3a3a44'); H.e(2.4, -15.6, 0.9, 0.9, '#c8ccd4'); H.r(3, -19, 1.6, 1.8, '#d4d6de'); H.px(3.1, -19.8, '#3a6ad8'); H.px(3.9, -19.8, '#d01a26'); } }) },
+  { id: 'waiter', th: 'ชุดเด็กเสิร์ฟ', price: 220, anim: true, desc: 'เสื้อกั๊ก โบว์ไทแดง ผ้ากันเปื้อนขาว + ถาดกาแฟร้อนควันฉุย "รับออเดอร์ปีศาจค่ะ!"',
+    look: L => cosL({ top: 'vest', vest: '#1c1a22', shirt: '#f4f4f4', shirt2: '#d6d6de', sleeve: '#f4f4f4', sleeve2: '#d6d6de', bowtie: '#a8142a', thigh: '#1e1e26', thigh2: '#16161c', shin: '#1e1e26', shin2: '#16161c', sho: '#121216', sho2: '#0c0c10',
+      cMid: (H, o) => { const ph = CPH(); H.p([[-3.4, -12.8], [3.4, -12.8], [4.2, -5.4], [-4.2, -5.4]], '#f4f4f4'); H.l(-3.2, -12.8, 3.2, -12.8, '#c8c8d0'); H.l(-4, -5.6, 4, -5.6, '#c8c8d0'); H.r(1, -10.6, 2.2, 1.6, '#e0e0e8');
+        const [hx, hy] = o.hb; H.r(hx - 3.6, hy - 1.6, 7.2, 0.9, '#c8c8d4'); H.r(hx - 3.2, hy - 0.8, 6.4, 0.5, '#8a8a96'); H.r(hx - 1.8, hy - 3.8, 2.6, 2.2, '#f4f4f4'); H.r(hx + 0.8, hy - 3.3, 0.8, 1, '#f4f4f4'); H.r(hx - 1.6, hy - 3.6, 2.2, 0.6, '#6a3a1e');
+        for (let i = 0; i < 2; i++) { const k = (ph + i * 2) % 4; H.px(hx - 1.2 + i * 1.4 + (k % 2 ? 0.5 : -0.4), hy - 5.2 - k * 1.2, k < 3 ? '#ffffffc0' : '#ffffff50'); } } }) },
+  { id: 'santasuit', th: 'ชุดซานต้า', price: 240, anim: true, head: 'santa', desc: 'ชุดแดงขนฟูขาว เข็มขัดหัวทอง + หิมะโปรยรอบตัวตลอดเวลา โฮ่ โฮ่ โฮ่!',
+    look: (L, cid) => { const fem = SHOP.FEM.includes(cid), Rr = '#d01a26', R2 = '#9a1018', W = '#f8f8f8';
+      return cosL({ shirt: Rr, shirt2: R2, sleeve: Rr, sleeve2: R2, wristCuff: W, belt: '#1a1418', buckle: '#ffc020', bottom: fem ? 'skirt' : null, skirt: Rr, skirt2: R2, thigh: fem ? '#2a1418' : Rr, thigh2: fem ? '#1e0e12' : R2, shin: '#1a1418', shin2: '#120e10', sho: '#1a1418', sho2: '#120e10',
+        cBack: H => COS_FX.snow(H), cMid: H => { H.r(-1.8, -22.4, 4.8, 1.4, W); H.r(0.2, -21, 1.2, 7.8, W); if (fem) H.r(-5.6, -8.4, 11.2, 1.2, W); else { H.p([[-3.8, -12.6], [3.8, -12.6], [4.4, -9.6], [-4.4, -9.6]], Rr); H.r(-4.4, -10.2, 8.8, 1, W); } } }); } },
+  { id: 'swim', th: 'ชุดว่ายน้ำ', price: 280, anim: true, head: 'goggles', desc: 'ชุดว่ายน้ำวันพีซลายจุด (หนุ่มๆ กางเกงว่ายน้ำ · อาสะ ชุดรัชการ์ดแขนยาว) แว่นตาว่ายน้ำ + หยดน้ำวิบวับ',
+    descAsa: 'ชุดว่ายน้ำรัชการ์ดแขนยาว + เลกกิ้ง ปกปิดมิดชิด แว่นตาว่ายน้ำ + หยดน้ำวิบวับ', look: SWIM_LOOK },
+  { id: 'cheer', th: 'ชุดเชียร์ลีดเดอร์', price: 300, anim: true, head: cid => SHOP.FEM.includes(cid) ? 'cheerbow' : null, desc: 'ชุดเชียร์แดงขาว + ปอมปอมสะบัดฟูทั้งสองมือ เชียร์ทีมให้ชนะปีศาจ! โก! โก!',
+    descAsa: 'ชุดเชียร์แขนยาว + เลกกิ้ง สุภาพเรียบร้อย + ปอมปอมสะบัดฟูทั้งสองมือ', look: (L, cid) => { const fem = SHOP.FEM.includes(cid), asa = cid === 'asa', bare = fem && !asa, R1 = '#e0243e', R2 = '#a8162c', W = '#f4f4f4';
+      return cosL({ shirt: R1, shirt2: R2, bareArms: bare, sleeve: bare ? L.sk : asa ? W : R1, sleeve2: bare ? L.sk2 : asa ? '#d6d6de' : R2, bottom: fem ? 'skirt' : null, skirt: R1, skirt2: W,
+        thigh: asa ? '#1c1c2a' : fem ? L.sk : W, thigh2: asa ? '#14141e' : fem ? L.sk2 : '#d6d6de', shin: asa ? '#1c1c2a' : W, shin2: asa ? '#14141e' : '#d6d6de', sho: W, sho2: '#d6d6de', sole: R1,
+        cMid: (H, o) => { H.p([[-3.6, -19.2], [0.4, -15.8], [4, -19.2], [4, -17.6], [0.4, -14.2], [-3.6, -17.6]], W); H.r(-4.2, -21.6, 8.4, 0.9, W); if (!fem) H.r(-3.6, -13.2, 7.2, 0.8, W); COS_FX.pompom(H, o.hb[0], o.hb[1], CPH(), '#ffd040', W); },
+        cFront: (H, o) => COS_FX.pompom(H, o.hf[0], o.hf[1], (CPH() + 2) % 4, R1, W) }); } },
+  { id: 'qipao', th: 'ชุดจีนปักทอง', price: 320, anim: true, head: cid => SHOP.FEM.includes(cid) ? 'qipaobun' : null, desc: 'สาวๆ กี่เพ้าแดงยาวคลุมเข่า · หนุ่มๆ ชุดจีนตัวยาว คอจีน กระดุมจีนทอง + ประกายทองวิ่ง กลีบดอกไม้ปลิว',
+    descAsa: 'กี่เพ้าแดงแขนสั้นยาวคลุมเข่า ใส่ถุงน่องทึบ คอจีน กระดุมจีนทอง + กลีบดอกไม้ปลิว', look: (L, cid) => { const fem = SHOP.FEM.includes(cid), C = fem ? '#c8142a' : '#1c1e34', C2 = fem ? '#9a0e20' : '#11132a', G = '#f0c040', hem = fem ? -3.8 : -6.4;
+      return cosL({ shirt: C, shirt2: C2, sleeve: C, sleeve2: C2, rolled: fem, thigh: fem ? '#2a1418' : '#14141a', thigh2: fem ? '#1e0e12' : '#0e0e12', shin: fem ? '#2a1418' : '#14141a', shin2: fem ? '#1e0e12' : '#0e0e12', sho: fem ? '#8a0e18' : '#121216', sho2: fem ? '#6a0a12' : '#0c0c10',
+        cBack: H => COS_FX.petals(H),
+        cMid: H => { const ph = CPH(); H.p([[-3.8, -13], [3.8, -13], [4.6, hem], [-4.6, hem]], C); H.p([[-3.8, -13], [-2.2, -13], [-2.6, hem], [-4.6, hem]], C2); H.l(-4.4, hem - 0.4, 4.4, hem - 0.4, G);
+          H.r(-1.8, -22.4, 4.8, 1.2, C); H.l(-1.8, -21.4, 2.8, -21.4, G); H.l(0.4, -21, 3.6, -18.6, G); H.r(2.6, -19.6, 1.2, 0.5, G); H.r(1.6, -16.6, 1.4, 0.5, G); H.r(1.6, -14.4, 1.4, 0.5, G);
+          for (const [x, y] of [[-2.4, -17.4], [-1.6, -18.2], [-2.8, -9.6], [-2, -8.6], [2.4, -10.4]]) H.px(x, y, G); const sx = -4 + ph * 2.6; H.l(sx, -20.6, sx + 1.4, -13.6, '#ffe8a070'); H.l(sx + 0.4, -12, sx + 1.2, hem, '#ffe8a050'); } }); } },
+  { id: 'ninja', th: 'ชุดนินจา', price: 340, anim: true, head: 'ninjaband', desc: 'ชุดนินจากรมท่า ผ้าปิดปาก ผ้าคาดหัวโลหะ + ผ้าพันคอแดงยาวสะบัดลม ชิ้ง!',
+    look: L => cosL({ shirt: '#232842', shirt2: '#171a2e', sleeve: '#232842', sleeve2: '#171a2e', thigh: '#232842', thigh2: '#171a2e', shin: '#5a5e6e', shin2: '#4a4e5e', sho: '#14141c', sho2: '#0e0e14', wristCuff: '#5a5e6e', belt: '#c8142a',
+      cBack: H => { const ph = CPH(); for (let i = 0; i < 6; i++) { const x = -2.5 - i * 2.1, y = -21 + i * 0.8 + Math.sin(ph * 1.57 + i * 0.9) * (0.4 + i * 0.25); H.r(x - 1.2, y - 0.8, 2.4, 1.6, i % 2 ? '#a8101e' : '#d01a2a'); } },
+      cMid: H => { H.r(-2.4, -22.6, 6.8, 1.8, '#d01a2a'); H.r(-2.4, -21, 6.8, 0.4, '#a8101e'); H.l(-3.4, -20.4, 3, -14.2, '#171a2e'); },
+      cFace: H => { H.p([[-2.8, -25.4], [5.7, -25.4], [5.3, -23.2], [2.4, -21.9], [-2.8, -23.4]], '#232842'); H.l(-2.8, -25.4, 5.7, -25.4, '#3a3f5e'); } }) },
+  { id: 'shark', th: 'ชุดฉลามคิกุรุมิ', price: 480, anim: true, head: 'sharkhood', desc: 'ชุดน้องฉลามตัวฟู ฮู้ดมีฟัน หางส่ายดุ๊กดิ๊ก + ฟองน้ำลอยปุ๊ง ๆ ดุแต่น่ารัก',
+    look: L => cosL({ shirt: '#3a7ac8', shirt2: '#2a5a9a', sleeve: '#3a7ac8', sleeve2: '#2a5a9a', thigh: '#3a7ac8', thigh2: '#2a5a9a', shin: '#3a7ac8', shin2: '#2a5a9a', sho: '#2a5a9a', sho2: '#1e4a80', wristCuff: '#f4f4f4',
+      cBack: H => { const ph = CPH(), w = [0, 1, 0, -1][ph]; H.p([[-3, -14.4], [-7, -13 + w * 0.5], [-10.4, -16.4 + w], [-9.4, -12 + w], [-10.8, -8.6 + w], [-6.4, -10.8], [-3, -11.4]], '#3a7ac8'); H.l(-3.4, -12, -7, -11.8, '#2a5a9a'); H.p([[-4.4, -20], [-6.8, -23], [-4.4, -18]], '#2a5a9a'); COS_FX.bubbles(H); },
+      cMid: H => { H.e(0.6, -15.6, 2.7, 3.8, '#f4f4f4'); H.l(0.6, -21.2, 0.6, -19.6, '#d8d8e0'); H.l(-1.4, -12.6, 2.6, -12.6, '#e0e0e8'); } }) },
+  { id: 'duck', th: 'ห่วงยางเป็ด', price: 450, anim: true, head: 'goggles', desc: 'ชุดว่ายน้ำ + ห่วงยางเป็ดเหลืองลอยเด้งดึ๋ง ปากเป็ดอ้าร้อง "ก๊าบ!" + หยดน้ำกระเซ็น',
+    descAsa: 'ชุดรัชการ์ดแขนยาว + เลกกิ้ง + ห่วงยางเป็ดเหลืองลอยเด้งดึ๋ง ปากเป็ดอ้าร้อง "ก๊าบ!"',
+    look: (L, cid) => { const b = SWIM_LOOK(L, cid), mid = b.cMid; return Object.assign(b, { cBack: H => COS_FX.duckRing(H, false), cMid: (H, o, f) => { mid(H, o, f); COS_FX.duckRing(H, true); } }); } },
+  { id: 'astro', th: 'ชุดนักบินอวกาศ', price: 520, anim: true, head: 'helmet', desc: 'ชุดอวกาศขาว เป้ออกซิเจน หมวกแก้วสะท้อนแสง ไฟแผงอกกะพริบ + ดาวระยิบรอบตัว',
+    look: L => cosL({ shirt: '#eceff4', shirt2: '#c0c6d2', sleeve: '#eceff4', sleeve2: '#c0c6d2', thigh: '#eceff4', thigh2: '#c0c6d2', shin: '#eceff4', shin2: '#c0c6d2', sho: '#8a909c', sho2: '#6a707c', sole: '#4a505c', wristCuff: '#ff8a1a', belt: '#8a909c',
+      cBack: H => { H.r(-7.2, -21.6, 3.8, 9.2, '#b8bec8'); H.r(-7.2, -21.6, 3.8, 1, '#d8dce4'); H.r(-6.6, -19, 1, 4, '#6a707c'); COS_FX.stars(H); },
+      cMid: H => { const ph = CPH(); H.r(-3.4, -22.4, 7, 1.4, '#9aa0ac'); H.r(-1.6, -19.4, 4, 3.4, '#4a505c'); H.px(-1, -18.6, ph % 2 ? '#ff3a3a' : '#5a1a1a'); H.px(0.6, -18.6, ph > 1 ? '#3aff6a' : '#1a5a2a'); H.px(2, -18.6, ph === 1 || ph === 3 ? '#3ab4ff' : '#1a3a5a');
+        H.r(-1, -17, 3, 0.6, '#9aa0ac'); H.r(-3.6, -20, 1.4, 0.9, '#d01a26'); H.r(-3.6, -19.1, 1.4, 0.5, '#f4f4f4'); } }) },
+  { id: 'knight', th: 'ชุดเกราะอัศวิน', price: 600, anim: true, head: 'knight', desc: 'ชุดเกราะเงินวาว ผ้าคลุมแดงตรากางเขนทอง ผ้าคลุมหลังปลิว หมวกขนนกแดงไหว + แสงวิ้งวิ่งบนเกราะ',
+    look: L => cosL({ shirt: '#c4cad4', shirt2: '#8e96a4', sleeve: '#aab2be', sleeve2: '#848c9a', thigh: '#9ea6b2', thigh2: '#7a828e', shin: '#b4bcc8', shin2: '#8a929e', sho: '#6a7280', sho2: '#545c68', belt: '#5a3a1e', buckle: '#ffc020', wristCuff: '#6a7280',
+      cBack: H => { const w = [0, 0.8, 1.4, 0.8][CPH()]; H.p([[-3.6, -21.4], [0, -21.4], [-2, -3.6], [-6.8 - w, -3], [-7.6 - w * 0.6, -10]], '#b01a26'); H.l(-4, -20, -6.6 - w, -3.6, '#7a0e18'); },
+      cMid: H => { const ph = CPH(); H.p([[-2, -20], [3, -20], [3.2, -7.6], [-2.2, -7.6]], '#b01a26'); H.r(-2.2, -8.2, 5.4, 0.6, '#ffc020'); H.r(0, -17.8, 1, 4.6, '#ffc020'); H.r(-1.2, -16.6, 3.4, 1, '#ffc020'); H.r(-1.8, -22.4, 4.8, 1.4, '#d8dee6');
+        const gx = -3.8 + ph * 2.4; H.l(gx, -21, gx + 1.2, -18.6, '#ffffff'); H.px(gx + 0.6, -13, '#ffffffb0'); },
+      cFront: H => { H.e(3.2, -20.4, 2.3, 1.7, '#d8dee6'); H.l(1.2, -19.6, 5.2, -19.6, '#8e96a4'); H.px(2.4, -21.4, '#ffffff'); } }) },
+];
+SHOP.costumesFor = cid => { if (cid === 'pup' || !AL[cid]) return []; SHOP._cv = SHOP._cv || {}; if (SHOP._cv[cid]) return SHOP._cv[cid];
+  const out = (SHOP.BUNNY_OK.includes(cid) ? [cid === 'asa' ? SHOP.BUNNY_ASA : SHOP.BUNNY] : []).concat(SHOP.COSTUMES.map(c => cid === 'asa' && c.descAsa ? Object.assign({}, c, { desc: c.descAsa }) : c));
+  return (SHOP._cv[cid] = out); };
+SHOP.costumeOf = cid => { if (cid === 'pup' || typeof AL === 'undefined' || !AL[cid]) return null; const id = (((SAVE.data && SAVE.data.equip) || {})[cid] || {}).outfit; if (!id || id === 'base') return null;
+  if (id === 'bunny') return SHOP.BUNNY_OK.includes(cid) ? (cid === 'asa' ? SHOP.BUNNY_ASA : SHOP.BUNNY) : null; return SHOP.COSTUMES.find(c => c.id === id) || null; };
+SHOP.costumeHead = (cs, cid) => !cs ? null : typeof cs.head === 'function' ? cs.head(cid) : cs.head || null;
 SHOP.carOf = cid => { const id = (((SAVE.data && SAVE.data.equip) || {})[cid] || {}).car; return cid === 'kobeni' && id ? SHOP.WEAPONS.kobeniCars.find(w => w.id === id) || null : null; };
 SHOP.weaponOf = cid => { const id = (((SAVE.data && SAVE.data.equip) || {})[cid] || {}).weapon; if (!id || id === 'base') return null; if (id === 'redsaw') return SHOP.ULTRA; return SHOP.WEAPONS[cid] ? SHOP.WEAPONS[cid].find(w => w.id === id) || null : null; };
 SHOP.ultraOf = cid => { const w = SHOP.weaponOf(cid); return !!(w && w.ultra) && SHOP.owns(cid, 'weapon', 'redsaw'); };
@@ -3495,12 +3596,12 @@ const WEAPON_CACHE = {};
 // rebuild a character's sprite set with a different weapon: swap the look's weapon drawer, let the original
 // getter regenerate (its SPR cache slot is cleared temporarily), then restore everything
 function withWeapon(ch, getter, ctx, kind) {
-  const ws0 = kind !== 'p' && WLOOKS[ch.id] ? SHOP.weaponOf(ch.id) : null, ws = ws0 && (ws0.style || ws0.hammer) ? ws0 : null, devK = kind === 'd' || kind === 'dp', lookId = devK ? DEVIL_OUTFIT[ch.id] : ch.id, bunny = (kind === 's' || kind === 'p' || (devK && lookId)) && SHOP.bunnyOf(ch.id) && AL[lookId];
+  const ws0 = kind !== 'p' && WLOOKS[ch.id] ? SHOP.weaponOf(ch.id) : null, ws = ws0 && (ws0.style || ws0.hammer) ? ws0 : null, devK = kind === 'd' || kind === 'dp', lookId = devK ? DEVIL_OUTFIT[ch.id] : ch.id, bunny = (kind === 's' || kind === 'p' || (devK && lookId)) && AL[lookId] ? SHOP.costumeOf(ch.id) : null;
   if (!ws && !bunny) return getter.call(ctx);
-  const ph = ws ? Math.floor((typeof GAME !== 'undefined' ? GAME.t : 0) / 8) % 4 : 0; // 4 animation phases, ~7.5 fps
-  const key = ch.id + ':' + kind + ':' + (ws ? ws.id : '-') + ':' + ph + (bunny ? ':bunny' : ''); if (WEAPON_CACHE[key]) return WEAPON_CACHE[key];
+  const ph = ws || bunny.anim ? Math.floor((typeof GAME !== 'undefined' ? GAME.t : 0) / 8) % 4 : 0; // 4 animation phases, ~7.5 fps
+  const key = ch.id + ':' + kind + ':' + (ws ? ws.id : '-') + ':' + ph + (bunny ? ':' + bunny.id : ''); if (WEAPON_CACHE[key]) return WEAPON_CACHE[key];
   const base = getter.call(ctx), slot = Object.keys(SPR).find(k => SPR[k] === base);
-  const looks = ws ? WLOOKS[ch.id]() : [], saved = looks.map(([L]) => L.weapon), ph0 = WFX.ph, BL = bunny ? (ch.id === 'asa' ? BUNNY_LOOK_MODEST : BUNNY_LOOK)(AL[lookId]) : null, savedB = {}, LT = bunny ? AL[lookId] : null;
+  const looks = ws ? WLOOKS[ch.id]() : [], saved = looks.map(([L]) => L.weapon), ph0 = WFX.ph, BL = bunny ? bunny.look(AL[lookId], ch.id) : null, savedB = {}, LT = bunny ? AL[lookId] : null;
   try { WFX.ph = ph; looks.forEach(([L, mk]) => { L.weapon = mk(ws); }); if (BL) for (const k in BL) { savedB[k] = LT[k]; LT[k] = BL[k]; }
     if (slot) delete SPR[slot]; WEAPON_CACHE[key] = getter.call(ctx); }
   finally { WFX.ph = ph0; looks.forEach(([L], i) => { L.weapon = saved[i]; }); if (BL) for (const k in BL) LT[k] = savedB[k]; if (slot) SPR[slot] = base; }
@@ -3512,7 +3613,7 @@ for (const ch of CHARACTERS) {
   const s1 = ch.spr; if (s1) ch.spr = function () { return withWeapon(ch, s1, this, 's'); };
   const d1 = ch.devilSpr; if (d1 && WLOOKS[ch.id]) ch.devilSpr = function () { return withWeapon(ch, d1, this, 'd'); };
   const dp = ch.devilPortrait; if (dp && WLOOKS[ch.id]) ch.devilPortrait = function () { return withWeapon(ch, dp, this, 'dp'); };
-  const pp = ch.portrait; if (pp && SHOP.BUNNY_OK.includes(ch.id)) ch.portrait = function () { return withWeapon(ch, pp, this, 'p'); };
+  const pp = ch.portrait; if (pp && AL[ch.id]) ch.portrait = function () { return withWeapon(ch, pp, this, 'p'); };
 }
 // wrap every character's sprite / portrait getters so the equipped outfit shows everywhere (game, menus, dialog)
 for (const ch of CHARACTERS) {
@@ -3544,7 +3645,7 @@ SHOP.hatOf = cid => { const id = (((SAVE.data && SAVE.data.equip) || {})[cid] ||
 const HAT = {
   cache: {},
   // draw hat id with its bottom-centre at (x, y), facing right, at pixel scale s
-  draw(c, id, x, y, s, t) { const P = (dx, dy, w, h, col) => R(c, Math.round(x + dx * s), Math.round(y + dy * s), Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s)), col);
+  draw(c, id, x, y, s, t) { const P = (dx, dy, w, h, col) => R(c, Math.round(x + dx * s), Math.round(y + dy * s), Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s)), col); const E = (dx, dy, rx, ry, col) => ell(c, x + dx * s, y + dy * s, rx * s, ry * s, col);
     switch (id) {
       case 'cap': P(-5, -4, 9, 4, '#d8202a'); P(-4, -5, 7, 1, '#d8202a'); P(-3, -4, 2, 1, '#ff6a6a'); P(3, -1, 5, 1, '#a8141c'); P(-5, -1, 8, 1, '#8a0e16'); P(-1, -6, 2, 1, '#ffffff'); break;
       case 'party': for (let i = 0; i < 8; i++) { const w = Math.max(1, 8 - i); P(-w / 2, -1 - i, w, 1, i % 3 === 0 ? '#ffd040' : i % 3 === 1 ? '#3ab4ff' : '#ff4a8a'); } P(-1, -10, 2, 2, '#ffffff'); P(-5, -1, 10, 1, '#ffd040'); break;
@@ -3553,6 +3654,20 @@ const HAT = {
       case 'fedora': P(-6, -1, 12, 1, '#1a1a20'); P(-4, -5, 8, 4, '#24242c'); P(-4, -3, 8, 1, '#8a1a1a'); P(-3, -6, 6, 1, '#24242c'); P(-1, -6, 2, 1, '#14141a'); break;
       case 'horns': for (const sd of [-1, 1]) { P(sd * 3 - 1, -2, 2, 2, '#a8101e'); P(sd * 4 - (sd < 0 ? 1 : 0), -4, 2, 2, '#c4121a'); P(sd * 5 - (sd < 0 ? 1 : 0), -6, 1, 2, '#ff3a4a'); } break;
       case 'bunnyears': for (const sd of [-1, 1]) { const ex = sd * 2.6 - 0.5; P(ex - 0.5, -10, 2.4, 9, '#16141a'); P(ex, -9, 1.4, 7, '#ff9ab8'); P(ex - 0.5 + (sd > 0 ? 0.6 : 0), -11, 1.6, 1, '#16141a'); } P(-4, -1.5, 8, 1, '#16141a'); P(-1, -2.5, 2, 1, '#f4f4f4'); break;
+      case 'nightcap': { const f = Math.floor((t || 0) / 8) % 4; P(-5, -1, 10, 1.6, '#f4f8ff'); P(-4, -3.4, 8, 2.6, '#8ab8ea'); P(-5.4, -5.2, 5, 2, '#8ab8ea'); P(-7.6, -4.8, 3, 2, '#8ab8ea'); P(-2, -3.2, 1, 2.2, '#f4f8ff'); P(1.6, -3.2, 1, 2.2, '#f4f8ff'); P(-9.4, -4, 2.2, 2.2, '#ffffff');
+        for (let i = 0; i < 2; i++) { const k = (f + i * 2) % 4, zx = 4 + k * 1.3, zy = -5 - k * 2.6, zc = k < 3 ? '#c8d8ff' : '#c8d8ff80'; P(zx, zy, 3, 0.7, zc); P(zx + 1, zy + 0.7, 1, 1, zc); P(zx, zy + 1.6, 3, 0.7, zc); } break; }
+      case 'headmirror': { const f = Math.floor((t || 0) / 8) % 4; P(-5.2, 1.2, 10.4, 1, '#e8e8ee'); E(3.4, -0.6, 2.2, 2.2, '#9aa0ac'); E(3.4, -0.6, 1.6, 1.6, '#eef4ff'); P(2.6 + f * 0.4, -1.6, 1, 1, '#ffffff'); if (f === 0) { P(5.8, -3, 1, 1, '#ffffff'); P(6.6, -3.6, 1, 1, '#ffffffa0'); } break; }
+      case 'goggles': { const f = Math.floor((t || 0) / 8) % 4; P(-5.2, 1, 10.4, 1, '#1e2a3a'); P(0.4, -0.8, 2.6, 2.2, '#1e2a3a'); P(3.2, -0.8, 2.6, 2.2, '#1e2a3a'); P(0.8, -0.4, 1.8, 1.4, '#3ab4ff'); P(3.6, -0.4, 1.8, 1.4, '#3ab4ff'); P(0.8 + (f % 2) * 0.8, -0.4, 0.8, 0.7, '#ffffff'); P(3.6 + (f % 2) * 0.8, -0.4, 0.8, 0.7, '#ffffff'); break; }
+      case 'cheerbow': P(-4.6, -3.2, 3.6, 3, '#e0243e'); P(0.6, -3.2, 3.6, 3, '#e0243e'); P(-1.2, -2.8, 2, 2.2, '#ff6a7a'); P(-4, -2.8, 1, 1, '#ffffff'); P(1.4, -2.8, 1, 1, '#ffffff'); P(-3.8, -0.4, 1, 1.4, '#a8162c'); P(2.4, -0.4, 1, 1.4, '#a8162c'); break;
+      case 'qipaobun': for (const sd of [-1, 1]) { const bx = sd * 3.6 - 1.5; P(bx, -3.4, 3, 3, '#c8142a'); P(bx + 0.4, -3.8, 2.2, 0.6, '#f0c040'); P(bx, -1.2, 3, 0.6, '#f0c040'); P(bx + 1.2 + sd, -0.6, 0.6, 2.6, '#f0c040'); P(bx + 0.6, -3, 1, 1, '#ff5a6a'); } break;
+      case 'ninjaband': { const f = Math.floor((t || 0) / 8) % 4, w = [0, 1, 0, -1][f]; P(-5.2, 0.4, 10.6, 1.8, '#232842'); P(0.4, 0.2, 4.2, 2.2, '#aab2be'); P(0.9, 0.8, 3.2, 0.6, '#6a707c'); P(1.6, 0.2, 1, 0.5, '#ffffff');
+        P(-7.4 - (f % 2), 0.8 + w * 0.4, 3, 0.9, '#232842'); P(-9.6 - (f % 2) * 1.4, 1.4 + w * 0.9, 2.6, 0.9, '#232842'); break; }
+      case 'helmet': { const f = Math.floor((t || 0) / 8) % 4; for (let a = 0; a < 40; a++) { const q = a / 40 * Math.PI * 2; P(0.5 + Math.cos(q) * 7.6 - 0.5, 4.6 + Math.sin(q) * 7.8 - 0.5, 1, 1, Math.sin(q) > 0.55 ? '#9aa0ac' : '#e0e4ea'); }
+        E(0.5, 4.6, 7.2, 7.4, 'rgba(160,215,255,0.22)'); P(-3.6, 0, 2, 1, '#ffffff'); P(-4.4, 1, 1, 2, '#ffffffc0'); P(-5.4, 11.4, 11.8, 1.4, '#c0c6d2'); P(2 + f * 1.1, -1.8 + (f % 2), 1, 1, '#ffffff'); if (f === 1) P(4.6, -1.4, 1, 1, '#fff8c0'); break; }
+      case 'sharkhood': { E(0.5, 1, 6.8, 4, '#3a7ac8'); P(-6, 1, 3, 6, '#3a7ac8'); P(-6, 1, 1.4, 6, '#2a5a9a'); P(-1, -6, 2, 3, '#2a5a9a'); P(0, -4, 2, 1.4, '#2a5a9a'); P(-2, -4.4, 1, 1.6, '#2a5a9a');
+        for (let i = 0; i < 4; i++) { P(-2.4 + i * 2, 4, 1.6, 0.8, '#ffffff'); P(-1.8 + i * 2, 4.8, 0.6, 0.6, '#ffffff'); } P(-4.4, 0.6, 1, 1, '#14100e'); P(5.4, 0.6, 1, 1, '#14100e'); break; }
+      case 'knight': { const f = Math.floor((t || 0) / 8) % 4, sw = [0, 0.8, 1.2, 0.8][f]; E(0.5, 1.8, 6.6, 4.4, '#b4bcc8'); P(-6.2, 1.8, 2.4, 7, '#9ea6b2'); P(-5.6, 2.4, 1, 6, '#7a828e'); P(-5.8, 3.8, 12.2, 1, '#8e96a4'); P(4.4, 4, 0.9, 3.6, '#aab2be');
+        P(-3.4, -1.6, 2, 1, '#ffffff'); P(-1 - sw, -5.4, 2.4, 3.4, '#d01a2a'); P(-2.4 - sw * 1.6, -7.4, 2.6, 2.4, '#d01a2a'); P(-4.2 - sw * 2.2, -8.4, 2.4, 1.6, '#a8101e'); P(-0.6 - sw, -5.6, 1, 1, '#ff6a6a'); if (f === 0) P(3.6, -1.8, 1, 1, '#ffffff'); break; }
       case 'halo': P(-4, -8, 8, 1, '#ffe070'); P(-5, -7, 1, 1, '#ffe070'); P(4, -7, 1, 1, '#ffe070'); P(-4, -6, 8, 1, '#c8a020'); if ((t || 0) % 30 < 10) P(3, -9, 1, 1, '#ffffff'); break;
       case 'pumpkin': P(-5, -7, 10, 7, '#ff8a1a'); P(-4, -8, 8, 1, '#ff8a1a'); P(-2, -7, 1, 7, '#d86a10'); P(1, -7, 1, 7, '#d86a10'); P(-1, -10, 2, 2, '#3a8a2a'); P(-4, -5, 2, 2, '#ffe070'); P(2, -5, 2, 2, '#ffe070'); P(-3, -2, 6, 1, '#ffe070'); P(-2, -1, 1, 1, '#ff8a1a'); P(1, -1, 1, 1, '#ff8a1a'); break;
       case 'chef': P(-4, -9, 8, 3, '#ffffff'); P(-5, -10, 3, 3, '#f4f4f4'); P(2, -10, 3, 3, '#f4f4f4'); P(-3, -6, 6, 5, '#f4f4f4'); P(-3, -2, 6, 1, '#d8d8e0'); break;
@@ -3577,7 +3692,7 @@ const HAT = {
   withHat(cv, id, s, ch) {
     if (!cv || !cv.getContext || !cv.width) return cv;
     const hd = this.head(cv, ch.id === 'pup' ? 4 : 5 * s); if (!hd) return cv;
-    const pad = Math.ceil((id === 'bunnyears' ? 12 : id === 'stormcloud' || id === 'witch' || id === 'flamecrown' ? 16 : 9) * s), o = document.createElement('canvas'); o.width = cv.width; o.height = cv.height + pad; const x = o.getContext('2d');
+    const pad = Math.ceil(({ bunnyears: 12, stormcloud: 16, witch: 16, flamecrown: 16, nightcap: 14, knight: 14, sharkhood: 11, helmet: 10 }[id] || 9) * s), o = document.createElement('canvas'); o.width = cv.width; o.height = cv.height + pad; const x = o.getContext('2d');
     x.drawImage(cv, 0, pad); let hx = hd.x + (ch.id === 'pup' ? -3 : 0.5) * s; this.draw(x, id, hx, hd.y + pad + 2 * s, s, this.t0 || 0); return o; },
   deep(v, id, s, ch, seen) {
     if (!v || typeof v !== 'object') return v;
@@ -3587,7 +3702,7 @@ const HAT = {
     for (const k of Object.keys(v)) out[k] = this.deep(v[k], id, s, ch, seen);
     return out; },
   apply(ch, raw, kind) {
-    const devK = kind === 'd' || kind === 'dp', hat = SHOP.bunnyOf(ch.id) && !(devK && ch.id === 'power') ? { id: 'bunnyears' } : devK ? null : SHOP.hatOf(ch.id); if (!hat || !raw) return raw;
+    const devK = kind === 'd' || kind === 'dp', cs = SHOP.costumeOf(ch.id), chd = SHOP.costumeHead(cs, ch.id), hat = chd ? (devK && ch.id === 'power' ? null : { id: chd, anim: cs.anim }) : devK ? null : SHOP.hatOf(ch.id); if (!hat || !raw) return raw;
     const ph = hat.anim ? Math.floor((typeof GAME !== 'undefined' ? GAME.t : 0) / 8) % 4 : 0, key = ch.id + ':' + kind + ':' + hat.id + ':' + ph, M = this.cache[key] || (this.cache[key] = new WeakMap()); if (M.has(raw)) return M.get(raw);
     this.t0 = ph * 8; const out = this.deep(raw, hat.id, kind === 'p' ? 2 : 1, ch, new Map()); M.set(raw, out); return out; },
 };
@@ -3637,7 +3752,7 @@ SHOP.todayKey = () => { const d = new Date(); return d.getFullYear() + '-' + (d.
 SHOP.dealsCache = null;
 // every buyable (non-free, non-secret) item of a character, tagged with its shop tab
 SHOP.buyables = cid => { const out = [], add = (kind, arr) => arr.forEach(it => { if (it.price > 0 && !it.secret && !it.gacha && !it.global) out.push({ kind, it }); });
-  add('fx', SHOP.FX); add('weapon', (SHOP.WEAPONS[cid] || []).concat(cid === 'kobeni' ? SHOP.WEAPONS.kobeniCars : [])); add('hat', SHOP.HATS); add('outfit', SHOP.OUTFITS); add('special', SHOP.SPECIAL.filter(i => i.id === 'aura').concat(SHOP.TRAILS)); return out; };
+  add('fx', SHOP.FX); add('weapon', (SHOP.WEAPONS[cid] || []).concat(cid === 'kobeni' ? SHOP.WEAPONS.kobeniCars : [])); add('hat', SHOP.HATS); add('outfit', SHOP.OUTFITS.concat(SHOP.costumesFor(cid).filter(c => c.id !== 'bunny'))); add('special', SHOP.SPECIAL.filter(i => i.id === 'aura').concat(SHOP.TRAILS)); return out; };
 SHOP.deals = () => { const key = SHOP.todayKey(); if (SHOP.dealsCache && SHOP.dealsCache.key === key) return SHOP.dealsCache.list;
   let h = 7; for (const c of key) h = (h * 31 + c.charCodeAt(0)) >>> 0; const r = rng(h), pcts = [30, 40, 50], list = [];
   for (let n = 0; n < 40 && list.length < 3; n++) { const ch = CHARACTERS[Math.floor(r() * CHARACTERS.length)], B = SHOP.buyables(ch.id), e = B[Math.floor(r() * B.length)];
@@ -3699,7 +3814,7 @@ const SHOP_LINES = {
   quanxi: { greet: [['…', 'ลูกค้าเงียบขรึม… หมูชอบ'], ['ขอสิ่งที่เร็วที่สุด', 'ทุกอย่างในร้านเท่าเดิมนะ แค่ดูเร็ว']],
     try: { fx: 'ใช้ได้', weapon: 'คมพอ', hat: 'ไม่จำเป็น', outfit: 'ไม่เลว' }, buy: 'ตกลง', poor: '…', gacha: ['…หมุน', 'ดี', '…'] },
 };
-const SHOP_ITEM_LINES = { crown: 'มงกุฎ! ต่อไปเรียกฉันว่าราชานะ', halo: 'วงแหวนนางฟ้า… นี่ฉันตายไปแล้วเหรอ?', pumpkin: 'หัวฟักทอง! มองทางยังไงเนี่ย', goldpochi: 'โปจิตะทองคำ! ห้ามเอาไปขายนะ ล้อเล่น', rainbowpochi: 'โปจิตะเรืองแสงเหมือนไฟดิสโก้!',
+const SHOP_ITEM_LINES = { pajama: 'ชุดนอน… ใส่แล้วอยากนอนตรงนี้เลย', doctor: 'คุณหมอมาแล้ว! คนไข้คือปีศาจทั้งหมด', waiter: 'รับอะไรดีคะ~ กาแฟหรือเลื่อยยนต์?', santasuit: 'โฮ่ โฮ่ โฮ่! ของขวัญปีนี้คือดาบ', swim: 'ชุดว่ายน้ำ! ทะเลอยู่ไหนเนี่ย', cheer: 'โก! โก! สู้ๆ! เชียร์ตัวเองก็ได้', qipao: 'ชุดจีนสวยมาก… ห้ามเลือดเปื้อนนะ', ninja: 'นินจาเงียบกริบ… แต่เลื่อยเสียงดัง', shark: 'ฉลามน้อยมาแล้ว! งับ!', duck: 'ห่วงยางเป็ด! ก๊าบ ก๊าบ!', astro: 'ล่าปีศาจถึงนอกโลกเลย', knight: 'อัศวินผู้กล้า… เกราะหนักนิดนึง', crown: 'มงกุฎ! ต่อไปเรียกฉันว่าราชานะ', halo: 'วงแหวนนางฟ้า… นี่ฉันตายไปแล้วเหรอ?', pumpkin: 'หัวฟักทอง! มองทางยังไงเนี่ย', goldpochi: 'โปจิตะทองคำ! ห้ามเอาไปขายนะ ล้อเล่น', rainbowpochi: 'โปจิตะเรืองแสงเหมือนไฟดิสโก้!',
   police: 'ขับรถตำรวจ… ถ้าโดนจับจะทำไงคะ', goldcar: 'รถทองคำ… ชนทีเดียวผ่อนสามชาติค่ะ', spinesword: '(โยรุ: ดาบนี้แหละ! สมบูรณ์แบบ!)', bunny: 'ชุดนี้… ใส่ไปล่าปีศาจจริงเหรอ?', fork: 'ส้อม… จิ้มปีศาจแล้วห้ามกินใช่ไหมคะ',
   mop: 'ถูพื้นไป ตีปีศาจไป ทำงานสองอย่างพร้อมกัน', toy: 'ค้อนปี๊บ! ข้าชอบเสียงนี้!', scythe: 'เคียวเลือด! คู่ควรกับพาวเวอร์ผู้ยิ่งใหญ่!', rainbow: 'สายรุ้ง! สวยกว่าเลือดตั้งเยอะ', cat: 'เมี้ยว… ล้อเล่นนะ', galaxy: 'ดาวเต็มดาบเลย!', shadow: 'ชุดนี้… ฉันหายไปในความมืดเลย' };
 const pickOne = a => a[Math.floor(Math.random() * a.length)];
@@ -3710,7 +3825,7 @@ const SHOP_SCREEN = {
   lines(id) { return SHOP_LINES[id] || SHOP_LINES.denji; },
   list() { const k = this.kind(), cid = CHARACTERS[this.ci].id; if (k === 'weapon') { const W2 = SHOP.WEAPONS[cid]; return [{ id: 'base', th: 'อาวุธเดิม', price: 0, desc: W2 ? 'อาวุธประจำตัว คุ้นมือที่สุด' : 'ตัวนี้สู้ด้วยพลังตัวเอง… แต่ถ้าโชคดีอาจได้เลื่อยยนต์โลหิตจากตู้กาชานะ' }].concat(W2 || [], cid === 'kobeni' ? SHOP.WEAPONS.kobeniCars : [], [SHOP.ULTRA]); }
     if (k === 'fx') return SHOP.FX.concat(SHOP.SECRET_FX); if (k === 'hat') return SHOP.HATS.concat(SHOP.SECRET_HATS);
-    if (k === 'outfit') return (SHOP.BUNNY_OK.includes(cid) ? SHOP.OUTFITS.concat([cid === 'asa' ? SHOP.BUNNY_ASA : SHOP.BUNNY]) : SHOP.OUTFITS).concat(SHOP.SECRET_OUTFITS);
+    if (k === 'outfit') return SHOP.OUTFITS.concat(SHOP.costumesFor(cid), SHOP.SECRET_OUTFITS);
     return [SHOP.GACHA].concat(SHOP.SPECIAL, SHOP.TRAILS, SHOP.SECRET_TRAILS); },
   kind() { return SHOP_TABS[this.tab][0]; },
   touch() { return typeof IN !== 'undefined' && IN.lastDevice === 'touch'; },
@@ -3876,6 +3991,21 @@ const SHOP_SCREEN = {
     if (m === 'happy' && this.moodT > 20) { const k = (60 - this.moodT) / 40; R(ctx, x - 2, y - 33 - k * 10, 4, 4, '#ffd040'); R(ctx, x - 1, y - 32 - k * 10, 2, 2, '#fff4b0'); }
   },
   drawHeart(ctx, x, y, full, col) { const c = full ? (col || '#ff4a7a') : '#4a2a32'; R(ctx, x, y, 2, 2, c); R(ctx, x + 3, y, 2, 2, c); R(ctx, x - 0.5, y + 1, 6, 2, c); R(ctx, x + 1, y + 3, 3, 1, c); R(ctx, x + 2, y + 4, 1, 1, c); },
+  costumeIcon(ctx, it, x, y, t) { const P = (dx, dy, w, h, c) => R(ctx, x + dx, y + dy, w, h, c), f = Math.floor(t / 8) % 4, shirt = (c1, c2) => { P(1, 4, 12, 8, c1); P(4, 2, 6, 3, c1); P(1, 4, 3, 8, c2); P(1, 12, 12, 1, 'rgba(0,0,0,0.4)'); };
+    switch (it.id) {
+      case 'pajama': shirt('#8ab8ea', '#6a98ca'); for (const sx of [5, 8, 11]) P(sx, 4, 1, 8, '#f4f8ff'); P(5, 2, 4, 1, '#f4f8ff'); P(9 + (f % 2), -1 - f, 2, 1, '#c8d8ff'); P(10 + (f % 2), 0 - f, 1, 1, '#c8d8ff'); P(9 + (f % 2), 1 - f, 2, 1, '#c8d8ff'); break;
+      case 'doctor': shirt('#f4f4f6', '#d4d6de'); P(6, 3, 2, 9, '#6ab4c8'); P(5, 4, 1, 4, '#3a3a44'); P(8, 4, 1, 5, '#3a3a44'); P(7, 9, 2, 2, '#c8ccd4'); P(10, 6, 2, 2, '#d4d6de'); P(10, 5, 1, 1, '#d01a26'); if (f === 0) P(12, 1, 1, 1, '#ffffff'); break;
+      case 'waiter': shirt('#f4f4f4', '#d6d6de'); P(1, 4, 4, 8, '#1c1a22'); P(9, 4, 4, 8, '#1c1a22'); P(5, 3, 1, 2, '#a8142a'); P(7, 3, 1, 2, '#a8142a'); P(6, 3, 1, 1, '#7a0e1e'); P(4, 9, 6, 4, '#ffffff'); P(10 + (f % 2), -1, 1, 1, '#ffffffa0'); P(11, 0 - (f % 2), 1, 1, '#ffffffa0'); break;
+      case 'santasuit': shirt('#d01a26', '#9a1018'); P(1, 4, 12, 1, '#f8f8f8'); P(6, 4, 2, 8, '#f8f8f8'); P(1, 9, 12, 2, '#1a1418'); P(6, 9, 2, 2, '#ffc020'); P(2 + f * 3, 1 + (f % 2), 1, 1, '#ffffff'); break;
+      case 'swim': P(4, 2, 6, 10, '#2a8ad8'); P(4, 2, 2, 10, '#1a5ea0'); P(3, 9, 8, 3, '#2a8ad8'); P(3, 11, 8, 1, '#f4f4f4'); P(6, 2, 2, 2, '#f0d0b8'); P(7, 5, 1, 1, '#f4f4f4'); P(5, 8, 1, 1, '#f4f4f4'); P(9, 7, 1, 1, '#f4f4f4'); P(11, 4 + f, 1, 1, '#8ad8ff'); break;
+      case 'cheer': shirt('#e0243e', '#a8162c'); P(3, 5, 8, 2, '#f4f4f4'); P(6, 7, 2, 1, '#f4f4f4'); { const j = f % 2; ell(ctx, x + 2, y + 10 - j, 2.6, 2.6, '#ffd040'); ell(ctx, x + 12, y + 10 - (1 - j), 2.6, 2.6, '#f4f4f4'); P(1 + j, 9, 1, 1, '#ffffff'); } break;
+      case 'qipao': P(4, 2, 6, 11, '#c8142a'); P(4, 2, 2, 11, '#9a0e20'); P(3, 8, 8, 5, '#c8142a'); P(5, 1, 4, 1, '#f0c040'); P(7, 2, 3, 1, '#f0c040'); P(8, 4, 1, 1, '#f0c040'); P(8, 6, 1, 1, '#f0c040'); P(3, 12, 8, 1, '#f0c040'); P(1 + f * 3, 1 + f, 2, 1, '#ff8ab0'); break;
+      case 'ninja': shirt('#232842', '#171a2e'); P(4, 2, 6, 2, '#d01a2a'); P(1, 9, 12, 1, '#c8142a'); { const w = [0, 1, 0, -1][f]; P(0, 3 + w, 3, 1, '#d01a2a'); P(-1, 4 + w, 2, 1, '#a8101e'); } P(11, 2, 1, 1, '#ffffff'); break;
+      case 'shark': ell(ctx, x + 7, y + 8, 5.5, 5, '#3a7ac8'); ell(ctx, x + 7, y + 9, 2.8, 3.2, '#f4f4f4'); P(6, 1, 2, 3, '#2a5a9a'); for (let i = 0; i < 4; i++) P(3 + i * 2, 4, 1, 1, '#ffffff'); P(3, 6, 1, 1, '#14100e'); P(11, 6, 1, 1, '#14100e'); { const w = [0, 1, 0, -1][f]; P(0, 9 + w, 2, 3, '#3a7ac8'); } break;
+      case 'duck': { const b = [0, -1, -1, 0][f]; ell(ctx, x + 7, y + 10 + b, 6, 2.6, '#ffd424'); ell(ctx, x + 7, y + 10 + b, 3.2, 1.2, '#3a2c34'); ell(ctx, x + 11, y + 5 + b, 2.2, 2, '#ffd424'); P(13, 5 + b, 2, 1, '#ff8a1a'); if (f === 2) P(13, 6 + b, 2, 1, '#e0681a'); P(11, 4 + b, 1, 1, '#14100e'); P(3, 9 + b, 2, 1, '#fff4a0'); break; }
+      case 'astro': shirt('#eceff4', '#c0c6d2'); P(4, 5, 6, 4, '#4a505c'); P(5, 6, 1, 1, f % 2 ? '#ff3a3a' : '#5a1a1a'); P(7, 6, 1, 1, f > 1 ? '#3aff6a' : '#1a5a2a'); P(9, 6, 1, 1, f === 1 || f === 3 ? '#3ab4ff' : '#1a3a5a'); P(4, 1, 6, 2, '#9aa0ac'); if (f === 0) { P(12, 0, 1, 3, '#fff8c0'); P(11, 1, 3, 1, '#fff8c0'); } break;
+      case 'knight': shirt('#c4cad4', '#8e96a4'); P(5, 3, 5, 10, '#b01a26'); P(7, 5, 1, 5, '#ffc020'); P(6, 6, 3, 1, '#ffc020'); ell(ctx, x + 11, y + 4, 2.4, 1.6, '#d8dee6'); P(2 + f * 3, 5, 1, 3, '#ffffff'); break;
+    } },
   drawIcon(ctx, kind, it, x, y, cid) {
     const t = GAME.t;
     if (it.gacha) { R(ctx, x + 2, y + 1, 10, 7, 'rgba(200,230,255,0.35)'); R(ctx, x + 1, y + 1, 12, 1, '#c8e8ff'); for (let i = 0; i < 4; i++) R(ctx, x + 3 + (i * 3 + Math.floor(t / 10)) % 8, y + 3 + (i % 2) * 2, 2, 2, ['#ff4a4a', '#ffd040', '#4ac8ff', '#c04aff'][i]); R(ctx, x + 2, y + 8, 10, 5, '#c4121a'); R(ctx, x + 6, y + 9, 2, 2, '#ffd040'); return; }
@@ -3884,6 +4014,7 @@ const SHOP_SCREEN = {
     if (kind === 'fx') { const c1 = it.id === 'base' ? ((typeof FXCOL !== 'undefined' && FXCOL[FXSTYLE[cid]]) || '#fff') : skinCol(it, 0), c2 = it.id === 'base' ? '#ffffff' : skinCol(it, 1);
       R(ctx, x + 4, y + 1, 6, 1, c2); R(ctx, x + 2, y + 2, 10, 2, c1); R(ctx, x + 1, y + 4, 12, 4, c1); R(ctx, x + 3, y + 8, 8, 2, c1); R(ctx, x + 5, y + 10, 4, 2, c1); R(ctx, x + 6, y + 12, 2, 1, c1); R(ctx, x + 3, y + 4, 3, 2, c2);
       if (t % 40 < 8) R(ctx, x + 10, y + 2, 1, 1, '#fff'); }
+    else if (kind === 'outfit' && it.look && it.id !== 'bunny') this.costumeIcon(ctx, it, x, y, t);
     else if (kind === 'outfit' && it.costume) { HAT.draw(ctx, 'bunnyears', x + 7, y + 6, 0.6, t); R(ctx, x + 4, y + 7, 6, 6, '#16141a'); R(ctx, x + 4, y + 6, 6, 1, '#f4f4f4'); R(ctx, x + 6, y + 6, 2, 1, '#16141a'); R(ctx, x + 5, y + 8, 1, 3, '#4a4856'); }
     else if (kind === 'outfit') { let col = '#2a2e36'; if (it.f) { const [h, s, l] = it.f(220, 0.1, 0.18), rgb = OUTFIT.hslToRgb(h, s, l); col = `rgb(${rgb.join(',')})`; }
       R(ctx, x + 1, y + 3, 12, 9, col); R(ctx, x + 4, y + 1, 6, 3, col); R(ctx, x + 5, y + 3, 4, 4, '#f0f0f0'); R(ctx, x + 6, y + 4, 2, 5, '#1a1a1a'); R(ctx, x + 1, y + 11, 12, 1, 'rgba(0,0,0,0.4)'); }
@@ -4048,7 +4179,7 @@ const SHOP_SCREEN = {
     const shown = (cur ? seg.slice(0, Math.floor(this.shown)) : seg).join('').split('\n'), bh = Math.max(20, 6 + lines.length * 7.2);
     UI.rect(bx, by, bw, bh, '#f6ecd6'); UI.frame(bx, by, bw, bh, '#2a140c'); if (!isChar) UI.rect(bx - 3, by + 5, 3, 3, '#f6ecd6');
     if (isChar) { const sp = CHARACTERS.find(c2 => c2.id === cur.who), PT = sp && sp.portrait ? sp.portrait() : null; UI.rect(bx + 2, by + 1.5, 17, 17, '#2a140c');
-      if (PT) { const c = UI.ctx, hasHat = SHOP.hatOf(sp.id) || SHOP.bunnyOf(sp.id), cw = Math.min(PT.width, hasHat ? 46 : 34), chh = Math.min(PT.height, cw), sxx = Math.max(0, (PT.width - cw) / 2), dh = 16 * chh / cw; c.save(); c.imageSmoothingEnabled = false; c.beginPath(); c.rect(UI.ox + (bx + 2.5) * UI.s, UI.oy + (by + 2) * UI.s, 16 * UI.s, 16 * UI.s); c.clip();
+      if (PT) { const c = UI.ctx, hasHat = SHOP.hatOf(sp.id) || SHOP.costumeHead(SHOP.costumeOf(sp.id), sp.id), cw = Math.min(PT.width, hasHat ? 46 : 34), chh = Math.min(PT.height, cw), sxx = Math.max(0, (PT.width - cw) / 2), dh = 16 * chh / cw; c.save(); c.imageSmoothingEnabled = false; c.beginPath(); c.rect(UI.ox + (bx + 2.5) * UI.s, UI.oy + (by + 2) * UI.s, 16 * UI.s, 16 * UI.s); c.clip();
         c.drawImage(PT, sxx, 0, cw, chh, UI.ox + (bx + 2.5) * UI.s, UI.oy + (by + 2) * UI.s, 16 * UI.s, dh * UI.s); c.restore(); } }
     if (cur) { const nm = isChar ? (CHARACTERS.find(c2 => c2.id === cur.who) || {}).th : 'หมูออมสิน'; UI.rect(tx - 1, by - 5.5, UI.width(nm, 3.8) + 4, 6, isChar ? '#2a5a8a' : '#c04a7a'); UI.text(nm, tx + 1, by - 2.5, { size: 3.8, color: '#fff', shadow: false }); }
     shown.forEach((ln, j) => UI.text(ln, tx, by + 6.5 + j * 7.2, { size: 4.6, color: '#2a140c', shadow: false }));
