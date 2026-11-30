@@ -2707,6 +2707,8 @@ function drawAnime(c, A, f, u, ox, oy) {
     U.r(-1.6, -22, 4.2, 0.9, '#f4f4f4'); U.p([[-0.6, -21.6], [0.6, -21], [-0.6, -20.4]], A.leo || '#16141a'); U.p([[1.8, -21.6], [0.6, -21], [1.8, -20.4]], A.leo || '#16141a'); U.r(0.3, -21.3, 0.8, 0.8, '#2a2830'); }
   if (A.top === 'tank') { U.p([[-2.6, -21.3], [3.2, -21.3], [3.6, -12.2], [-3.6, -12.2]], A.shirt); U.r(-1, -18.5, 3, 3, A.print || '#222'); U.hi(-0.5, -18, '#ffffff', 2, 1); }
   if (A.tie) { U.t([0.6, -20.8], [0.6, -15.4], 1, A.tie); U.r(-0.2, -21.2, 1.8, 1, A.tie); }
+  if (A.bowtie) { U.r(-0.4, -21.9, 2.4, 0.8, '#f4f4f4'); U.p([[-0.9, -21.6], [0.6, -20.9], [-0.9, -20.2]], A.bowtie); U.p([[2.1, -21.6], [0.6, -20.9], [2.1, -20.2]], A.bowtie); U.r(0.3, -21.2, 0.7, 0.7, '#3a3842'); }
+  if (A.bunnyTail) { U.e(-4.4, -13.2, 1.5, 1.5, '#f4f4f4'); U.px(-4.9, -13.8, '#ffffff'); U.px(-3.8, -12.5, '#d8d8e0'); }
   if (A.ribbon) { U.r(-0.6, -21, 2.6, 1.2, A.ribbon); U.r(0.2, -19.8, 1, 2, A.ribbon); }
   if (A.belt) { U.r(-3.7, -13, 7.4, 1, A.belt); if (A.buckle) U.r(0, -13, 1.4, 1, A.buckle); }
   if (A.cord) { U.r(0.4, -17.5, 1, 1.4, A.cord); U.r(-0.2, -17.8, 2.2, 0.8, '#2a2a30'); } // Denji's starter cord on the chest
@@ -3440,9 +3442,12 @@ const WLOOKS = {
   power: () => [[AL.power, ws => hammerFn(ws.hammer, false)], [AL.powerD, ws => hammerFn(ws.hammer, true)]],
 };
 // bunny-girl costume: a real costume (different clothing shapes), adult women only
-SHOP.BUNNY_OK = ['power', 'kobeni', 'reze', 'himeno'];
+SHOP.BUNNY_OK = ['power', 'kobeni', 'reze', 'himeno', 'asa'];
 SHOP.BUNNY = { id: 'bunny', th: 'ชุดบันนี่', price: 500, costume: true, desc: 'ของตำนาน! ชุดบันนี่ดำเงา หูกระต่าย โบว์ไท ข้อมือขาว… ล่าปีศาจอย่างมีสไตล์' };
+SHOP.BUNNY_ASA = { id: 'bunny', th: 'ชุดบันนี่สุภาพ', price: 500, costume: true, desc: 'ของตำนาน! ชุดบันนี่แบบสุภาพ เสื้อแขนยาว กระโปรงยาวถึงเข่า ถุงน่องทึบ หูกระต่ายกับหางปุย' };
 SHOP.bunnyOf = cid => SHOP.BUNNY_OK.includes(cid) && (((SAVE.data && SAVE.data.equip) || {})[cid] || {}).outfit === 'bunny';
+const BUNNY_LOOK_MODEST = L => ({ top: 'suit', jacket: '#16141a', jacket2: '#0e0c12', jacket3: '#2a2832', sleeve: '#16141a', sleeve2: '#0e0c12', shirt: '#f4f4f4', shirt2: '#d0d0d8', vest: null, tie: null, ribbon: null, belt: null, buckle: null, print: null, bareArms: false, rolled: false,
+  bottom: 'skirt', skirt: '#16141a', skirt2: '#0a090e', thigh: '#1e1a22', thigh2: '#16121a', shin: '#1e1a22', shin2: '#16121a', sho: '#121216', sho2: '#121216', wristCuff: '#f4f4f4', bowtie: '#16141a', bunnyTail: true });
 const BUNNY_LOOK = L => ({ top: 'bunny', bottom: null, bareArms: true, rolled: false, sleeve: L.sk, sleeve2: L.sk2, shirt: L.sk, shirt2: L.sk2, jacket: null, jacket2: null, jacket3: null, vest: null, tie: null, ribbon: null, belt: null, buckle: null, cord: null, print: null,
   thigh: '#3a2e38', thigh2: '#2c232b', shin: '#3a2e38', shin2: '#2c232b', sho: '#121216', sho2: '#121216', sole: '#2a2830', wristCuff: '#f4f4f4', leo: '#16141a' });
 SHOP.carOf = cid => { const id = (((SAVE.data && SAVE.data.equip) || {})[cid] || {}).car; return cid === 'kobeni' && id ? SHOP.WEAPONS.kobeniCars.find(w => w.id === id) || null : null; };
@@ -3463,7 +3468,7 @@ function withWeapon(ch, getter, ctx, kind) {
   const ph = ws ? Math.floor((typeof GAME !== 'undefined' ? GAME.t : 0) / 8) % 4 : 0; // 4 animation phases, ~7.5 fps
   const key = ch.id + ':' + kind + ':' + (ws ? ws.id : '-') + ':' + ph + (bunny ? ':bunny' : ''); if (WEAPON_CACHE[key]) return WEAPON_CACHE[key];
   const base = getter.call(ctx), slot = Object.keys(SPR).find(k => SPR[k] === base);
-  const looks = ws ? WLOOKS[ch.id]() : [], saved = looks.map(([L]) => L.weapon), ph0 = WFX.ph, BL = bunny ? BUNNY_LOOK(AL[ch.id]) : null, savedB = {};
+  const looks = ws ? WLOOKS[ch.id]() : [], saved = looks.map(([L]) => L.weapon), ph0 = WFX.ph, BL = bunny ? (ch.id === 'asa' ? BUNNY_LOOK_MODEST : BUNNY_LOOK)(AL[ch.id]) : null, savedB = {};
   try { WFX.ph = ph; looks.forEach(([L, mk]) => { L.weapon = mk(ws); }); if (BL) for (const k in BL) { savedB[k] = AL[ch.id][k]; AL[ch.id][k] = BL[k]; }
     if (slot) delete SPR[slot]; WEAPON_CACHE[key] = getter.call(ctx); }
   finally { WFX.ph = ph0; looks.forEach(([L], i) => { L.weapon = saved[i]; }); if (BL) for (const k in BL) AL[ch.id][k] = savedB[k]; if (slot) SPR[slot] = base; }
@@ -3558,7 +3563,7 @@ const SHOP_SCREEN = {
   ci: 0, tab: 0, sel: 0, focus: 2, scroll: 0, song: -1,
   talk: '', talkT: 0, mood: 'idle', moodT: 0, idleT: 0, shown: 0,
   coinsFly: [], sold: null, shakeT: 0, jumpT: 0, sweepT: 0, sparks: [], walletShow: 0, leaving: 0, bg: null, prevSel: '',
-  list() { const k = this.kind(), cid = CHARACTERS[this.ci].id; if (k === 'weapon') { const W2 = SHOP.WEAPONS[cid]; return [{ id: 'base', th: 'อาวุธเดิม', price: 0, desc: W2 ? 'อาวุธประจำตัว คุ้นมือที่สุด' : 'ตัวนี้สู้ด้วยพลังตัวเอง… ไม่มีอาวุธให้เปลี่ยนนะ ลองดูเดนจิ อากิ พาวเวอร์ โคเบนิ คิชิเบะ แองเจิล อาสะ ฉวนซี' }].concat(W2 || [], cid === 'kobeni' ? SHOP.WEAPONS.kobeniCars : []); } return k === 'fx' ? SHOP.FX : k === 'hat' ? SHOP.HATS : k === 'outfit' ? (SHOP.BUNNY_OK.includes(cid) ? SHOP.OUTFITS.concat([SHOP.BUNNY]) : SHOP.OUTFITS) : SHOP.SPECIAL; },
+  list() { const k = this.kind(), cid = CHARACTERS[this.ci].id; if (k === 'weapon') { const W2 = SHOP.WEAPONS[cid]; return [{ id: 'base', th: 'อาวุธเดิม', price: 0, desc: W2 ? 'อาวุธประจำตัว คุ้นมือที่สุด' : 'ตัวนี้สู้ด้วยพลังตัวเอง… ไม่มีอาวุธให้เปลี่ยนนะ ลองดูเดนจิ อากิ พาวเวอร์ โคเบนิ คิชิเบะ แองเจิล อาสะ ฉวนซี' }].concat(W2 || [], cid === 'kobeni' ? SHOP.WEAPONS.kobeniCars : []); } return k === 'fx' ? SHOP.FX : k === 'hat' ? SHOP.HATS : k === 'outfit' ? (SHOP.BUNNY_OK.includes(cid) ? SHOP.OUTFITS.concat([cid === 'asa' ? SHOP.BUNNY_ASA : SHOP.BUNNY]) : SHOP.OUTFITS) : SHOP.SPECIAL; },
   kind() { return SHOP_TABS[this.tab][0]; },
   touch() { return typeof IN !== 'undefined' && IN.lastDevice === 'touch'; },
   cols() { return this.touch() ? 2 : 3; },
