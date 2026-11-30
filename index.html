@@ -3245,6 +3245,92 @@ const OUTFIT = {
     const test = set ? (h => set.has(h)) : (h => { const [hh, s, l] = this.hexToHsl(h); return hh >= 12 && hh <= 42 && s > 0.5 && l > 0.3 && l < 0.75; }); // Pochita: orange body
     const out = this.deep(raw, test, of.f, new Map()); this.cache[key] = { raw, out }; return out; },
 };
+// ---- weapon skins: change the SHAPE of the weapon a character holds (both forms where they hold one) ----
+// blade styles are drawn along a grip->tip segment in anime-look coordinates (H = animeH helper)
+const WSTYLE = {
+  redkatana(H, x0, y0, x1, y1) { const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
+    H.t([x0 - ux * 2.4, y0 - uy * 2.4], [x0, y0], 1.4, '#5a0a14'); H.px(x0, y0, '#ffd040'); H.px(x0 + nx * 0.8, y0 + ny * 0.8, '#ffd040');
+    H.l(x0 + ux, y0 + uy, x1, y1, '#d8304a'); H.l(x0 + ux + nx * 0.7, y0 + uy + ny * 0.7, x1 - ux, y1 - uy, '#ff9aa8'); H.px(x1, y1, '#fff');
+    H.l(x0 - ux * 2.4, y0 - uy * 2.4, x0 - ux * 2.4 + 1, y0 - uy * 2.4 + 3, '#ff3a4a'); },
+  bokken(H, x0, y0, x1, y1) { H.t([x0, y0], [x1, y1], 1.6, '#8a5a30'); H.l(x0, y0, x1, y1, '#c89058'); const mx = (x0 + x1) / 2, my = (y0 + y1) / 2; H.px(mx, my, '#6a4020'); H.t([x0 - (x1 - x0) * 0.12, y0 - (y1 - y0) * 0.12], [x0, y0], 1.4, '#2a1a14'); },
+  obsidian(H, x0, y0, x1, y1) { const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+    H.t([x0 - dx * 0.12, y0 - dy * 0.12], [x0, y0], 1.4, '#2a2a34'); H.t([x0, y0], [x1, y1], 1.6, '#16121e'); H.l(x0 + nx * 0.8, y0 + ny * 0.8, x1, y1, '#a050ff'); H.px(x1, y1, '#e0b0ff'); H.px((x0 + x1) / 2 + nx, (y0 + y1) / 2 + ny, '#d090ff'); },
+  crescent(H, x0, y0, x1, y1) { const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L; let px = x0, py = y0;
+    for (let i = 1; i <= 8; i++) { const k = i / 8, b = Math.sin(k * Math.PI) * 3.2, x = x0 + dx * k - nx * b, y = y0 + dy * k - ny * b; H.l(px, py, x, y, '#cfe8ff'); H.l(px + nx * 0.7, py + ny * 0.7, x + nx * 0.7, y + ny * 0.7, '#6a9ac8'); px = x; py = y; }
+    H.px(x1, y1, '#fff'); H.t([x0 - dx * 0.1, y0 - dy * 0.1], [x0, y0], 1.4, '#2a1a14'); },
+  jade(H, x0, y0, x1, y1) { const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+    H.t([x0 - dx * 0.14, y0 - dy * 0.14], [x0, y0], 1.4, '#2a1a14'); H.l(x0 - nx * 1.4, y0 - ny * 1.4, x0 + nx * 1.4, y0 + ny * 1.4, '#ffd040');
+    H.t([x0, y0], [x1, y1], 1.3, '#2a9a6a'); H.l(x0, y0, x1, y1, '#7af0b8'); H.px(x1, y1, '#e0fff0');
+    H.l(x0 - dx * 0.14, y0 - dy * 0.14, x0 - dx * 0.14 + 0.6, y0 - dy * 0.14 + 3.2, '#e8263a'); },
+  twin(H, x0, y0, x1, y1) { const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, k = 0.62;
+    for (const s of [-1.3, 1.3]) { const a = [x0 + nx * s, y0 + ny * s], b = [x0 + dx * k + nx * s, y0 + dy * k + ny * s]; H.l(a[0], a[1], b[0], b[1], '#e6edf4'); H.px(b[0], b[1], '#fff'); H.px(a[0], a[1], '#c8a040'); } },
+  mop(H, x0, y0, x1, y1) { const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
+    H.l(x0 - ux * 3, y0 - uy * 3, x1, y1, '#b8864a'); for (let i = -2; i <= 2; i++) H.l(x1 + nx * i * 0.8, y1 + ny * i * 0.8, x1 + ux * 3.6 + nx * i * 1.1, y1 + uy * 3.6 + ny * i * 1.1, i % 2 ? '#c8c8c0' : '#9a9a92'); },
+  umbrella(H, x0, y0, x1, y1) { const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
+    H.l(x0 - ux * 1.5 - nx * 1.4, y0 - uy * 1.5 - ny * 1.4, x0 - ux * 1.5, y0 - uy * 1.5, '#2a1a14'); H.l(x0 - ux * 1.5, y0 - uy * 1.5, x1 + ux * 1.4, y1 + uy * 1.4, '#3a3a44');
+    const a = 0.25; H.p([[x0 + dx * a + nx * 0.4, y0 + dy * a + ny * 0.4], [x0 + dx * a - nx * 0.4, y0 + dy * a - ny * 0.4], [x0 + dx * 0.6 - nx * 2, y0 + dy * 0.6 - ny * 2], [x1, y1], [x0 + dx * 0.6 + nx * 2, y0 + dy * 0.6 + ny * 2]], '#c4121a');
+    H.l(x0 + dx * a, y0 + dy * a, x1, y1, '#ff5a6a'); },
+  warblade(H, x0, y0, x1, y1) { const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L; let px = x0, py = y0;
+    H.t([x0 - dx * 0.1, y0 - dy * 0.1], [x0, y0], 1.5, '#2a2638');
+    for (let i = 1; i <= 7; i++) { const k = i / 7, o = (i % 2 ? 1.3 : -0.4), x = x0 + dx * k + nx * o, y = y0 + dy * k + ny * o; H.t([px, py], [x, y], 1.2, '#8a0a18'); H.l(px, py, x, y, '#ff2a3a'); px = x; py = y; }
+    H.px(x1, y1, '#ffd0d0'); },
+};
+// blood-hammer variants for Power (canvas-space like bloodHammer)
+const HSTYLE = {
+  spiked(c, gx, gy, hx, hy, s, ang) { bloodHammer(c, gx, gy, hx, hy, s, ang); const ux = Math.cos(ang), uy = Math.sin(ang), nx = -uy, ny = ux, hw = 4 * s, hh = 7 * s;
+    for (const k of [-0.6, 0, 0.6]) for (const sd of [-1, 1]) { const bx = hx + nx * hh * k + ux * hw * sd, by = hy + ny * hh * k + uy * hw * sd; poly(c, [[bx + nx * 1.4 * s, by + ny * 1.4 * s], [bx - nx * 1.4 * s, by - ny * 1.4 * s], [bx + ux * sd * 3.4 * s, by + uy * sd * 3.4 * s]], '#f0e0e0'); } },
+  scythe(c, gx, gy, hx, hy, s, ang) { const dx = hx - gx, dy = hy - gy, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, ex = hx + ux * 3 * s, ey = hy + uy * 3 * s, nx = -uy, ny = ux, sd = ux >= 0 ? -1 : 1;
+    thick(c, [gx - ux * 2 * s, gy - uy * 2 * s], [ex, ey], 2, '#3a0a10'); let px = ex, py = ey;
+    for (let i = 1; i <= 12; i++) { const k = i / 12, x = ex + nx * sd * 13 * s * k - ux * 7 * s * k * k, y = ey + ny * sd * 13 * s * k - uy * 7 * s * k * k;
+      thick(c, [px, py], [x, y], Math.max(1, Math.round(3.4 * s * (1 - k * 0.7))), '#a8101e'); line(c, px - ux, py - uy, x - ux, y - uy, '#ff5a6a'); px = x; py = y; }
+    R(c, px, py, 1, 1, '#ffd0d0'); R(c, ex - 1, ey - 1, 2, 2, '#ffd040'); },
+  toy(c, gx, gy, hx, hy, s, ang) { thick(c, [gx, gy], [hx, hy], 2, '#ffd040'); const ux = Math.cos(ang), uy = Math.sin(ang), nx = -uy, ny = ux, hw = 4 * s, hh = 7 * s;
+    poly(c, [[hx - ux * hw - nx * hh, hy - uy * hw - ny * hh], [hx + ux * hw - nx * hh, hy + uy * hw - ny * hh], [hx + ux * hw + nx * hh, hy + uy * hw + ny * hh], [hx - ux * hw + nx * hh, hy - uy * hw + ny * hh]], '#ff6ab0');
+    for (const sd of [-1, 1]) poly(c, [[hx + nx * hh * sd - ux * hw, hy + ny * hh * sd - uy * hw], [hx + nx * hh * sd + ux * hw, hy + ny * hh * sd + uy * hw], [hx + nx * (hh + 1.6 * s) * sd + ux * hw * 0.7, hy + ny * (hh + 1.6 * s) * sd + uy * hw * 0.7], [hx + nx * (hh + 1.6 * s) * sd - ux * hw * 0.7, hy + ny * (hh + 1.6 * s) * sd - uy * hw * 0.7]], '#ffe14a');
+    R(c, hx - 1, hy - 1, 2, 2, '#ffffff'); },
+};
+// grip->tip geometry for each sword user, per pose (copied from their original weapon drawers)
+const WGEO = {
+  aki: (o, hx, hy) => o.pose === 'wind' ? [hx - 2, hy - 2.5, hx - 14, hy - 11] : o.pose === 'atk' ? [hx + 2, hy - 0.3, hx + 20, hy - 0.8] : o.pose === 'atk2' ? [hx + 2, hy + 1.5, hx + 15, hy + 11] : [hx + 1, hy + 2.5, hx - 8, hy + 11],
+  quanxi: (o, hx, hy) => o.pose === 'wind' ? [hx, hy, hx - 10, hy - 5] : o.pose === 'atk' ? [hx + 1.6, hy, hx + 17, hy - 0.4] : o.pose === 'atk2' ? [hx + 1, hy, hx + 12, hy - 11] : [hx + 0.6, hy + 1, hx + 8, hy + 9],
+  asa: (o, hx, hy) => o.pose === 'atk' ? [hx + 1, hy, hx + 20, hy - 1.5] : o.pose === 'atk2' ? [hx + 1, hy + 0.5, hx + 15, hy + 11] : o.pose === 'wind' ? [hx, hy, hx - 13, hy - 7] : o.pose === 'over' ? [hx, hy, hx - 7, hy - 16] : [hx + 0.5, hy + 1, hx - 9, hy + 11],
+};
+const swordFn = (geo, style) => (H, o) => { const [hx, hy] = o.hf, g = WGEO[geo](o, hx, hy); WSTYLE[style](H, g[0], g[1], g[2], g[3]); };
+const hammerFn = (style, big) => (H, o) => { const u = H.u, s = big ? u * 1.6 : u, hx = H.X(o.hf[0]), hy = H.Y(o.hf[1]), F = HSTYLE[style];
+  if (o.pose === 'windup') F(H.c, hx, hy, hx - (big ? 9 : 7) * u, hy - (big ? 9 : 6) * u, s, -2.4);
+  else if (o.pose === 'smash' || (big && (o.pose === 'atk' || o.pose === 'atk2'))) F(H.c, hx, hy, hx + (big ? 11 : 8) * u, hy + (big ? 9 : 7) * u, s, 0.9);
+  else F(H.c, hx, hy, hx + (big ? 4 : 3) * u, hy + (big ? 8 : 6) * u, (big ? 1.1 : 0.7) * u, 0.3); };
+SHOP.WEAPONS = {
+  aki: [{ id: 'redkatana', th: 'ดาบจิ้งจอกแดง', price: 300, style: 'redkatana', desc: 'คาตานะใบแดงพู่แดง ฟันทีไรเหมือนจิ้งจอกแลบลิ้น' }, { id: 'bokken', th: 'ดาบไม้ฝึก', price: 200, style: 'bokken', desc: 'ดาบไม้ซ้อมรำ… ตีปีศาจตายได้ด้วยเหรอ? ได้!' }, { id: 'obsidian', th: 'ดาบนิลดำ', price: 500, style: 'obsidian', desc: 'ของตำนาน! ใบดาบดำสนิทขอบม่วงเรืองแสง' }],
+  quanxi: [{ id: 'jade', th: 'ดาบหยก', price: 300, style: 'jade', desc: 'ดาบหยกเขียว ด้ามทอง พู่แดงพลิ้ว' }, { id: 'twin', th: 'มีดคู่', price: 250, style: 'twin', desc: 'มีดสั้นสองเล่ม เร็วกว่าเดิม (แค่ดูเร็ว)' }, { id: 'crescent', th: 'ดาบจันทร์เสี้ยว', price: 500, style: 'crescent', desc: 'ของตำนาน! ใบดาบโค้งเหมือนพระจันทร์ เย็นวาบ' }],
+  asa: [{ id: 'warblade', th: 'ดาบสงครามฟันเลื่อย', price: 350, style: 'warblade', desc: 'ใบดาบหยักสีเลือด สร้างจากความรู้สึกผิด' }, { id: 'umbrella', th: 'ร่มสงคราม', price: 250, style: 'umbrella', desc: 'ร่มของตัวเอง = อาวุธสงคราม! กันฝนได้ด้วย' }, { id: 'mop', th: 'ไม้ถูพื้นสงคราม', price: 150, style: 'mop', desc: 'ไม้ถูพื้นห้องเรียน ทั้งตีทั้งถูคราบเลือด' }],
+  power: [{ id: 'spiked', th: 'ค้อนเลือดหนาม', price: 300, hammer: 'spiked', desc: 'ค้อนเลือดมีหนามรอบหัว พาวเวอร์ชอบมาก' }, { id: 'toy', th: 'ค้อนของเล่น', price: 200, hammer: 'toy', desc: 'ค้อนยางบีบดังปี๊บ… แต่ดาเมจเท่าเดิมนะ' }, { id: 'scythe', th: 'เคียวเลือด', price: 500, hammer: 'scythe', desc: 'ของตำนาน! เคียวเลือดยักษ์ เท่ระดับยมทูต' }],
+};
+// which look objects hold that character's weapon (normal + transformed) and how to draw each skin there
+const WLOOKS = {
+  aki: () => [[AL.aki, ws => swordFn('aki', ws.style)]],
+  quanxi: () => [[AL.quanxi, ws => swordFn('quanxi', ws.style)]],
+  asa: () => [[AL.asa, ws => swordFn('asa', ws.style)], [AL.yoru, ws => swordFn('asa', ws.style)]],
+  power: () => [[AL.power, ws => hammerFn(ws.hammer, false)], [AL.powerD, ws => hammerFn(ws.hammer, true)]],
+};
+SHOP.weaponOf = cid => { const id = (((SAVE.data && SAVE.data.equip) || {})[cid] || {}).weapon; return id && id !== 'base' && SHOP.WEAPONS[cid] ? SHOP.WEAPONS[cid].find(w => w.id === id) || null : null; };
+const WEAPON_CACHE = {};
+// rebuild a character's sprite set with a different weapon: swap the look's weapon drawer, let the original
+// getter regenerate (its SPR cache slot is cleared temporarily), then restore everything
+function withWeapon(ch, getter, ctx, kind) {
+  const ws = SHOP.weaponOf(ch.id); if (!ws || !WLOOKS[ch.id]) return getter.call(ctx);
+  const key = ch.id + ':' + kind + ':' + ws.id; if (WEAPON_CACHE[key]) return WEAPON_CACHE[key];
+  const base = getter.call(ctx), slot = Object.keys(SPR).find(k => SPR[k] === base);
+  const looks = WLOOKS[ch.id](), saved = looks.map(([L]) => L.weapon);
+  try { looks.forEach(([L, mk]) => { L.weapon = mk(ws); }); if (slot) delete SPR[slot]; WEAPON_CACHE[key] = getter.call(ctx); }
+  finally { looks.forEach(([L], i) => { L.weapon = saved[i]; }); if (slot) SPR[slot] = base; }
+  return WEAPON_CACHE[key];
+}
+for (const ch of CHARACTERS) {
+  const s1 = ch.spr; if (s1) ch.spr = function () { return withWeapon(ch, s1, this, 's'); };
+  const d1 = ch.devilSpr; if (d1 && WLOOKS[ch.id]) ch.devilSpr = function () { return withWeapon(ch, d1, this, 'd'); };
+  const dp = ch.devilPortrait; if (dp && WLOOKS[ch.id]) ch.devilPortrait = function () { return withWeapon(ch, dp, this, 'dp'); };
+}
 // wrap every character's sprite / portrait getters so the equipped outfit shows everywhere (game, menus, dialog)
 for (const ch of CHARACTERS) {
   const s0 = ch.spr; if (s0) ch.spr = function () { return OUTFIT.apply(ch, s0.call(this), 's'); };
@@ -3252,7 +3338,7 @@ for (const ch of CHARACTERS) {
 }
 
 // ---- shop screen: "DEVIL MART" — an in-world shop run by the Piggy-Bank Devil ----
-const SHOP_TABS = [['fx', 'สกินอาวุธ'], ['outfit', 'ชุด/สี'], ['special', 'ของพิเศษ']];
+const SHOP_TABS = [['fx', 'เอฟเฟกต์'], ['weapon', 'อาวุธ'], ['outfit', 'ชุด/สี'], ['special', 'พิเศษ']];
 const SHOP_TALK = {
   enter: ['ยินดีต้อนรับสู่ DEVIL MART~ ของดี ราคาไม่แพง… มั้ง', 'เหรียญเปื้อนเลือดก็รับนะ ไม่ถามที่มา', 'มาช้อปก่อนตายเหรอ? ฉลาดมาก!', 'อู๊ด! ลูกค้ามาแล้ว~ หยอดเหรียญเลยๆ'],
   greet: {
@@ -3274,7 +3360,7 @@ const SHOP_SCREEN = {
   ci: 0, tab: 0, sel: 0, focus: 2, scroll: 0, song: -1,
   talk: '', talkT: 0, mood: 'idle', moodT: 0, idleT: 0, shown: 0,
   coinsFly: [], sold: null, shakeT: 0, jumpT: 0, sweepT: 0, sparks: [], walletShow: 0, leaving: 0, bg: null, prevSel: '',
-  list() { return this.tab === 0 ? SHOP.FX : this.tab === 1 ? SHOP.OUTFITS : SHOP.SPECIAL; },
+  list() { const k = this.kind(), cid = CHARACTERS[this.ci].id; if (k === 'weapon') { const W2 = SHOP.WEAPONS[cid]; return [{ id: 'base', th: 'อาวุธเดิม', price: 0, desc: W2 ? 'อาวุธประจำตัว คุ้นมือที่สุด' : 'ตัวนี้สู้ด้วยพลังตัวเอง… ไม่มีอาวุธให้เปลี่ยนนะ ลองดูอากิ พาวเวอร์ อาสะ ฉวนซี' }].concat(W2 || []); } return k === 'fx' ? SHOP.FX : k === 'outfit' ? SHOP.OUTFITS : SHOP.SPECIAL; },
   kind() { return SHOP_TABS[this.tab][0]; },
   touch() { return typeof IN !== 'undefined' && IN.lastDevice === 'touch'; },
   cols() { return this.touch() ? 2 : 3; },
@@ -3283,7 +3369,7 @@ const SHOP_SCREEN = {
     this.walletShow = SAVE.data.wallet || 0; const id = CHARACTERS[this.ci].id; this.say(Math.random() < 0.6 && SHOP_TALK.greet[id] ? SHOP_TALK.greet[id] : pickOne(SHOP_TALK.enter), 'happy', 200);
     AU.track = null; AU.play('shop'); GAME.go('shop'); },
   say(t, mood, dur) { this.talk = t; this.talkT = dur || 170; this.shown = 0; this.mood = mood || 'idle'; this.moodT = 50; this.idleT = 0; },
-  isEquipped(cid, kind, it) { const e = SHOP.eq(cid); return kind === 'fx' ? e.fx === it.id : kind === 'outfit' ? e.outfit === it.id : it.id === 'aura' ? !!e.aura : false; },
+  isEquipped(cid, kind, it) { const e = SHOP.eq(cid); return kind === 'fx' ? e.fx === it.id : kind === 'weapon' ? (e.weapon || 'base') === it.id : kind === 'outfit' ? e.outfit === it.id : it.id === 'aura' ? !!e.aura : false; },
   cardPos(i) { const c = this.cols(), col = i % c, row = Math.floor(i / c) - this.scroll; return { x: 128 + col * 63, y: 42 + row * 32, row }; },
   // ---------- update ----------
   update() {
@@ -3307,13 +3393,13 @@ const SHOP_SCREEN = {
       return;
     }
     if (IN.pressed.back || IN.pressed.pause) { this.leaving = 40; this.say(pickOne(SHOP_TALK.leave), 'happy', 60); AU.sfx('select'); return; }
-    if (IN.pressed.transform) { this.tab = (this.tab + 1) % 3; this.sel = 0; this.scroll = 0; AU.sfx('select'); }
+    if (IN.pressed.transform) { this.tab = (this.tab + 1) % SHOP_TABS.length; this.sel = 0; this.scroll = 0; AU.sfx('select'); }
     const L = this.list(), c = this.cols(), n = L.length;
     if (this.focus === 0) { // character row
       if (IN.pressed.left || IN.pressed.right) { this.ci = (this.ci + (IN.pressed.left ? CHARACTERS.length - 1 : 1)) % CHARACTERS.length; AU.sfx('select'); const g2 = SHOP_TALK.greet[CHARACTERS[this.ci].id]; if (g2 && Math.random() < 0.5) this.say(g2, 'happy'); }
       if (IN.pressed.down || ok) { this.focus = 1; AU.sfx('select'); }
     } else if (this.focus === 1) { // tabs row
-      if (IN.pressed.left || IN.pressed.right) { this.tab = (this.tab + (IN.pressed.left ? 2 : 1)) % 3; this.sel = 0; this.scroll = 0; AU.sfx('select'); }
+      if (IN.pressed.left || IN.pressed.right) { this.tab = (this.tab + (IN.pressed.left ? SHOP_TABS.length - 1 : 1)) % SHOP_TABS.length; this.sel = 0; this.scroll = 0; AU.sfx('select'); }
       if (IN.pressed.up) { this.focus = 0; AU.sfx('select'); }
       if (IN.pressed.down || ok) { this.focus = 2; AU.sfx('select'); }
     } else { // card grid
@@ -3341,7 +3427,7 @@ const SHOP_SCREEN = {
       this.say(pickOne(leg ? SHOP_TALK.rare : SHOP_TALK.buy), 'happy');
     } else if (it.id !== 'jukebox') { this.say(pickOne(SHOP_TALK.equip), 'happy', 140); AU.sfx('confirm'); }
     const e = SHOP.eq(ch.id);
-    if (kind === 'fx') e.fx = it.id; else if (kind === 'outfit') e.outfit = it.id;
+    if (kind === 'fx') e.fx = it.id; else if (kind === 'weapon') e.weapon = it.id; else if (kind === 'outfit') e.outfit = it.id;
     else if (it.id === 'aura') e.aura = !e.aura;
     else if (it.id === 'jukebox') { this.song = 0; this.say(SHOP_TALK.radio[0], 'happy'); }
     this.sweepT = 18; SAVE.save();
@@ -3395,6 +3481,9 @@ const SHOP_SCREEN = {
       if (t % 40 < 8) R(ctx, x + 10, y + 2, 1, 1, '#fff'); }
     else if (kind === 'outfit') { let col = '#2a2e36'; if (it.f) { const [h, s, l] = it.f(220, 0.1, 0.18), rgb = OUTFIT.hslToRgb(h, s, l); col = `rgb(${rgb.join(',')})`; }
       R(ctx, x + 1, y + 3, 12, 9, col); R(ctx, x + 4, y + 1, 6, 3, col); R(ctx, x + 5, y + 3, 4, 4, '#f0f0f0'); R(ctx, x + 6, y + 4, 2, 5, '#1a1a1a'); R(ctx, x + 1, y + 11, 12, 1, 'rgba(0,0,0,0.4)'); }
+    else if (kind === 'weapon') { const H = animeH(ctx, 1, x, y);
+      if (it.style) WSTYLE[it.style](H, 2.5, 12, 12, 2.5); else if (it.hammer) HSTYLE[it.hammer](ctx, x + 2, y + 12, x + 8, y + 6, 0.75, -0.8);
+      else if (cid === 'power') bloodHammer(ctx, x + 2, y + 12, x + 8, y + 6, 0.75, -0.8); else if (SHOP.WEAPONS[cid]) { H.t([1.5, 13], [3.5, 11], 1.4, '#2a1a14'); H.l(3.5, 11, 12.5, 2, '#e6edf4'); } else { R(ctx, x + 3, y + 6, 8, 2, '#666'); } }
     else if (it.id === 'aura') { for (let i = 0; i < 6; i++) { const a = t * 0.08 + i * 1.05; R(ctx, x + 6 + Math.cos(a) * 5, y + 6 + Math.sin(a) * 5, 2, 2, i % 2 ? '#ffe070' : '#fff4b0'); } R(ctx, x + 5, y + 5, 3, 3, '#ffd040'); }
     else { const a = t * 0.15; R(ctx, x + 1, y + 1, 12, 12, '#111'); R(ctx, x + 3, y + 3, 8, 8, '#222'); R(ctx, x + 5, y + 5, 4, 4, '#c4121a'); R(ctx, x + 6 + Math.round(Math.cos(a) * 4), y + 6 + Math.round(Math.sin(a) * 4), 1, 1, '#888'); }
   },
@@ -3407,8 +3496,8 @@ const SHOP_SCREEN = {
     for (let i = 0; i < 8; i++) { const px = (i * 37 + t * 0.2) % 110 + 8, py = 40 + ((i * 53 + t * 0.15 * (i % 3 + 1)) % 90); R(ctx, px, py, 1, 1, 'rgba(255,230,180,0.35)'); }
     // fitting room preview: character vs training dummy
     const cyc = t % 300, devil = cyc >= 180 && ch.devilSpr, k48 = t % 48, atk = k48 < 16;
-    const prevOutfit = SHOP.eq(ch.id).outfit; if (kind === 'outfit') SHOP.eq(ch.id).outfit = it.id;
-    const S = devil ? ch.devilSpr() : ch.spr(); SHOP.eq(ch.id).outfit = prevOutfit;
+    const E0 = SHOP.eq(ch.id), prevOutfit = E0.outfit, prevW = E0.weapon; if (kind === 'outfit') E0.outfit = it.id; if (kind === 'weapon') E0.weapon = it.id;
+    const S = devil ? ch.devilSpr() : ch.spr(); E0.outfit = prevOutfit; E0.weapon = prevW;
     const pick = A => Array.isArray(A) ? A[Math.min(A.length - 1, Math.floor(k48 / 6))] : A;
     let spr = devil ? (atk && S.slash ? pick(S.slash) : (S.idle || S.run)[Math.floor(t / 20) % (S.idle || S.run).length]) : (atk ? (S.punch && ch.combo ? (Math.floor(t / 48) % 3 === 2 ? S.kick : S.punch) : S.attack ? pick(S.attack) : S.run[0]) : S.idle[Math.floor(t / 20) % S.idle.length]);
     const sc = devil ? Math.min(2, 80 / Math.max(30, spr.height)) : 2, jy = this.jumpT > 0 ? -Math.sin((30 - this.jumpT) / 30 * Math.PI) * 14 : 0;
@@ -3429,10 +3518,10 @@ const SHOP_SCREEN = {
       if (k48 === 6) for (let i = 0; i < 10; i++) this.sparks.push({ x: dx - 4, y: 88 + Math.random() * 10, vx: 0.5 + Math.random() * 2, vy: -Math.random() * 2, life: 14 + Math.random() * 12, col: i % 2 ? c2 : c1 }); }
     if (devil) { ctx.save(); ctx.globalAlpha = 0.5 + Math.sin(t * 0.3) * 0.3; R(ctx, 8, 36, 3, 3, '#ff3030'); ctx.restore(); }
     // tabs: hanging wooden signs
-    SHOP_TABS.forEach((tb, i) => { const x = 128 + i * 63, on = i === this.tab, y = on ? 26 : 23, f = this.focus === 1 && on;
-      R(ctx, x + 14, 18, 1, y - 18, '#888'); R(ctx, x + 45, 18, 1, y - 18, '#888');
-      R(ctx, x, y, 60, 12, on ? '#c08040' : '#6a4024'); R(ctx, x, y + 11, 60, 1, '#2a140c'); R(ctx, x + 1, y + 1, 58, 1, on ? '#e0a860' : '#8a5a34');
-      if (f) { R(ctx, x - 1, y - 1, 62, 1, '#ffe070'); R(ctx, x - 1, y + 12, 62, 1, '#ffe070'); } });
+    SHOP_TABS.forEach((tb, i) => { const x = 128 + i * 47, on = i === this.tab, y = on ? 26 : 23, f = this.focus === 1 && on;
+      R(ctx, x + 9, 18, 1, y - 18, '#888'); R(ctx, x + 35, 18, 1, y - 18, '#888');
+      R(ctx, x, y, 45, 12, on ? '#c08040' : '#6a4024'); R(ctx, x, y + 11, 45, 1, '#2a140c'); R(ctx, x + 1, y + 1, 43, 1, on ? '#e0a860' : '#8a5a34');
+      if (f) { R(ctx, x - 1, y - 1, 47, 1, '#ffe070'); R(ctx, x - 1, y + 12, 47, 1, '#ffe070'); } });
     // cards
     const cid = ch.id, wallet = SAVE.data.wallet || 0;
     L.forEach((c, i) => { const p = this.cardPos(i); if (p.row < 0 || p.row > 2) return;
@@ -3465,7 +3554,7 @@ const SHOP_SCREEN = {
     UI.text(String(Math.round(this.walletShow)), 296, 11, { size: 6, align: 'right', color: '#ffe070' });
     UI.text((this.focus === 0 ? '◀ ' : '‹ ') + ch.th + (this.focus === 0 ? ' ▶' : ' ›'), 62, 22, { size: 5.5, align: 'center', color: this.focus === 0 ? '#ffe070' : '#fff' });
     if (this.song < 0) {
-      SHOP_TABS.forEach((tb, i) => { const on = i === this.tab; UI.text(tb[1], 128 + i * 63 + 30, (on ? 26 : 23) + 6, { size: 4.6, align: 'center', color: on ? '#2a140c' : '#c8a880', shadow: false }); });
+      SHOP_TABS.forEach((tb, i) => { const on = i === this.tab; UI.text(tb[1], 128 + i * 47 + 22.5, (on ? 26 : 23) + 6, { size: 4.6, align: 'center', color: on ? '#2a140c' : '#c8a880', shadow: false }); });
       L.forEach((c, i) => { const p = this.cardPos(i); if (p.row < 0 || p.row > 2) return; const on = i === this.sel && this.focus === 2, y = p.y - (on ? 2 : 0), sx = on && this.shakeT > 0 ? Math.round(Math.sin(this.shakeT * 1.6) * 2) : 0;
         const own = SHOP.owns(ch.id, kind, c.id), eq = this.isEquipped(ch.id, kind, c);
         const lines = wrapText(c.th, 4.3, 37).slice(0, 2); lines.forEach((ln, j) => UI.text(ln, p.x + sx + 22, y + 7 + j * 6.5, { size: 4.3, color: on ? '#fff' : '#ddd' }));
