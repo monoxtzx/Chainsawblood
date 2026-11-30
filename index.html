@@ -2520,7 +2520,7 @@ const HOLDSK = {
   // Denji (devil form) ULTRA skin: ride a four-legged (needle-legged) shark devil and ram everything
   startShark(p, g) {
     p.sk = { k: 'shark', t: 0, vx: p.face * 6.4, hit: new Set(), grind: 0, jumped: false };
-    AU.sfx('roar'); AU.sfx('revfull'); g.shake(8); g.popText('SHARK RUSH!!', p.cx, p.y - 18, '#5ac8ff', 60, 1.4);
+    AU.sfx('roar'); AU.sfx('revfull'); g.shake(8); g.popText('BEAM RUSH!!', p.cx, p.y - 18, '#5ac8ff', 60, 1.4);
     for (let i = 0; i < 26; i++) { const a = i / 26 * 6.28; g.particle(p.cx + Math.cos(a) * 8, p.y + p.h - 2, Math.cos(a) * 2.6, -Math.abs(Math.sin(a)) * 3, 26, i % 3 ? '#7ad8ff' : '#ffffff', 1 + (i % 2), 0.18); }
   },
   shark(p, g, S) {
@@ -2549,7 +2549,7 @@ const HOLDSK = {
     return true;
   },
   endShark(p, g) { for (let i = 0; i < 30; i++) { const a = Math.PI + i / 29 * Math.PI; g.particle(p.cx, p.y + p.h - 2, Math.cos(a) * rand(1, 3.4), Math.sin(a) * rand(1.5, 3.6), 28, i % 3 ? '#7ad8ff' : '#ffffff', 1 + (i % 2), 0.2); }
-    AU.sfx('break'); g.popText('ฉลามดำดินหายไป!', p.cx, p.y - 10, '#9ad8ff', 40); HOLDSK.end(p); },
+    AU.sfx('break'); g.popText('บีมดำดินหายไป!', p.cx, p.y - 10, '#9ad8ff', 40); HOLDSK.end(p); },
   drawShark(p, ctx, cx, cy, S) {
     const d = p.face, bx = Math.round(p.x + p.w / 2 - cx), gy = Math.round(p.y + p.h - cy + 1), t = S.t, bob = S.grind > 0 ? 0 : Math.round(Math.sin(t * 0.6)), by = gy - 14 + bob;
     const X = v => bx + d * v, BODY = '#5a7a9a', DARK = '#3a5470', BELLY = '#dfe6ee';
@@ -3645,7 +3645,7 @@ SHOP.costumeOf = cid => { if (cid === 'pup' || typeof AL === 'undefined' || !AL[
 SHOP.costumeHead = (cs, cid) => !cs ? null : typeof cs.head === 'function' ? cs.head(cid) : cs.head || null;
 SHOP.carOf = cid => { const id = (((SAVE.data && SAVE.data.equip) || {})[cid] || {}).car; return cid === 'kobeni' && id ? SHOP.WEAPONS.kobeniCars.find(w => w.id === id) || null : null; };
 SHOP.weaponOf = cid => { const id = (((SAVE.data && SAVE.data.equip) || {})[cid] || {}).weapon; if (!id || id === 'base') return null; if (id === 'redsaw') return SHOP.ULTRA; if (SHOP.ULTRAS && SHOP.ULTRAS[cid] && SHOP.ULTRAS[cid].id === id) return SHOP.ULTRAS[cid]; return SHOP.WEAPONS[cid] ? SHOP.WEAPONS[cid].find(w => w.id === id) || null : null; };
-SHOP.SHARKRIDE = { id: 'sharkride', th: 'ฉลามสี่ขา', price: 1500, ultra: true, secret: true, mount: 'shark', desc: 'อัลตร้าซีเครท!!! (เฉพาะเดนจิ) ฉลามปีศาจสี่ขาแหลมเหมือนเข็ม ● ร่างปีศาจกดค้างตี: เปลี่ยนจากยิงโซ่เป็นขี่ฉลามพุ่งชน งับศัตรูแหลก งับบอสรัว 6 ครั้ง กระโดดได้ (ใส่/ถอดได้ในแท็บพิเศษ)' };
+SHOP.SHARKRIDE = { id: 'sharkride', th: 'บีม (BEAM)', price: 1500, ultra: true, secret: true, mount: 'shark', desc: 'อัลตร้าซีเครท!!! (เฉพาะเดนจิ) บีม ฉลามปีศาจสี่ขาแหลมเหมือนเข็ม ● ร่างปีศาจกดค้างตี: เปลี่ยนจากยิงโซ่เป็นขี่ฉลามพุ่งชน งับศัตรูแหลก งับบอสรัว 6 ครั้ง กระโดดได้ (ใส่/ถอดได้ในแท็บพิเศษ)' };
 SHOP.mountOf = cid => { const e = ((SAVE.data && SAVE.data.equip) || {})[cid] || {}; return cid === 'denji' && e.mount === 'shark' && SHOP.owns('denji', 'special', 'sharkride') ? 'shark' : null; };
 SHOP.ultraOf = cid => { const w = SHOP.weaponOf(cid); return !!(w && w.ultra) && SHOP.owns(cid, 'weapon', w.id); };
 SHOP.redsawOf = cid => { const w = SHOP.weaponOf(cid); return w === SHOP.ULTRA && SHOP.owns(cid, 'weapon', 'redsaw'); };
@@ -4612,7 +4612,7 @@ const UMECH = {
   U.onAttack = function (p, g) { a1.call(this, p, g); UMECH.onAttack(p, g); };
   U.onHit = function (p, g, x, y, t) { h1.call(this, p, g, x, y, t); UMECH.onHit(p, g, x, y, t); };
   U.tick = function (p, g) { t1.call(this, p, g); UMECH.tick(p, g); }; }
-Object.assign(SHOP_ITEM_LINES, { sharkride: 'ฉลามมีขา!? ขี่ได้ด้วย! เท่สุดๆ ไปเลยฉลาม!!', u_pup: 'วูฟ!! (หัวใจเครื่องยนต์เต้นแรงจนไฟลุก)', u_denji: 'โซ่เลื่อยนรก!! ได้ใช้ของแบบนี้ ขนมปังทุกวันแน่!', u_power: 'ค้อนราชันย์! ทุกคนจงคุกเข่าต่อหน้าราชาพาวเวอร์!', u_aki: 'ดาบเห็นอนาคต… อนาคตที่ฉันชนะ', u_kobeni: 'เบอร์เกอร์นรก… ทำงานพาร์ตไทม์ร้านเบอร์เกอร์มาไม่เสียเปล่าค่ะ!',
+Object.assign(SHOP_ITEM_LINES, { sharkride: 'บีม!! ขี่ได้ด้วย! เท่สุดๆ ไปเลย!!', u_pup: 'วูฟ!! (หัวใจเครื่องยนต์เต้นแรงจนไฟลุก)', u_denji: 'โซ่เลื่อยนรก!! ได้ใช้ของแบบนี้ ขนมปังทุกวันแน่!', u_power: 'ค้อนราชันย์! ทุกคนจงคุกเข่าต่อหน้าราชาพาวเวอร์!', u_aki: 'ดาบเห็นอนาคต… อนาคตที่ฉันชนะ', u_kobeni: 'เบอร์เกอร์นรก… ทำงานพาร์ตไทม์ร้านเบอร์เกอร์มาไม่เสียเปล่าค่ะ!',
   u_reze: 'บูม~ สวยไหม ดอกไม้ไฟของฉัน', u_himeno: 'ผีของฉัน… ช่วยตบแรงๆ หน่อยนะ', u_kishibe: 'สามสัญญา… ราคาแพงแต่คุ้ม', u_angel: 'หอกจากอายุขัย… ขี้เกียจ แต่สวยดี', u_asa: '(โยรุ: ดาบสิ้นโลก!! ในที่สุด!) …น่ากลัวจัง', u_quanxi: 'ไฮดรา… ยิงทีเดียวห้าดอก' });
 
 // ---- DEVIL GACHA: standalone capsule-machine screen (opened from the shop's gacha card) ----
