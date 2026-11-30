@@ -251,7 +251,7 @@ const IN = {
     addEventListener('blur', () => { this.kb = {}; this.touch = {}; });
   },
   first() { if (this.onFirstInput) { const f = this.onFirstInput; this.onFirstInput = null; f(); } },
-  setTouch(a, v) { if (v && !this.touch[a]) this.latch[a] = true; this.touch[a] = v; this.lastDevice = 'touch'; this.first(); },
+  setTouch(a, v) { if (v && !this.touch[a]) this.latch[a] = true; this.touch[a] = v; this.lastDevice = 'touch'; this.first(); if (a === 'dash') this.setTouch('back', v); }, // on-screen B also = back in menus
   pollPad() {
     this.pad = {};
     let pads = []; try { pads = navigator.getGamepads ? navigator.getGamepads() : []; } catch (e) {}
@@ -7378,7 +7378,7 @@ const SCREENS = {
       { label: 'การตั้งค่า', act: () => openSettings('pause', 2) },
       { label: 'ออกไปหน้าเลือกด่าน', act: () => { AU.play('title'); GAME.go('select', g.si); } },
     ],
-    update() { if (IN.pressed.pause && GAME.stateT > 2) { GAME.go('play'); return; } if (GAME.stateT > 1) menuNav(this.items()); },
+    update() { if ((IN.pressed.pause || IN.pressed.back) && GAME.stateT > 2) { GAME.go('play'); return; } if (GAME.stateT > 1) menuNav(this.items()); },
     draw(ctx) { g.draw(ctx); R(ctx, 0, 0, W, H, 'rgba(0,0,0,0.6)'); },
     ui() { UI.text('PAUSE', W / 2, 40, { size: 14, align: 'center', color: '#ff3a2a', stroke: 1 }); UI.menu(this.items(), GAME.menuSel, W / 2, 72, 16); },
   },
