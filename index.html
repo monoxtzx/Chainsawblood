@@ -3149,6 +3149,197 @@ function animePortrait(A, opts = {}, hgt = 80, outline) { return makeSprite(96, 
     ch.devilSpr = () => SPR.quanxiDA || (SPR.quanxiDA = animeAura(AL.quanxiD, (c, pose, e) => { const ph = e.ph || 0; for (let i = 0; i < 6; i++) line(c, 2 + ((ph * 9 + i * 8) % 44), 16 + i * 4, 12 + ((ph * 9 + i * 8) % 44), 16 + i * 4, '#ff4a4a55'); }, null, {}, '#000', 56)); });
 })();
 
+// ---------- Shop: coin wallet, per-character cosmetics (weapon FX skins, outfits, aura) + jukebox ----------
+const SHOP = {
+  FX: [
+    { id: 'base', th: 'ดั้งเดิม', price: 0 },
+    { id: 'fire', th: 'เพลิงนรก', cols: ['#ff5a1a', '#ffd040'], price: 150 },
+    { id: 'ice', th: 'น้ำแข็ง', cols: ['#5ad8ff', '#e8fbff'], price: 150 },
+    { id: 'toxic', th: 'พิษเขียว', cols: ['#5aff3a', '#d8ffb0'], price: 200 },
+    { id: 'gold', th: 'ทองคำ', cols: ['#ffc020', '#fff4b0'], price: 250 },
+    { id: 'dark', th: 'ความมืด', cols: ['#a050ff', '#40106a'], price: 250 },
+    { id: 'rainbow', th: 'สายรุ้ง', rainbow: true, price: 800 },
+  ],
+  OUTFITS: [
+    { id: 'base', th: 'ชุดเดิม', price: 0 },
+    { id: 'white', th: 'ชุดขาว', price: 200, f: (h, s, l) => [h, s * 0.12, 0.6 + l * 0.38] },
+    { id: 'crimson', th: 'แดงเลือด', price: 250, f: (h, s, l) => [354, Math.max(0.6, s), 0.18 + l * 0.55] },
+    { id: 'violet', th: 'ม่วงปีศาจ', price: 300, f: (h, s, l) => [272, Math.max(0.5, s), 0.18 + l * 0.55] },
+    { id: 'gold', th: 'ทองคำ', price: 400, f: (h, s, l) => [44, 0.82, 0.26 + l * 0.55] },
+  ],
+  SPECIAL: [
+    { id: 'aura', th: 'ออร่าทองตอนแปลงร่าง', desc: 'ประกายทองลอยรอบตัวตลอดร่างแปลง', price: 600 },
+    { id: 'jukebox', th: 'เครื่องเล่นเพลง', desc: 'ฟังเพลงทุกเพลงในเกม (ใช้ได้ทุกตัวละคร)', price: 500, global: true },
+  ],
+  SONGS: [['title', 'หน้าแรก'], ['warehouse', 'โกดังร้าง'], ['city', 'เมืองยามเช้า'], ['hotel', 'โรงแรมชั้น 8'], ['factory', 'รถไฟกลางคืน'], ['festival', 'งานดอกไม้ไฟ'], ['xmas', 'เมืองคริสต์มาส'], ['hell', 'นรก'], ['snow', 'เมืองหิมะพัง'], ['control', 'ทุ่งพลังงานแดง'], ['boss', 'บอส'], ['final', 'บอสสุดท้าย'], ['ending', 'ฉากจบ']],
+  init() {
+    const d = SAVE.data;
+    if (typeof d.wallet !== 'number') d.wallet = 0;
+    if (!d.owned || typeof d.owned !== 'object') d.owned = {};
+    if (!d.equip || typeof d.equip !== 'object') d.equip = {};
+  },
+  dirty: false,
+  add(n) { if (!n) return; SAVE.data.wallet = Math.max(0, (SAVE.data.wallet || 0) + Math.round(n)); this.dirty = true; },
+  flush() { if (this.dirty) { this.dirty = false; SAVE.save(); } },
+  key(cid, kind, id) { return kind === 'special' && id === 'jukebox' ? 'all:jukebox' : cid + ':' + kind + ':' + id; },
+  owns(cid, kind, id) { return id === 'base' || !!(SAVE.data.owned || {})[this.key(cid, kind, id)]; },
+  eq(cid) { return SAVE.data.equip[cid] || (SAVE.data.equip[cid] = { fx: 'base', outfit: 'base', aura: false }); },
+  fxOf(cid) { const id = (((SAVE.data && SAVE.data.equip) || {})[cid] || {}).fx; return id && id !== 'base' ? this.FX.find(f => f.id === id) || null : null; },
+  outfitOf(cid) { const id = (((SAVE.data && SAVE.data.equip) || {})[cid] || {}).outfit; return id && id !== 'base' ? this.OUTFITS.find(f => f.id === id) || null : null; },
+  hasAura(cid) { return !!(((SAVE.data && SAVE.data.equip) || {})[cid] || {}).aura && this.owns(cid, 'special', 'aura'); },
+  buy(cid, kind, item) { const k = this.key(cid, kind, item.id); if (SAVE.data.owned[k]) return true; if ((SAVE.data.wallet || 0) < item.price) return false;
+    SAVE.data.wallet -= item.price; SAVE.data.owned[k] = true; SAVE.save(); return true; },
+  // wallet bonus for defeating a boss: scales with the boss's place in the story and the difficulty
+  bossBonus(si, stars) { const k = { easy: 0.7, normal: 1, hard: 1.5 }[SAVE.data.diff] || 1; return Math.round((30 + si * 15) * k) + (stars || 0) * 10; },
+};
+// colour of a weapon-FX skin (k = 0 main, 1 highlight)
+function skinCol(sk, k) {
+  if (!sk) return null;
+  if (sk.rainbow) { const t = (typeof GAME !== 'undefined' ? GAME.t : 0) * 6; return `hsl(${(t + (k ? 60 : 0)) % 360},100%,${k ? 75 : 58}%)`; }
+  return sk.cols[k ? 1 : 0];
+}
+// attack colour for a player (falls back to the character's own colour)
+function arcColOf(p, fallback) { const sk = p && p.ch && SHOP.fxOf(p.ch.id); return sk ? skinCol(sk, 0) : fallback; }
+
+// ---- outfit recolouring: remap clothing colours on the cached sprite canvases ----
+const OUTFIT = {
+  cache: {},
+  hexToHsl(hex) { const n = parseInt(hex.slice(1), 16), r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; let h = 0, s = 0;
+    if (mx !== mn) { const d = mx - mn; s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; }
+    return [h, s, l]; },
+  hslToRgb(h, s, l) { h = ((h % 360) + 360) % 360 / 360; s = Math.max(0, Math.min(1, s)); l = Math.max(0, Math.min(1, l));
+    if (!s) return [l * 255, l * 255, l * 255].map(Math.round);
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q, f = t => { t = (t + 1) % 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < 1 / 2 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; };
+    return [f(h + 1 / 3), f(h), f(h - 1 / 3)].map(v => Math.round(v * 255)); },
+  // clothing colours of a character: every colour in its look except skin / hair / eyes; near-white shirts are kept
+  clothing(id) {
+    const L = typeof AL !== 'undefined' && AL[id]; if (!L) return null;
+    const EX = /^(sk|sk2|eye|pupil|hair|lip|mouth|blush|cheek|scar|halo|horn|tooth|teeth|tongue|brow|lash)/i, set = new Set();
+    const keep = new Set(); for (const k in L) if (EX.test(k)) { const v = L[k]; (Array.isArray(v) ? v : [v]).forEach(c => { if (typeof c === 'string') keep.add(c.toLowerCase()); }); }
+    for (const k in L) { if (EX.test(k)) continue; const v = L[k]; (Array.isArray(v) ? v : [v]).forEach(c => { if (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c)) { const [, s, l] = this.hexToHsl(c); if (!(l > 0.85 && s < 0.2) && !keep.has(c.toLowerCase())) set.add(c.toLowerCase()); } }); }
+    return set; },
+  recolor(cv, test, fn) {
+    if (!cv || !cv.getContext || !cv.width) return cv;
+    const o = document.createElement('canvas'); o.width = cv.width; o.height = cv.height; const x = o.getContext('2d'); x.drawImage(cv, 0, 0);
+    const im = x.getImageData(0, 0, o.width, o.height), d = im.data, memo = {};
+    for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 10) continue; const key = (d[i] << 16) | (d[i + 1] << 8) | d[i + 2];
+      let out = memo[key]; if (out === undefined) { const hex = '#' + key.toString(16).padStart(6, '0'); out = memo[key] = test(hex) ? this.hslToRgb(...fn(...this.hexToHsl(hex))) : null; }
+      if (out) { d[i] = out[0]; d[i + 1] = out[1]; d[i + 2] = out[2]; } }
+    x.putImageData(im, 0, 0); return o; },
+  deep(v, test, fn, seen) {
+    if (!v || typeof v !== 'object') return v;
+    if (v instanceof HTMLCanvasElement) return this.recolor(v, test, fn);
+    if (seen.has(v)) return seen.get(v);
+    const out = Array.isArray(v) ? [] : {}; seen.set(v, out);
+    for (const k of Object.keys(v)) out[k] = this.deep(v[k], test, fn, seen);
+    return out; },
+  apply(ch, raw, kind) {
+    const of = SHOP.outfitOf(ch.id); if (!of || !raw) return raw;
+    const key = ch.id + ':' + kind + ':' + of.id; if (this.cache[key] && this.cache[key].raw === raw) return this.cache[key].out;
+    const set = this.clothing(ch.id);
+    const test = set ? (h => set.has(h)) : (h => { const [hh, s, l] = this.hexToHsl(h); return hh >= 12 && hh <= 42 && s > 0.5 && l > 0.3 && l < 0.75; }); // Pochita: orange body
+    const out = this.deep(raw, test, of.f, new Map()); this.cache[key] = { raw, out }; return out; },
+};
+// wrap every character's sprite / portrait getters so the equipped outfit shows everywhere (game, menus, dialog)
+for (const ch of CHARACTERS) {
+  const s0 = ch.spr; if (s0) ch.spr = function () { return OUTFIT.apply(ch, s0.call(this), 's'); };
+  const p0 = ch.portrait; if (p0) ch.portrait = function () { return OUTFIT.apply(ch, p0.call(this), 'p'); };
+}
+
+// ---- shop screen (registered from main.js into SCREENS) ----
+const SHOP_TABS = [['fx', 'สกินอาวุธ'], ['outfit', 'ชุด/สี'], ['special', 'ของพิเศษ']];
+const SHOP_SCREEN = {
+  ci: 0, tab: 0, sel: 0, msg: '', msgT: 0, song: -1,
+  list() { return this.tab === 0 ? SHOP.FX : this.tab === 1 ? SHOP.OUTFITS : SHOP.SPECIAL; },
+  kind() { return SHOP_TABS[this.tab][0]; },
+  open() { this.ci = Math.max(0, charIndex()); this.tab = 0; this.sel = 0; this.song = -1; this.msg = ''; GAME.go('shop'); },
+  say(m, ok) { this.msg = m; this.msgT = 90; AU.sfx(ok ? 'bigcoin' : 'deny'); },
+  isEquipped(cid, kind, it) { const e = SHOP.eq(cid); return kind === 'fx' ? e.fx === it.id : kind === 'outfit' ? e.outfit === it.id : it.id === 'aura' ? !!e.aura : false; },
+  update() {
+    if (this.msgT > 0) this.msgT--;
+    if (this.song >= 0) { // jukebox sub-menu
+      const n = SHOP.SONGS.length;
+      if (IN.pressed.back || IN.pressed.pause) { this.song = -1; AU.play('title'); return; }
+      if (IN.pressed.up) { this.song = (this.song + n - 1) % n; AU.sfx('select'); }
+      if (IN.pressed.down) { this.song = (this.song + 1) % n; AU.sfx('select'); }
+      if (IN.pressed.confirm || IN.pressed.attack || (IN.pressed.jump && !IN.held.up)) { AU.track = null; AU.play(SHOP.SONGS[this.song][0]); }
+      return;
+    }
+    if (IN.pressed.back || IN.pressed.pause) { SHOP.flush(); AU.play('title'); GAME.go('title', 2); return; }
+    const L = this.list();
+    if (IN.pressed.left) { this.ci = (this.ci + CHARACTERS.length - 1) % CHARACTERS.length; AU.sfx('select'); }
+    if (IN.pressed.right) { this.ci = (this.ci + 1) % CHARACTERS.length; AU.sfx('select'); }
+    if (IN.pressed.up) { if (this.sel > 0) this.sel--; else { this.tab = (this.tab + 2) % 3; this.sel = 0; } AU.sfx('select'); }
+    if (IN.pressed.down) { if (this.sel < L.length - 1) this.sel++; else { this.tab = (this.tab + 1) % 3; this.sel = 0; } AU.sfx('select'); }
+    if (IN.pressed.transform) { this.tab = (this.tab + 1) % 3; this.sel = 0; AU.sfx('select'); }
+    this.sel = Math.min(this.sel, this.list().length - 1);
+    if (IN.pressed.confirm || IN.pressed.attack || (IN.pressed.jump && !IN.held.up)) {
+      const ch = CHARACTERS[this.ci], kind = this.kind(), it = this.list()[this.sel];
+      if (!SHOP.owns(ch.id, kind, it.id)) {
+        if (!SHOP.buy(ch.id, kind, it)) { this.say('เหรียญไม่พอ! ต้องการอีก ' + (it.price - SAVE.data.wallet), false); return; }
+        this.say('ซื้อแล้ว: ' + it.th, true);
+      }
+      const e = SHOP.eq(ch.id);
+      if (kind === 'fx') e.fx = it.id;
+      else if (kind === 'outfit') e.outfit = it.id;
+      else if (it.id === 'aura') e.aura = !e.aura;
+      else if (it.id === 'jukebox') { this.song = 0; return; }
+      if (!this.msgT) AU.sfx('confirm');
+      SAVE.save();
+    }
+  },
+  draw(ctx) {
+    SCREENS.title.draw(ctx); R(ctx, 0, 0, W, H, 'rgba(6,0,4,0.96)');
+    const ch = CHARACTERS[this.ci], t = GAME.t;
+    // preview stage (left)
+    R(ctx, 8, 30, 104, 118, 'rgba(255,255,255,0.05)'); R(ctx, 8, 128, 104, 1, '#5a2030');
+    const kind = this.kind(), it = this.list()[this.sel];
+    const prevOutfit = SHOP.eq(ch.id).outfit;
+    if (kind === 'outfit') SHOP.eq(ch.id).outfit = it.id; // try-on preview
+    const S = ch.spr(); SHOP.eq(ch.id).outfit = prevOutfit;
+    const f = Math.floor(t / 6), atk = t % 60 < 18, spr = atk && S.attack ? S.attack[Math.min(S.attack.length - 1, Math.floor((t % 60) / 6))] : S.run[f % S.run.length];
+    drawSprX(ctx, spr, 50, 128, 1, 2, 2, 0);
+    // weapon FX preview arc
+    const sk = kind === 'fx' ? (it.id === 'base' ? null : it) : SHOP.fxOf(ch.id), base = (typeof FXCOL !== 'undefined' && FXCOL[FXSTYLE[ch.id]]) || ch.arc || '#fff';
+    if (atk) { const k = (t % 60) / 18, c1 = sk ? skinCol(sk, 0) : base, c2 = sk ? skinCol(sk, 1) : '#ffffff';
+      ctx.save(); ctx.globalAlpha = 1 - k * 0.6; ctx.lineCap = 'round';
+      ctx.strokeStyle = c1; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(70, 104, 22, -1.6 + k * 0.4, -1.6 + k * 0.4 + 2.4 * Math.min(1, k * 2)); ctx.stroke();
+      ctx.strokeStyle = c2; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(70, 104, 22, -1.6 + k * 0.4, -1.6 + k * 0.4 + 2.4 * Math.min(1, k * 2)); ctx.stroke();
+      ctx.restore(); for (let i = 0; i < 3; i++) R(ctx, 84 + ((t * 3 + i * 17) % 22), 96 + ((t * 5 + i * 11) % 18), 2, 2, i % 2 ? c2 : c1); }
+    if ((kind === 'special' && it.id === 'aura') || SHOP.hasAura(ch.id)) for (let i = 0; i < 6; i++) { const a = t * 0.05 + i * 1.05; R(ctx, 58 + Math.cos(a) * 18, 108 + Math.sin(a * 1.3) * 20, 2, 2, i % 2 ? '#ffe070' : '#fff4b0'); }
+    // character strip
+    for (let k = -3; k <= 3; k++) { const i = (this.ci + k + CHARACTERS.length) % CHARACTERS.length, c = CHARACTERS[i], s = c.spr().idle[0], x = 60 + k * 15;
+      ctx.globalAlpha = k ? 0.4 : 1; drawSpr(ctx, s, x, 164, 1); ctx.globalAlpha = 1; }
+    R(ctx, 52, 166, 16, 1, '#ff4a3a');
+  },
+  ui() {
+    const ch = CHARACTERS[this.ci], kind = this.kind(), L = this.list();
+    const tch = typeof IN !== 'undefined' && IN.lastDevice === 'touch', PX = tch ? W - 66 : W - 10;
+    UI.text('ร้านค้า', 8, 12, { size: 9, color: '#ff4a3a' });
+    UI.text('● ' + (SAVE.data.wallet || 0), W - 8, 12, { size: 7, align: 'right', color: '#ffe070' });
+    UI.text('◀ ' + ch.th + ' ▶', 60, 24, { size: 6, align: 'center', color: '#fff' });
+    if (this.song >= 0) {
+      UI.text('เครื่องเล่นเพลง', 216, 30, { size: 7, align: 'center', color: '#ffd040' });
+      SHOP.SONGS.forEach((s, i) => UI.text((i === this.song ? '▶ ' : '   ') + s[1], 150, 42 + i * 9.4, { size: 5, color: i === this.song ? '#ffe070' : '#ccc' }));
+      UI.text('ยืนยัน = เล่น · Esc = กลับ', 216, H - 6, { size: 4.5, align: 'center', color: '#aaa' });
+      return;
+    }
+    SHOP_TABS.forEach((tb, i) => UI.text(tb[1], 144 + i * 56, 30, { size: 5.5, align: 'center', color: i === this.tab ? '#ffd040' : '#776' }));
+    L.forEach((it, i) => {
+      const y = 44 + i * 13, on = i === this.sel, own = SHOP.owns(ch.id, kind, it.id), eq = this.isEquipped(ch.id, kind, it);
+      if (on) UI.text('▶', 122, y, { size: 5, color: '#ff4a3a' });
+      UI.text(it.th, 130, y, { size: 5.5, color: on ? '#fff' : '#bbb' });
+      const st = eq ? 'ใส่อยู่' : own ? (it.id === 'jukebox' ? 'เปิด' : 'มีแล้ว') : '● ' + it.price;
+      UI.text(st, PX, y, { size: 5, align: 'right', color: eq ? '#7aff7a' : own ? '#9ad' : (SAVE.data.wallet >= it.price ? '#ffe070' : '#a66') });
+    });
+    const it = L[this.sel];
+    if (it && it.desc) UI.text(it.desc, 216, H - 26, { size: 4.5, align: 'center', color: '#ccc' });
+    if (this.msgT > 0) UI.text(this.msg, 216, H - 16, { size: 5.5, align: 'center', color: this.msg.startsWith('เหรียญไม่พอ') ? '#ff6a6a' : '#7aff7a' });
+    UI.text('◀▶ ตัวละคร · ▲▼ เลือก · ยืนยัน = ซื้อ/ใส่ · Esc/❚❚ กลับ', W / 2, H - 5, { size: 4.2, align: 'center', color: '#999' });
+  },
+};
+
 // ---------- Physics body movement against the tilemap ----------
 function moveBody(b, lvl, breaker = null) {
   b.hitWall = 0;
@@ -3327,7 +3518,7 @@ class Player {
         for (let i = 0; i < 4; i++) g.particle(this.cx, this.y + this.h, rand(-1, 1), rand(-0.6, 0), 14, '#ddd', 1, 0);
       } else if (ctl && I.pressed.jump && !this.onGround && this.coyote <= 0 && this.airJumps > 0 && !this.dropThrough) { // double jump
         this.vy = -(this.devil ? this.ch.devilJump : this.ch.jump) * 0.9; this.airJumps--; this.jumpBuf = 0; this.flipT = 16; AU.sfx('jump');
-        const col = (typeof FXCOL !== 'undefined' && typeof FXSTYLE !== 'undefined' && FXCOL[FXSTYLE[this.ch.id]]) || '#ffffff';
+        const col = arcColOf(this, (typeof FXCOL !== 'undefined' && typeof FXSTYLE !== 'undefined' && FXCOL[FXSTYLE[this.ch.id]]) || '#ffffff');
         for (let i = 0; i < 12; i++) { const a = i / 12 * 6.28; g.particle(this.cx, this.y + this.h, Math.cos(a) * 1.6, Math.sin(a) * 0.5 + 0.3, 16, i % 2 ? col : '#ffffff', 1, 0); }
       }
       this.vy += 0.25;
@@ -3367,7 +3558,8 @@ class Player {
         }
       } else { this.holdT = 0; this.holdUsed = false; }
     }
-    if (this.diving) { if (!ctl) this.diving = false; else { this.vy = 7.5; this.vx = 0; this.inv = Math.max(this.inv, 2); if (g.t % 2 === 0) g.particle(this.cx + rand(-3, 3), this.y, 0, -1.5, 10, this.devil ? this.ch.devilArc : this.ch.arc, 1, 0); } }
+    if (this.devil && g.t % 3 === 0 && typeof SHOP !== 'undefined' && SHOP.hasAura(this.ch.id)) { g.particle(this.x + rand(-4, this.w + 4), this.y + rand(0, this.h), rand(-0.3, 0.3), rand(-1.2, -0.4), randi(20, 34), Math.random() < 0.5 ? '#ffe070' : '#fff4b0', 1, -0.01); if (g.t % 9 === 0) g.particle(this.cx, this.y + this.h, rand(-1.5, 1.5), -0.5, 24, '#ffc020', 2, -0.02); }
+    if (this.diving) { if (!ctl) this.diving = false; else { this.vy = 7.5; this.vx = 0; this.inv = Math.max(this.inv, 2); if (g.t % 2 === 0) g.particle(this.cx + rand(-3, 3), this.y, 0, -1.5, 10, arcColOf(this, this.devil ? this.ch.devilArc : this.ch.arc), 1, 0); } }
     // movement / collisions
     const wasGround = this.onGround, preVy = this.vy;
     const breaker = this.devil ? (tx, ty, t) => {
@@ -3423,7 +3615,7 @@ class Player {
   }
   airBonus() { return this.atkKind === 'spike' ? 1 : 0; }
   airFx(g, kind) {
-    if (!kind) return; const col = this.devil ? this.ch.devilArc : this.ch.arc, f = this.face;
+    if (!kind) return; const col = arcColOf(this, this.devil ? this.ch.devilArc : this.ch.arc), f = this.face;
     if (kind === 'launch') for (let i = 0; i < 10; i++) g.particle(this.cx + f * 8 + rand(-4, 4), this.y + this.h - i * 4, f * 0.3, -2.5 - i * 0.2, 14, i % 2 ? col : '#ffffff', 1, 0);
     else if (kind === 'spike') for (let i = 0; i < 10; i++) g.particle(this.cx + f * (6 + i * 2), this.y + i * 2, f * 0.5, 2.5, 14, i % 2 ? col : '#ffffff', 1, 0);
     else if (kind === 'air2') for (let i = 0; i < 6; i++) g.particle(this.cx + f * (8 + i * 2), this.y + this.h - i * 3, f * 0.4, -1.2, 12, col, 1, 0);
@@ -3442,7 +3634,7 @@ class Player {
   }
   diveLand(g) {
     this.diving = false; this.atkKind = null; this.attackT = 0; const dev = !!this.devil, r = dev ? 42 : 30, x = this.cx, y = this.y + this.h;
-    const dmg = dev ? this.ch.devilDmg + 1 : this.ch.dmg + 1, col = (typeof FXCOL !== 'undefined' && FXCOL[FXSTYLE[this.ch.id]]) || this.ch.arc;
+    const dmg = dev ? this.ch.devilDmg + 1 : this.ch.dmg + 1, col = arcColOf(this, (typeof FXCOL !== 'undefined' && FXCOL[FXSTYLE[this.ch.id]]) || this.ch.arc);
     let hits = 0;
     for (const e of g.enemies) if (!e.dead && e.active !== false && circleRect(x, y - 6, r, e)) { hits++; e.hit(g, dev ? (e.mini ? dmg : 99) : dmg, x, dev && !e.mini); if (!e.dead && e.type !== 'flyer') e.vy = -3; }
     const B = g.boss; if (B && g.phase === 'boss' && !B.dead && !B.dying && circleRect(x, y - 6, r, B.hurtbox())) { if (B.hit(dmg, x)) hits++; }
@@ -3507,7 +3699,7 @@ class Player {
     else if (ab && !this.ch.noArc) {
       const k = (15 - this.attackT) / 12, ax = ab.x - cx, ay = ab.y - cy;
       ctx.globalAlpha = 0.85 - k * 0.6;
-      const col = this.devil ? this.ch.devilArc : this.ch.arc;
+      const col = arcColOf(this, this.devil ? this.ch.devilArc : this.ch.arc);
       const rx = ab.w / 2, ry = ab.h / 2, mx = ax + ab.w / 2, my = ay + ab.h / 2;
       for (let a = -1.3; a <= 1.3; a += 0.12) {
         const aa = a + (k - 0.5) * 0.8;
@@ -6112,7 +6304,7 @@ const QS = new URLSearchParams(location.search);
 const GAME = {
   state: 'title', nP: 2, menuSel: 0, t: 0, selLevel: 0, titleCam: 0, stateT: 0,
   activate(it) { if (it.disabled) { AU.sfx('deny'); return; } AU.sfx('confirm'); it.act && it.act(); },
-  go(state, sel = 0) { this.state = state; this.menuSel = sel; this.stateT = 0; },
+  go(state, sel = 0) { if (typeof SHOP !== 'undefined') SHOP.flush(); this.state = state; this.menuSel = sel; this.stateT = 0; },
 };
 let g = null; // current play session
 
@@ -6154,7 +6346,7 @@ class Session {
     if (this.mode === 'story' && SAVE.data.stageTalk !== false && !QS.has('boss') && typeof makeStageDialog === 'function') this.dialog = this.players.length >= 3 ? makePartyStageDialog(si, this.players.map(q => q.ch), seeTeam(this.players)) : makeStageDialog(si, this.players[0].ch, this.p2 && this.p2.ch);
   }
   // --- fx helpers ---
-  particle(x, y, vx, vy, life, color, size = 1, grav = 0.15, kind = '') { if (this.particles.length < 900) this.particles.push({ x, y, vx, vy, life, max: life, color, size, grav, kind }); }
+  particle(x, y, vx, vy, life, color, size = 1, grav = 0.15, kind = '') { if (this._sk && kind !== 'blood') color = skinCol(this._sk, this.particles.length & 1); if (this.particles.length < 900) this.particles.push({ x, y, vx, vy, life, max: life, color, size, grav, kind }); }
   blood(x, y, n, color, dir = 0) {
     for (let i = 0; i < n; i++) this.particle(x, y, rand(-1.8, 1.8) + dir * rand(0.5, 2), rand(-3.2, 0.4), randi(30, 60), color || (Math.random() < 0.6 ? '#c4121a' : '#ff2a2a'), Math.random() < 0.3 ? 2 : 1, 0.18, 'blood');
   }
@@ -6164,9 +6356,9 @@ class Session {
   shake(n) { this.shakeAmt = Math.max(this.shakeAmt, Math.min(n, 30)); if (n >= 3) rumble(Math.min(1, n / 30), Math.min(1, n / 20), 60 + Math.min(n, 30) * 7); }
   impact(x, y, dir, power, kill) { // character-flavoured hit / kill effect
     const P = this.player, st = (P && P.ch && FXSTYLE[P.ch.id]) || 'blade', dev = !!(P && P.devil);
-    const pw = Math.min(4, power) + (dev ? 1 : 0) + (kill ? 1 : 0), d = dir || 1, col = FXCOL[st];
+    const pw = Math.min(4, power) + (dev ? 1 : 0) + (kill ? 1 : 0), d = dir || 1, sk = P && P.ch ? SHOP.fxOf(P.ch.id) : null, col = sk ? skinCol(sk, 0) : FXCOL[st]; this._sk = sk;
     if (!this.impacts) this.impacts = [];
-    if (this.impacts.length < 40) this.impacts.push({ x, y, d, pw, st, t: 0, life: 12 + pw * 2, rot: rand(-0.7, 0.7), dev, kill });
+    if (this.impacts.length < 40) this.impacts.push({ x, y, d, pw, st, t: 0, life: 12 + pw * 2, rot: rand(-0.7, 0.7), dev, kill, sk });
     const n = 4 + pw * 3;
     switch (st) {
       case 'saw': for (let i = 0; i < n * 2; i++) this.particle(x, y, d * rand(0.5, 4.5), rand(-3.5, 1.5), randi(8, 18), i % 3 ? '#ffb030' : '#ffffff', 1, 0.15); this.blood(x, y, 6 + pw * 4, null, d); break;
@@ -6183,11 +6375,13 @@ class Session {
       this.shake(2 + pw);
     }
     if (pw >= 5) this.impactFlash = 3;
+    this._sk = null;
   }
-  drawImpacts(ctx, cx, cy) {
+  drawImpacts(ctx0, cx, cy) {
     if (!this.impacts) return;
     for (const f of this.impacts) {
-      const x = f.x - cx, y = f.y - cy, k = f.t / f.life, e = 1 - Math.pow(1 - Math.min(1, f.t / 5), 3), a = Math.max(0, 1 - k), col = FXCOL[f.st], S = 1 + f.pw * 0.35;
+      const ctx = f.sk ? impactTmp() : ctx0;
+      const x = f.x - cx, y = f.y - cy, k = f.t / f.life, e = 1 - Math.pow(1 - Math.min(1, f.t / 5), 3), a = Math.max(0, 1 - k), col = f.sk ? skinCol(f.sk, 0) : FXCOL[f.st], S = 1 + f.pw * 0.35;
       ctx.globalAlpha = a;
       // core star burst
       if (f.t < 6) { const rays = 6 + f.pw, L = (6 + f.pw * 4) * e; for (let i = 0; i < rays; i++) { const an = i / rays * 6.28 + f.rot; ctx.strokeStyle = i % 2 ? '#ffffff' : col; ctx.lineWidth = i % 2 ? 1 : 2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(an) * L * (i % 2 ? 0.6 : 1), y + Math.sin(an) * L * (i % 2 ? 0.6 : 1)); ctx.stroke(); } R(ctx, x - 2, y - 2, 5, 5, '#ffffff'); }
@@ -6207,6 +6401,7 @@ class Session {
       }
       if (f.kill && f.t < 10) ring((14 + f.pw * 6) * e, 2, '#ffffff');
       ctx.globalAlpha = 1;
+      if (f.sk) { ctx.globalCompositeOperation = 'source-atop'; ctx.globalAlpha = 0.85; ctx.fillStyle = skinCol(f.sk, 0); ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx0.drawImage(ctx.canvas, 0, 0); }
     }
   }
   hitFx(x, y, dmg) { // floating damage number + combo counter
@@ -6380,8 +6575,8 @@ class Session {
       const box = { x: k.x - 2, y: k.y - 2, w: k.w + 4, h: k.h + 4 };
       if (!overlap(P, box)) continue;
       k.taken = true;
-      if (k.k === 'coin') { this.coins++; this.score += 10; P.addGauge(2); AU.sfx('coin'); this.sparks(k.x + 4, k.y + 5, 4); }
-      if (k.k === 'bigcoin') { this.big[k.i] = true; this.addScore(500, k.x + 8, k.y); AU.sfx('bigcoin'); this.popText('SECRET ' + this.big.filter(Boolean).length + '/3', k.x + 8, k.y - 12, '#ffb92e', 80); for (let i = 0; i < 20; i++) this.particle(k.x + 8, k.y + 8, rand(-2, 2), rand(-2, 2), 30, '#ffe070', 1, 0); }
+      if (k.k === 'coin') { this.coins++; SHOP.add(1); this.score += 10; P.addGauge(2); AU.sfx('coin'); this.sparks(k.x + 4, k.y + 5, 4); }
+      if (k.k === 'bigcoin') { this.big[k.i] = true; SHOP.add(25); this.addScore(500, k.x + 8, k.y); AU.sfx('bigcoin'); this.popText('SECRET ' + this.big.filter(Boolean).length + '/3', k.x + 8, k.y - 12, '#ffb92e', 80); for (let i = 0; i < 20; i++) this.particle(k.x + 8, k.y + 8, rand(-2, 2), rand(-2, 2), 30, '#ffe070', 1, 0); }
       if (k.k === 'heart') { P.hp = Math.min(P.maxHp, P.hp + 2); AU.sfx('heart'); this.popText('+HP', k.x, k.y, '#ff6080', 50); }
       if (k.k === 'orb') { P.addGauge(40); AU.sfx('orb'); this.popText('+40 DEVIL', k.x, k.y, '#ff4060', 60); }
     }
@@ -6548,11 +6743,11 @@ class Session {
   }
   finish() {
     if (this.mode === 'endless') { // boss wave cleared: keep going
-      this.boss = null; this.phase = 'endless'; this.waveT = 90; this.endT = 0; this.lvl.arenaStop = true; this.addScore(2000);
+      this.boss = null; this.phase = 'endless'; this.waveT = 90; this.endT = 0; this.lvl.arenaStop = true; this.addScore(2000); { const cb = SHOP.bossBonus(this.si, 0); SHOP.add(cb); this.popText('+' + cb + ' เหรียญ', this.player.cx, this.player.y - 24, '#ffe070', 80); }
       AU.play(this.lvl.theme.music); for (const q of this.players) q.hp = Math.min(q.maxHp, q.hp + 2); return;
     }
     if (this.mode === 'rush') {
-      const carry = { hp: Math.min(this.player.maxHp, this.player.hp + 2), score: this.score + 5000, time: this.time };
+      SHOP.add(SHOP.bossBonus(this.si, 0)); const carry = { hp: Math.min(this.player.maxHp, this.player.hp + 2), score: this.score + 5000, time: this.time };
       const L = this.opt.rushList, rp = this.opt.rushPos || 0;
       if (rp < L.length - 1) { g = new Session(L[rp + 1], Object.assign({}, this.opt, { carry, rushPos: rp + 1 })); GAME.go('play'); g.popText('BOSS ' + (rp + 2) + ' / ' + L.length, g.player.cx, g.player.y - 20, '#ffd040', 90, 1.3); return; }
       this.rushTime = this.time; const best = SAVE.data.rushBest || 0; if (!best || this.time < best) { SAVE.data.rushBest = this.time; SAVE.save(); this.newBest = true; }
@@ -6561,7 +6756,7 @@ class Session {
     AU.stop(); AU.sfx('clear');
     const st = this.stars(), secs = Math.floor(this.time / 60);
     const timeBonus = Math.max(0, 3000 - secs * 10 * 15 * 16 / Math.max(240, this.lvl.arenaCol)), noHit = this.deaths === 0 ? 1000 : 0;
-    this.result = { stars: st, secs, timeBonus, noHit, total: this.score + timeBonus + noHit };
+    this.result = { stars: st, secs, timeBonus, noHit, total: this.score + timeBonus + noHit, coinBonus: SHOP.bossBonus(this.si, st) }; SHOP.add(this.result.coinBonus);
     const pr = SAVE.prog;
     const si = this.si; this.secretNew = si === LAST_MAIN && pr.unlocked < STAGES.length;
     pr.stars[si] = Math.max(pr.stars[si] || 0, st);
@@ -7018,9 +7213,10 @@ const SCREENS = {
     items: () => [
       { label: 'เริ่มเล่น', act: () => { GAME.coop = false; GAME.flow = 'story'; GAME.pickFor = 1; GAME.chars = null; if (!SAVE.data.seenIntro) { SAVE.data.seenIntro = true; SAVE.save(); GAME.storyPage = 0; AU.play('ending'); GAME.go('story'); } else GAME.go('chars', charIndex()); } },
       { label: 'โหมดเสริม', act: () => GAME.go('modes') },
+      { label: 'ร้านค้า', act: () => SHOP_SCREEN.open() },
       { label: 'ดูเนื้อเรื่อง', act: () => { GAME.storyPage = 0; AU.play('ending'); GAME.go('story'); } },
       { label: () => `ความยาก: ${SAVE.diff.name}`, act: () => cycleDiff(1), side: d => cycleDiff(d) },
-      { label: 'การตั้งค่า', act: () => openSettings('title', 4) },
+      { label: 'การตั้งค่า', act: () => openSettings('title', 5) },
       { label: 'วิธีเล่น', act: () => GAME.go('howto') },
     ],
     update() { menuNav(this.items()); },
@@ -7040,7 +7236,8 @@ const SCREENS = {
     },
     ui() {
       UI.text('2D PIXEL ACTION', W / 2, 54, { size: 5, align: 'center', color: '#ffb0a0' });
-      UI.menu(this.items(), GAME.menuSel, W / 2, 74, 14);
+      UI.menu(this.items(), GAME.menuSel, W / 2, 72, 13);
+      UI.text('● ' + (SAVE.data.wallet || 0), W - 8, 8, { size: 6, align: 'right', color: '#ffe070' });
       UI.text('ลูกศรเลือก · Z/Enter ยืนยัน', W / 2, H - 8, { size: 5, align: 'center', color: '#ccc' });
     },
   },
@@ -7252,9 +7449,9 @@ const SCREENS = {
       }
       const rows = [
         ['เหรียญ', `${g.coins} / ${g.lvl.coinsTotal}`], ['เหรียญลับ', `${g.big.filter(Boolean).length} / 3`],
-        ['เวลา', `${Math.floor(r.secs / 60)}:${String(r.secs % 60).padStart(2, '0')}  +${r.timeBonus}`], ['ไม่ตายเลย', r.noHit ? '+1000' : '-'], ['คะแนนรวม', String(r.total)],
+        ['เวลา', `${Math.floor(r.secs / 60)}:${String(r.secs % 60).padStart(2, '0')}  +${r.timeBonus}`], ['ไม่ตายเลย', r.noHit ? '+1000' : '-'], ['คะแนนรวม', String(r.total)], ['เหรียญเข้ากระเป๋า', `+${g.coins + g.big.filter(Boolean).length * 25 + (r.coinBonus || 0)}  (รวม ${SAVE.data.wallet})`],
       ];
-      rows.forEach((row, i) => { if (T > 20 + i * 8) { UI.text(row[0], 90, 76 + i * 11, { size: 5, color: '#ddd' }); UI.text(row[1], 230, 76 + i * 11, { size: 5, align: 'right', color: i === 4 ? '#ffe070' : '#fff' }); } });
+      rows.forEach((row, i) => { if (T > 20 + i * 8) { UI.text(row[0], 90, 76 + i * 11, { size: 5, color: '#ddd' }); UI.text(row[1], 230, 76 + i * 11, { size: 5, align: 'right', color: i === 4 ? '#ffe070' : i === 5 ? '#ffd040' : '#fff' }); } });
       if (T > 130) UI.menu(this.items(), GAME.menuSel, W / 2, 140, 14);
     },
   },
@@ -7423,7 +7620,7 @@ function frame(ts) {
 
 function boot() {
   main = document.getElementById('game'); mctx = main.getContext('2d'); UI.ctx = mctx;
-  SAVE.load(); AU.muted = SAVE.data.muted;
+  SAVE.load(); SHOP.init(); AU.muted = SAVE.data.muted;
   buildSprites(); IN.init(); resize();
   addEventListener('resize', resize);
   IN.onFirstInput = () => { AU.init(); AU.setMuted(SAVE.data.muted); };
@@ -7499,6 +7696,9 @@ function setupStick() {
   st.addEventListener('contextmenu', e => e.preventDefault());
 }
 
+SCREENS.shop = SHOP_SCREEN;
+let IMPTMP = null;
+function impactTmp() { if (!IMPTMP) { IMPTMP = document.createElement('canvas'); IMPTMP.width = W; IMPTMP.height = H; } const x = IMPTMP.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H); return x; }
 window.addEventListener('load', boot);
 
 </script>
