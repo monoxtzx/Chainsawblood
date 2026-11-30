@@ -3313,6 +3313,20 @@ const WSTYLE = {
   trident(H, x0, y0, x1, y1) { const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
     H.l(x0, y0, x1, y1, '#ffd24a'); H.l(x1 - nx * 2.4, y1 - ny * 2.4, x1 + nx * 2.4, y1 + ny * 2.4, '#ffd24a');
     for (const s of [-2.4, 0, 2.4]) { const l2 = s ? 2.6 : 3.6; H.l(x1 + nx * s, y1 + ny * s, x1 + ux * l2 + nx * s, y1 + uy * l2 + ny * s, '#fff0a0'); H.px(x1 + ux * (l2 + 0.6) + nx * s, y1 + uy * (l2 + 0.6) + ny * s, '#ffffff'); } },
+  spinesword(H, x0, y0, x1, y1) { const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
+    // pommel: a severed human head (eyes shut, hair, blood at the neck)
+    const hx = x0 - ux * 3.6, hy = y0 - uy * 3.6;
+    H.e(hx, hy + 0.3, 2.8, 2.6, '#f0c8a8'); H.e(hx - 0.2, hy - 1.6, 3, 1.5, '#1e1414'); H.r(hx - 3, hy - 1.6, 1.2, 3.2, '#1e1414'); H.r(hx + 1.9, hy - 1.6, 1, 2, '#1e1414'); // face + hair
+    H.l(hx - 1.6, hy + 0.2, hx - 0.6, hy + 0.2, '#3a1a1a'); H.l(hx + 0.6, hy + 0.2, hx + 1.6, hy + 0.2, '#3a1a1a'); // closed eyes
+    H.l(hx - 0.6, hy + 1.6, hx + 0.6, hy + 1.6, '#7a1a1a'); H.px(hx + 0.2, hy + 2.2, '#c4121a'); H.px(hx - 1.6, hy + 0.9, '#e0a888'); // mouth, blood, cheek
+    H.t([hx + ux * 2.2, hy + uy * 2.2], [x0, y0], 1.4, '#a8101e'); H.px(x0 - ux * 0.6 + nx * 0.8, y0 - uy * 0.6 + ny * 0.8, '#ff3a4a'); H.px(hx + ux * 2.6 - nx, hy + uy * 2.6 - ny + 1, '#c4121a'); // bloody neck
+    // blade: a human spine — stacked vertebrae with side processes, bloody joints
+    const n = Math.max(4, Math.round(L / 2.2));
+    for (let i = 0; i <= n; i++) { const k = i / n, x = x0 + dx * k, y = y0 + dy * k, w = 1.3 * (1 - k * 0.45);
+      H.l(x - nx * w, y - ny * w, x + nx * w, y + ny * w, i % 2 ? '#e8dcc4' : '#d4c4a4'); H.px(x, y, '#f4ecd8');
+      if (i % 2 === 0 && i < n) { H.px(x + nx * (w + 0.9), y + ny * (w + 0.9), '#cbbb98'); H.px(x - nx * (w + 0.9), y - ny * (w + 0.9), '#cbbb98'); }
+      if (i % 3 === 1) H.px(x + ux * 0.6, y + uy * 0.6, '#8a1018'); }
+    H.px(x1 + ux * 0.8, y1 + uy * 0.8, '#e8dcc4'); H.px(x0 + dx * 0.3 + nx * 0.4, y0 + dy * 0.3 + ny * 0.4, '#c4121a'); H.px(x0 + dx * 0.7 - nx * 0.4, y0 + dy * 0.7 - ny * 0.4, '#a8101e'); },
   flamesword(H, x0, y0, x1, y1) { const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy, ny = ux, s0 = 0.3;
     H.l(x0, y0, x0 + dx * s0, y0 + dy * s0, '#ffd24a'); H.l(x0 + dx * s0 - nx * 2, y0 + dy * s0 - ny * 2, x0 + dx * s0 + nx * 2, y0 + dy * s0 + ny * 2, '#ffd24a');
     H.t([x0 + dx * s0, y0 + dy * s0], [x1 + ux * 2, y1 + uy * 2], 1.8, '#ff5a1a'); H.l(x0 + dx * s0, y0 + dy * s0, x1 + ux * 2, y1 + uy * 2, '#fff0a0');
@@ -3375,6 +3389,7 @@ const WFX = {
     kunai: (H, g, f) => { WFX.smoke(H, g, ['#3a3a44', '#55555f', '#2a2a30']); if (f && f.knife) WFX.bolt(H, g, '#ff4a4a'); else WFX.glint(H, g, '#c8c8d8'); },
     moonspear: (H, g) => { WFX.glow(H, g, '#cfe8ff'); WFX.motes(H, g, '#9ad8ff'); },
     trident: (H, g) => { WFX.bolt(H, g, '#ffe070'); WFX.glint(H, g, '#ffffff'); },
+    spinesword: (H, g) => { WFX.drip(H, g, '#c4121a'); WFX.wisp(H, g, '#8a0a18'); WFX.ember(H, g, ['#ff2a3a', '#6a0a10']); },
     flamesword: (H, g) => { WFX.flame(H, g, ['#ff7a1a', '#ffb030', '#ffe070']); WFX.ember(H, g, ['#ffd040', '#ff7a1a']); WFX.wisp(H, g, '#ffd040'); },
   },
   run(style, H, x0, y0, x1, y1, f) { const F = WFX.BY[style]; if (F) F(H, WFX.geo(x0, y0, x1, y1), f); },
@@ -3401,7 +3416,7 @@ const hammerFn = (style, big) => (H, o) => { const u = H.u, s = big ? u * 1.6 : 
 SHOP.WEAPONS = {
   aki: [{ id: 'redkatana', th: 'ดาบจิ้งจอกแดง', price: 300, style: 'redkatana', desc: 'คาตานะใบแดงพู่แดง ฟันทีไรเหมือนจิ้งจอกแลบลิ้น' }, { id: 'bokken', th: 'ดาบไม้ฝึก', price: 200, style: 'bokken', desc: 'ดาบไม้ซ้อมรำ… ตีปีศาจตายได้ด้วยเหรอ? ได้!' }, { id: 'obsidian', th: 'ดาบนิลดำ', price: 500, style: 'obsidian', desc: 'ของตำนาน! ใบดาบดำสนิทขอบม่วงเรืองแสง' }],
   quanxi: [{ id: 'jade', th: 'ดาบหยก', price: 300, style: 'jade', desc: 'ดาบหยกเขียว ด้ามทอง พู่แดงพลิ้ว' }, { id: 'twin', th: 'มีดคู่', price: 250, style: 'twin', desc: 'มีดสั้นสองเล่ม เร็วกว่าเดิม (แค่ดูเร็ว)' }, { id: 'crescent', th: 'ดาบจันทร์เสี้ยว', price: 500, style: 'crescent', desc: 'ของตำนาน! ใบดาบโค้งเหมือนพระจันทร์ เย็นวาบ' }],
-  asa: [{ id: 'warblade', th: 'ดาบสงครามฟันเลื่อย', price: 350, style: 'warblade', desc: 'ใบดาบหยักสีเลือด สร้างจากความรู้สึกผิด' }, { id: 'umbrella', th: 'ร่มสงคราม', price: 250, style: 'umbrella', desc: 'ร่มของตัวเอง = อาวุธสงคราม! กันฝนได้ด้วย' }, { id: 'mop', th: 'ไม้ถูพื้นสงคราม', price: 150, style: 'mop', desc: 'ไม้ถูพื้นห้องเรียน ทั้งตีทั้งถูคราบเลือด' }],
+  asa: [{ id: 'warblade', th: 'ดาบสงครามฟันเลื่อย', price: 350, style: 'warblade', desc: 'ใบดาบหยักสีเลือด สร้างจากความรู้สึกผิด' }, { id: 'umbrella', th: 'ร่มสงคราม', price: 250, style: 'umbrella', desc: 'ร่มของตัวเอง = อาวุธสงคราม! กันฝนได้ด้วย' }, { id: 'mop', th: 'ไม้ถูพื้นสงคราม', price: 150, style: 'mop', desc: 'ไม้ถูพื้นห้องเรียน ทั้งตีทั้งถูคราบเลือด' }, { id: 'spinesword', th: 'ดาบกระดูกสันหลัง', price: 700, style: 'spinesword', desc: 'ของตำนาน! ด้ามเป็นหัวคน ใบดาบเป็นกระดูกสันหลังโชกเลือด… ยิ่งรู้สึกผิดยิ่งคม' }],
   kobeni: [{ id: 'cleaver', th: 'มีดอีโต้', price: 250, style: 'cleaver', desc: 'มีดสับหมูใบกว้าง ชาวบ้านธรรมดาก็ดูน่ากลัวได้' }, { id: 'fork', th: 'ส้อมยักษ์', price: 150, style: 'fork', desc: 'ส้อมกินข้าวขนาดใหญ่… จิ้มปีศาจได้แต่ห้ามจิ้มกิน' }, { id: 'butterfly', th: 'มีดผีเสื้อชมพู', price: 500, style: 'butterfly', desc: 'ของตำนาน! ด้ามชมพูสองซีก ควงทีละรอบใจเต้นแรง' }],
   kobeniCars: [{ id: 'basecar', th: 'รถเหลืองเดิม', price: 0, car: 'base', desc: 'เฟียตเหลืองคันเก่ง ผ่อนยังไม่หมด' }, { id: 'police', th: 'รถตำรวจ', price: 300, car: 'police', desc: 'ขาวดำไฟไซเรน ปีศาจหลบทาง (หรือไม่)' }, { id: 'pink', th: 'รถชมพูหัวใจ', price: 250, car: 'pink', desc: 'ชมพูหวานแหวว ชนแล้วเหมือนโดนบอกรัก' },
     { id: 'racing', th: 'รถแข่งแดง', price: 350, car: 'racing', desc: 'แดงคาดขาวเบอร์ 8 มีสปอยเลอร์ ชนแรงขึ้น… ในใจ' }, { id: 'taxi', th: 'แท็กซี่เขียวเหลือง', price: 200, car: 'taxi', desc: 'แท็กซี่ไม่รับผู้โดยสาร รับแต่ชนปีศาจ' }, { id: 'flame', th: 'รถไฟนรก', price: 500, car: 'flame', desc: 'ของตำนาน! รถดำลายไฟ ท่อพ่นเปลวไฟ' }, { id: 'goldcar', th: 'รถทองคำ', price: 800, car: 'gold', desc: 'ของตำนานสุดๆ! รถทองทั้งคัน… พังทีเดียวขาดทุนยับ' }],
