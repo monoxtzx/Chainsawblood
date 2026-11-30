@@ -3444,6 +3444,7 @@ const WGEO = {
   asa: (o, hx, hy) => o.pose === 'atk' ? [hx + 1, hy, hx + 20, hy - 1.5] : o.pose === 'atk2' ? [hx + 1, hy + 0.5, hx + 15, hy + 11] : o.pose === 'wind' ? [hx, hy, hx - 13, hy - 7] : o.pose === 'over' ? [hx, hy, hx - 7, hy - 16] : [hx + 0.5, hy + 1, hx - 9, hy + 11],
 };
 WGEO.denji = (o, hx, hy) => o.pose === 'atk' || o.pose === 'punch' || o.pose === 'atk2' || o.pose === 'smash' ? [hx + 1, hy, hx + 17, hy - 1.5] : o.pose === 'kick' || o.pose === 'flykick' ? [hx, hy, hx + 8, hy - 8] : WGEO.aki(o, hx, hy);
+WGEO.kobeniB = (o, hx, hy) => o.pose === 'atk' || o.pose === 'atk2' ? [hx + 1, hy, hx + 5, hy - 0.2] : o.pose === 'wind' ? [hx, hy, hx - 3, hy - 1] : [hx, hy + 1, hx + 0.6, hy - 3];
 const swordFn = (geo, style, orig) => (H, o, f) => { if (geo === 'angel' && !(f && f.gold) && style !== 'redsaw') { if (orig) orig(H, o, f); return; } const [hx, hy] = o.hf, g = WGEO[geo](o, hx, hy); if (g) { WSTYLE[style](H, g[0], g[1], g[2], g[3], f); WFX.run(style, H, g[0], g[1], g[2], g[3], f); } };
 const hammerFn = (style, big) => (H, o) => { const u = H.u, s = big ? u * 1.6 : u, hx = H.X(o.hf[0]), hy = H.Y(o.hf[1]), F0 = HSTYLE[style], F = (c, gx, gy, x, y, sc, a) => { F0(c, gx, gy, x, y, sc, a); WFX.hammer(style, c, gx, gy, x, y, sc, a); };
   if (o.pose === 'windup') F(H.c, hx, hy, hx - (big ? 9 : 7) * u, hy - (big ? 9 : 6) * u, s, -2.4);
@@ -3466,7 +3467,7 @@ SHOP.ULTRA = { id: 'redsaw', th: 'เลื่อยยนต์โลหิต'
 const WLOOKS = {
   aki: () => [[AL.aki, ws => swordFn('aki', ws.style)]],
   quanxi: () => [[AL.quanxi, ws => swordFn('quanxi', ws.style)]],
-  kobeni: () => [[AL.kobeni, ws => swordFn('kobeni', ws.style)]],
+  kobeni: () => [[AL.kobeni, ws => swordFn(ws.style === 'uhellburger' ? 'kobeniB' : 'kobeni', ws.style)]],
   kishibe: () => [[AL.kishibe, ws => swordFn('kishibe', ws.style)]],
   angel: () => { const orig = AL.angel.weapon; return [[AL.angel, ws => swordFn('angel', ws.style, orig)]]; },
   asa: () => [[AL.asa, ws => swordFn('asa', ws.style)], [AL.yoru, ws => swordFn('asa', ws.style)]],
@@ -4412,6 +4413,7 @@ SHOP_ITEM_LINES && Object.assign(SHOP_ITEM_LINES, { sakura: 'ดาบซาก�
   bat: 'ไม้เบสบอล! โฮมรันปีศาจ', sparkler: 'ไฟเย็นงานเทศกาล… คิดถึงจัง', bouquet: 'ดอกไม้ให้เธอ… ระวังระเบิดนะ', ofuda: 'ยันต์ผนึก… ใช้ได้จริงเหรอ', ghostblade: 'ดาบวิญญาณ… ผีของฉันช่วยอยู่' });
 // ---- ULTRA SECRET weapons, one per character (+3 damage, gacha only), each with its own over-the-top move ----
 WFX.prism = (H, g) => { const p = WFX.ph; for (let i = 0; i < 4; i++) { const [x, y] = g.at(0.2 + i * 0.22); H.px(x + g.nx * 1.6, y + g.ny * 1.6, `hsl(${(p * 90 + i * 80) % 360},100%,70%)`); } };
+const BURGER_C = (x0, y0, x1, y1) => { const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1; return L > 8 ? [(x0 + x1) / 2, (y0 + y1) / 2 + 1] : [x0 + dx / L * 2.4, y0 + dy / L * 2.4 - 2]; };
 Object.assign(WSTYLE, {
   ufox: NWS({ grip: '#1a1a22', guard: '#ffb030', gw: 2.4, pommel: '#ff6a1a', blade: '#e8eef8', edge: '#ffffff', w: 1.7, tip: '#ffffff', deco: (H, g) => {
     for (let i = 0; i < 9; i++) { const k = 0.14 + i * 0.09, [x, y] = g.at(k), sd = i % 2 ? 1 : -1; H.px(x + g.nx * sd * 0.9, y + g.ny * sd * 0.9, (i + g.ph) % 3 ? '#ff8a2a' : '#ffe070'); }
@@ -4419,9 +4421,15 @@ Object.assign(WSTYLE, {
   uhydra: NWS({ grip: '#2a0a0e', guard: '#ffd040', blade: '#8a0a18', edge: '#ff4a5a', w: 1.8, tip: '#ffffff', deco: (H, g) => { const [bx, by] = g.at(0.3);
     for (const sd of [-1, 1]) { let px = bx, py = by; for (let i = 1; i <= 4; i++) { const x = bx + g.nx * sd * i * 1.3 - g.ux * i * i * 0.35, y = by + g.ny * sd * i * 1.3 - g.uy * i * i * 0.35; H.l(px, py, x, y, i > 2 ? '#ffd040' : '#3a0a10'); px = x; py = y; } H.l(px, py, bx - g.ux * 4, by - g.uy * 4, '#ffe0e0'); }
     const [ax, ay] = g.at(1); H.p([[ax + g.nx * 1.6, ay + g.ny * 1.6], [ax + g.ux * 4, ay + g.uy * 4], [ax - g.nx * 1.6, ay - g.ny * 1.6]], g.ph % 2 ? '#ff4a4a' : '#ffd040'); } }),
-  ugoldtwin: (H, x0, y0, x1, y1) => { const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy, ny = ux, ph = WFX.ph;
-    for (const s of [-1.5, 1.5]) { const a = [x0 + nx * s, y0 + ny * s], b = [x0 + dx * 0.85 + ux * 2 + nx * s, y0 + dy * 0.85 + uy * 2 + ny * s];
-      H.l(a[0] - ux * 2, a[1] - uy * 2, a[0], a[1], '#ff5ab0'); H.t(a, b, 1.3, '#ffc020'); H.l(a[0] + nx * 0.5, a[1] + ny * 0.5, b[0] + nx * 0.5, b[1] + ny * 0.5, '#fff4b0'); H.px(b[0], b[1], '#ffffff'); H.px(a[0], a[1], ph % 2 ? '#ff5ab0' : '#ffd0ee'); } },
+  uhellburger: (H, x0, y0, x1, y1) => { const dx = x1 - x0, dy = y1 - y0, Ln = Math.hypot(dx, dy) || 1, ph = WFX.ph, [cx, cy] = BURGER_C(x0, y0, x1, y1);
+    H.l(cx + 0.4, cy - 3.4, cx + 0.4, cy - 7, '#c8ccd4'); H.r(cx + 0.9, cy - 7.2, 2.2, 1.4, '#f4f4f4'); H.px(cx + 1.4, cy - 6.8, '#1a1a20'); H.px(cx + 2.4, cy - 6.8, '#1a1a20'); // skewer + skull flag
+    for (const sd of [-1, 1]) { H.l(cx + sd * 2.2, cy - 3.6, cx + sd * 3, cy - 5.4, '#8a0a18'); H.px(cx + sd * 3.2, cy - 5.8, '#ff3a3a'); } // devil horns on the bun
+    H.e(cx, cy - 2.4, 3.8, 1.9, '#c8782a'); H.e(cx - 1, cy - 3, 1.6, 0.6, '#e8a858'); for (const [a, b] of [[-2, -3], [0.6, -3.4], [2, -2.6], [-0.6, -2.2]]) H.px(cx + a, cy + b, '#fff4d8'); // top bun + sesame
+    const eye = ph % 2 ? '#ff2a1a' : '#ffd040'; H.px(cx - 1.3, cy - 2.2, eye); H.px(cx + 1.3, cy - 2.2, eye); // glowing eyes
+    H.r(cx - 4, cy - 1, 8, 0.8, '#4ac83a'); for (let i = 0; i < 4; i++) H.px(cx - 3.6 + i * 2.2, cy - 0.2, '#2a9a2a'); // lettuce
+    H.r(cx - 3.6, cy - 0.4, 7.2, 0.7, '#ffd040'); H.l(cx + 1.8, cy, cx + 1.8, cy + 0.8 + (ph % 2), '#ffc020'); // cheese + drip
+    H.r(cx - 3.8, cy + 0.2, 7.6, 1.5, '#4a140c'); for (let i = 0; i < 3; i++) H.px(cx - 2.6 + ((i * 2.4 + ph * 0.7) % 6), cy + 0.8, (i + ph) % 2 ? '#ff6a1a' : '#ffd040'); // lava patty
+    H.r(cx - 3.4, cy + 1.7, 6.8, 1.3, '#b8682a'); H.l(cx - 3.2, cy + 2.8, cx + 3.2, cy + 2.8, '#8a4a1a'); }, // bottom bun
   utri: (H, x0, y0, x1, y1) => { const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy, ny = ux, ph = WFX.ph;
     H.l(x0 - ux * 2, y0 - uy * 2, x0, y0, '#1a1a20'); H.t([x0, y0], [x1 + ux, y1 + uy], 1.4, '#14141a'); H.l(x0 + nx * 0.7, y0 + ny * 0.7, x1 + ux + nx * 0.7, y1 + uy + ny * 0.7, '#ff2a3a');
     for (let i = 0; i < 3; i++) { const a = ph * 1.57 + i * 2.09, cx = x0 + Math.cos(a) * 5, cy = y0 - 3 + Math.sin(a) * 3; H.l(cx - 1.5, cy, cx + 1.5, cy, i === 0 ? '#d8dde4' : i === 1 ? '#ff4a5a' : '#9ad8ff'); H.px(cx + 1.5, cy, '#ffffff'); } },
@@ -4449,7 +4457,7 @@ HSTYLE.ukinghammer = (c, gx, gy, hx, hy, s, ang) => { thick(c, [gx, gy], [hx, hy
 Object.assign(WFX.BY, {
   ufox: (H, g) => { WFX.glow(H, g, '#ffd8a0'); WFX.wisp(H, g, '#ff8a2a'); WFX.ember(H, g, ['#ffb030', '#ff5a1a', '#fff4b0']); WFX.prism(H, g); },
   uhydra: (H, g) => { WFX.bolt(H, g, '#ff4a4a'); WFX.wisp(H, g, '#ff6a6a'); WFX.motes(H, g, '#ffd040'); WFX.prism(H, g); },
-  ugoldtwin: (H, g) => { WFX.star(H, g, '#ffd040'); WFX.heart(H, g, '#ff5ab0'); WFX.motes(H, g, '#fff4b0'); WFX.prism(H, g); },
+  uhellburger: (H, g) => { const [cx, cy] = BURGER_C(g.x0, g.y0, g.x1, g.y1), top = WFX.geo(cx - 3, cy - 3, cx + 3, cy - 3), mid = WFX.geo(cx - 3.6, cy, cx + 3.6, cy); WFX.flame(H, top, ['#ff5a1a', '#ffb030', '#ffe070']); WFX.smoke(H, top, ['#5a4a4a', '#7a6a6a', '#3a2a2a']); WFX.drip(H, mid, '#ffc020'); WFX.ember(H, mid, ['#ff6a1a', '#ffd040']); WFX.prism(H, mid); },
   utri: (H, g) => { WFX.smoke(H, g, ['#2a2a30', '#4a4a56', '#1a1a20']); WFX.bolt(H, g, '#ff3a4a'); WFX.prism(H, g); },
   uarch: (H, g) => { WFX.glow(H, g, '#fff4b0'); WFX.wisp(H, g, '#ffe070'); WFX.motes(H, g, '#ffffff'); WFX.star(H, g, '#ffd040'); WFX.prism(H, g); },
   uendwar: (H, g) => { WFX.ember(H, g, ['#ff2a3a', '#ffb030', '#ffffff']); WFX.smoke(H, g, ['#1a0a10', '#3a0a14', '#2a1a20']); WFX.wisp(H, g, '#ff2a3a'); WFX.drip(H, g, '#a8101e'); WFX.prism(H, g); },
@@ -4460,7 +4468,7 @@ Object.assign(WFX.BY, {
 { const h1 = WFX.hammer; WFX.hammer = function (kind, c, gx, gy, hx, hy, s, ang) { h1.call(WFX, kind, c, gx, gy, hx, hy, s, ang); if (kind !== 'ukinghammer') return; const H = animeH(c, 1, 0, 0), ux = Math.cos(ang), uy = Math.sin(ang), g = WFX.geo(gx, gy, hx + ux * 5 * s, hy + uy * 5 * s);
   WFX.drip(H, WFX.geo(hx - 8 * s, hy, hx + 8 * s, hy), '#c4121a'); WFX.ember(H, g, ['#ff2a3a', '#ffd040', '#ffffff']); WFX.star(H, WFX.geo(hx, hy, hx + ux * 7 * s, hy + uy * 7 * s - 5 * s), '#ffd040'); WFX.prism(H, g); }; }
 const UPAL = { pup: ['#ffd040', '#ff3a1a', '#ffffff', '#ff8a1a'], denji: ['#ff3a2a', '#ffb030', '#ffffff', '#c8ccd4'], power: ['#ff2a3a', '#ffd040', '#ffffff', '#8a0a18'], aki: ['#ff8a2a', '#9ad8ff', '#ffffff', '#ffe070'],
-  kobeni: ['#ffd040', '#ff5ab0', '#ffffff', '#fff4b0'], reze: ['#ff4a4a', '#ffd040', '#4aff7a', '#4ac8ff', '#c04aff'], himeno: ['#e8f0ff', '#9ab0ff', '#ffffff', '#c8d8ff'], kishibe: ['#ff2a3a', '#d8dde4', '#9ad8ff', '#ffffff'],
+  kobeni: ['#ff6a1a', '#ffd040', '#4ac83a', '#c8782a', '#ffffff'], reze: ['#ff4a4a', '#ffd040', '#4aff7a', '#4ac8ff', '#c04aff'], himeno: ['#e8f0ff', '#9ab0ff', '#ffffff', '#c8d8ff'], kishibe: ['#ff2a3a', '#d8dde4', '#9ad8ff', '#ffffff'],
   angel: ['#ffe070', '#ffffff', '#fff4b0', '#ffb030'], asa: ['#ff2a3a', '#16101a', '#ffd040', '#ffffff'], quanxi: ['#ff4a4a', '#ffd040', '#ffffff', '#8a0a18'] };
 const UL = (cid, id, th, o, mv, desc) => Object.assign({ id, th, price: 1500, ultra: true, secret: true, own: cid, mv, cols: UPAL[cid], desc: 'อัลตร้าซีเครท!!! (เฉพาะตัว · +3 ดาเมจ) ' + desc }, o);
 SHOP.ULTRAS = {
@@ -4468,7 +4476,7 @@ SHOP.ULTRAS = {
   denji: UL('denji', 'u_denji', 'โซ่เลื่อยวีรบุรุษนรก', { style: 'uhellchain' }, 'HELL VRRRM!!', 'โซ่ยาวหัวเลื่อยยนต์ไฟวิ่ง ● ทุกการตีขว้างวงเลื่อยยักษ์หมุนบดทะลุ'),
   power: UL('power', 'u_power', 'ค้อนราชันย์โลหิต', { hammer: 'ukinghammer' }, 'BLOOD KING!!', 'ค้อนมงกุฎเลือดมีเขาและดวงตา ● ทุกการทุบหนามเลือดผุดจากพื้นเป็นคลื่น'),
   aki: UL('aki', 'u_aki', 'คาตานะจิ้งจอกแห่งอนาคต', { style: 'ufox' }, 'FUTURE FOX!!', 'ใบดาบเงินลายเก้าหางเรืองไฟ ● ทุกการฟัน เงาจากอนาคตฟันซ้ำ + จิ้งจอกวิญญาณงับ'),
-  kobeni: UL('kobeni', 'u_kobeni', 'มีดคู่เอาตัวรอดทองคำ', { style: 'ugoldtwin' }, 'SURVIVAL STORM!!', 'มีดคู่ทองคำด้ามชมพู ● ทุกการฟันหมุนพายุใบมีดทองรอบตัว'),
+  kobeni: UL('kobeni', 'u_kobeni', 'เบอร์เกอร์จากนรก', { style: 'uhellburger' }, 'HELL BURGER!!', 'เบอร์เกอร์ยักษ์มีเขาปีศาจ ตาเรืองแดง เนื้อลาวาไฟลุก ชีสย้อย ● ทุกการโจมตีขว้างเบอร์เกอร์นรกระเบิดไฟ ส่วนผสมกระจายเต็มจอ'),
   reze: UL('reze', 'u_reze', 'สลักไต้ฝุ่นระเบิด', { style: 'utyphoon' }, 'TYPHOON BOMB!!', 'สลักระเบิดคล้องนิ้ว ชนวนประกายสีรุ้ง ● ทุกการตีขว้างระเบิดดอกไม้ไฟสีรุ้ง'),
   himeno: UL('himeno', 'u_himeno', 'มือผีแห่งพันธสัญญา', { style: 'ughost' }, 'GHOST PACT!!', 'ดาบวิญญาณ + มือผีลอยข้างหลัง ● ทุกการฟันมือผียักษ์ตบลงจากฟ้า'),
   kishibe: UL('kishibe', 'u_kishibe', 'สัญญาสามปีศาจ', { style: 'utri' }, 'TRIPLE CONTRACT!!', 'มีดดำขอบแดง + ใบมีดสามเล่ม (มีด/เล็บ/เข็ม) ลอยวน ● ทุกการฟันปามีดวิญญาณ 3 เล่ม'),
@@ -4487,8 +4495,10 @@ const USHOT = {
     poly(c, [[xx - 3, y], [xx + 3, y], [xx + 0.5, y - h]], j ? '#8a0a18' : '#c4121a'); line(c, xx - 1, y, xx + 0.5, y - h, '#ff4a5a'); R(c, xx, y - h, 1, 1, '#ffd0d0'); } },
   futureslash(c, x, y, s) { const d = sign(s.vx) || 1, k = Math.min(1, s.t / 4); c.save(); c.globalAlpha = 0.85; c.strokeStyle = '#9ad8ff'; c.lineWidth = 3; c.beginPath(); c.arc(x - d * 6, y, 12 * k, -1.3, 1.3, d < 0); c.stroke(); c.strokeStyle = '#ffffff'; c.lineWidth = 1; c.beginPath(); c.arc(x - d * 6, y, 12 * k, -1.2, 1.2, d < 0); c.stroke(); c.restore();
     if (s.t > 3 && typeof drawFoxHead === 'function') { c.save(); c.globalAlpha = 0.85; drawFoxHead(c, x - d * 2, y + 6, d, s.t % 8 < 4 ? 3 : 0); c.restore(); } },
-  goldstorm(c, x, y0, s) { const y = y0 - 11; for (let i = 0; i < 6; i++) { const a = i * 1.047 + s.t * 0.45, r = 18 + Math.sin(s.t * 0.3) * 3, bx = x + Math.cos(a) * r, by = y + Math.sin(a) * r * 0.7; line(c, bx, by, bx + Math.cos(a + 1.57) * 5, by + Math.sin(a + 1.57) * 4, '#ffc020'); R(c, bx - 0.5, by - 0.5, 1, 1, '#ffffff'); }
-    c.save(); c.globalAlpha = 0.25; ell(c, x, y, 22, 13, '#ffd040'); c.restore(); },
+  hellburger(c, x, y, s) { const w = Math.sin(s.t * 0.6) * 1.2, d = sign(s.vx) || 1;
+    for (let i = 1; i < 5; i++) R(c, x - d * i * 3, y + (i % 2 ? -1 : 1), 2, 2, i < 3 ? '#ff6a1a' : '#ffd040');
+    ell(c, x, y - 2 + w * 0.3, 5, 2.6, '#c8782a'); R(c, x - 3, y - 4, 1, 1, '#fff4d8'); R(c, x + 1, y - 4, 1, 1, '#fff4d8'); R(c, x - 2, y - 2, 1, 1, s.t % 6 < 3 ? '#ff2a1a' : '#ffd040'); R(c, x + 2, y - 2, 1, 1, s.t % 6 < 3 ? '#ff2a1a' : '#ffd040');
+    R(c, x - 4, y - 5, 1, 2, '#8a0a18'); R(c, x + 4, y - 5, 1, 2, '#8a0a18'); R(c, x - 5, y, 10, 1, '#4ac83a'); R(c, x - 5, y + 1, 10, 1, '#ffd040'); R(c, x - 5, y + 2, 10, 2, '#4a140c'); R(c, x - 3 + (s.t % 5), y + 2, 1, 1, '#ff6a1a'); R(c, x - 4, y + 4, 8, 2, '#b8682a'); },
   firebomb(c, x, y, s) { ell(c, x, y, 3, 3, '#2a2a34'); R(c, x - 1, y - 1, 1, 1, '#6a6a7a'); for (let i = 0; i < 4; i++) R(c, x + 1 + Math.cos(s.t + i) * 2, y - 4 + Math.sin(s.t + i) * 1.5, 1, 1, `hsl(${(s.t * 20 + i * 90) % 360},100%,65%)`); },
   ghosthand(c, x, y, s) { const k = Math.min(1, s.t / 10), yy = y - 34 * (1 - k); c.save(); c.globalAlpha = 0.55 + 0.3 * k; ell(c, x, yy - 10, 11, 9, '#e8f0ff'); for (let i = 0; i < 4; i++) R(c, x - 9 + i * 5, yy - 30 + Math.abs(1.5 - i) * 3, 4, 13, '#e8f0ff'); R(c, x - 14, yy - 12, 5, 4, '#e8f0ff'); R(c, x - 5, yy - 30, 10, 26, '#e8f0ff');
     ell(c, x, yy - 10, 6, 5, '#c8d8ff'); c.restore(); if (k >= 1) for (let i = 0; i < 3; i++) R(c, x - 14 + i * 12 + (s.t % 3), y - 1, 4, 1, '#ffffff'); },
@@ -4513,7 +4523,10 @@ const UMECH = {
       case 'denji': for (let i = 0; i < n; i++) this.shot(g, p, { x: fx, y: fy - i * 10, vx: d * 3, delay: i * 6, life: 44, box: [20, 20], draw: USHOT.sawring, tick: (gg, s) => { s.y += 0; if (gg.t % 3 === 0) gg.particle(s.x + rand(-9, 9), s.y + 9, -d * rand(0.5, 2), -rand(0.5, 2), 10, '#ffd040', 1, 0.1); } }); AU.sfx('devilsaw'); if (big) g.popText('VRRRRRM', fx, fy - 8, '#ff3a2a', 30, 1); break;
       case 'power': for (const dd of big ? [d, -d] : [d]) this.shot(g, p, { x: p.cx + dd * 10, y: F, vx: dd * 3.4, life: 34, box: [14, 18], draw: USHOT.bloodspike, tick: (gg, s) => { if (s.t % 3 === 0) gg.particle(s.x, s.y - 2, rand(-1, 1), -rand(1, 3), 18, '#c4121a', 2, 0.15); } }); AU.sfx('stomp'); break;
       case 'aki': for (let i = 0; i < n; i++) this.shot(g, p, { x: fx + d * 6, y: fy, vx: d * 2.2, delay: 5 + i * 7, life: 16, box: [26, 24], draw: USHOT.futureslash }); break;
-      case 'kobeni': this.shot(g, p, { x: p.cx, y: p.cy, vx: 0, life: big ? 34 : 22, box: [58, 28], draw: USHOT.goldstorm, tick: (gg, s) => { s.x = p.cx; s.y = p.y + p.h - 3; if (gg.t % 2 === 0) gg.particle(s.x + rand(-14, 14), s.y - 12 + rand(-8, 8), 0, -0.5, 10, gg.t % 4 ? '#ffd040' : '#ff5ab0', 1, 0); } }); break;
+      case 'kobeni': for (let i = 0; i < (big ? 3 : 1); i++) { const boom = (gg, s) => { if (s.done) return; s.done = true; s.life = 0; gg.pshot({ kind: 'blast', x: s.x, y: s.y, life: 6, dmg: 2, r: 20, col: '#ff6a1a', owner: p });
+          const ING = ['#c8782a', '#c8782a', '#4a140c', '#ffd040', '#4ac83a', '#e8263a', '#ff6a1a', '#ffe070']; for (let k = 0; k < 34; k++) { const a = Math.random() * 6.28, v = rand(1.2, 4.2); gg.particle(s.x, s.y, Math.cos(a) * v, Math.sin(a) * v - 1.5, randi(18, 34), ING[k % ING.length], 2, 0.14); }
+          AU.sfx('explode'); AU.sfx('fwburst'); gg.shake(5); gg.popText(['BURGER!', 'อร่อยนรก!', 'ร้อน!!'][randi(0, 2)], s.x, s.y - 14, '#ffd040', 30, 0.9); };
+        this.shot(g, p, { x: fx, y: fy - 4, vx: d * (2.6 + i * 0.9), vy: -2.8 - (big ? (1 - i) * 0.5 : 0), life: 50, pierce: false, dmg: 1, draw: USHOT.hellburger, onHit: boom, tick: (gg, s) => { s.vy += 0.18; if (s.life <= 1 || s.y >= FLOOR - 4) boom(gg, s); if (gg.t % 2 === 0) gg.particle(s.x - d * 4, s.y, -d * 0.5, -0.6, 12, gg.t % 4 ? '#ff6a1a' : '#ffd040', 1, 0); } }); } AU.sfx('shoot'); break;
       case 'reze': for (let i = 0; i < (big ? 3 : 1); i++) { const boom = (gg, s) => { if (s.done) return; s.done = true; s.life = 0; gg.pshot({ kind: 'blast', x: s.x, y: s.y, life: 6, dmg: 2, r: 20, col: `hsl(${randi(0, 360)},100%,60%)`, owner: p }); UMECH.fireworks(gg, s.x, s.y, 40); AU.sfx('fwburst'); AU.sfx('explode'); gg.shake(5); };
         this.shot(g, p, { x: fx, y: fy, vx: d * (2.6 + i * 1.1), vy: -2.6, life: 26 + i * 6, pierce: false, dmg: 1, draw: USHOT.firebomb, onHit: boom, tick: (gg, s) => { s.vy += 0.2; if (s.life <= 1 || s.y >= FLOOR - 4) boom(gg, s); if (gg.t % 2 === 0) gg.particle(s.x, s.y, 0, 0, 10, `hsl(${(gg.t * 25) % 360},100%,65%)`, 1, 0); } }); } break;
       case 'himeno': for (let i = 0; i < n; i++) this.shot(g, p, { x: p.cx + d * (34 + i * 26), y: F, vx: 0, delay: i * 8, life: 24, box: [30, 30], noHit: true, draw: USHOT.ghosthand, tick: (gg, s) => { if (s.t === 10) { s.noHit = false; gg.shake(6); AU.sfx('stomp'); UMECH.ring(gg, s.x, s.y - 4, ['#e8f0ff', '#ffffff', '#9ab0ff'], 40, 24); } } }); break;
@@ -4535,7 +4548,7 @@ const UMECH = {
   U.onAttack = function (p, g) { a1.call(this, p, g); UMECH.onAttack(p, g); };
   U.onHit = function (p, g, x, y, t) { h1.call(this, p, g, x, y, t); UMECH.onHit(p, g, x, y, t); };
   U.tick = function (p, g) { t1.call(this, p, g); UMECH.tick(p, g); }; }
-Object.assign(SHOP_ITEM_LINES, { u_pup: 'วูฟ!! (หัวใจเครื่องยนต์เต้นแรงจนไฟลุก)', u_denji: 'โซ่เลื่อยนรก!! ได้ใช้ของแบบนี้ ขนมปังทุกวันแน่!', u_power: 'ค้อนราชันย์! ทุกคนจงคุกเข่าต่อหน้าราชาพาวเวอร์!', u_aki: 'ดาบเห็นอนาคต… อนาคตที่ฉันชนะ', u_kobeni: 'ทองคำ… ขายได้กี่บาทคะ… ไม่ขาย ใช้เอาตัวรอด!',
+Object.assign(SHOP_ITEM_LINES, { u_pup: 'วูฟ!! (หัวใจเครื่องยนต์เต้นแรงจนไฟลุก)', u_denji: 'โซ่เลื่อยนรก!! ได้ใช้ของแบบนี้ ขนมปังทุกวันแน่!', u_power: 'ค้อนราชันย์! ทุกคนจงคุกเข่าต่อหน้าราชาพาวเวอร์!', u_aki: 'ดาบเห็นอนาคต… อนาคตที่ฉันชนะ', u_kobeni: 'เบอร์เกอร์นรก… ทำงานพาร์ตไทม์ร้านเบอร์เกอร์มาไม่เสียเปล่าค่ะ!',
   u_reze: 'บูม~ สวยไหม ดอกไม้ไฟของฉัน', u_himeno: 'ผีของฉัน… ช่วยตบแรงๆ หน่อยนะ', u_kishibe: 'สามสัญญา… ราคาแพงแต่คุ้ม', u_angel: 'หอกจากอายุขัย… ขี้เกียจ แต่สวยดี', u_asa: '(โยรุ: ดาบสิ้นโลก!! ในที่สุด!) …น่ากลัวจัง', u_quanxi: 'ไฮดรา… ยิงทีเดียวห้าดอก' });
 
 // ---- DEVIL GACHA: standalone capsule-machine screen (opened from the shop's gacha card) ----
