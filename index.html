@@ -2031,10 +2031,22 @@ const KB = { sh: '#eeeee8', sh2: '#c4c4bc', tie: '#16161c', pa: '#24272e', pa2: 
 // ---- Kobeni's little yellow car (hold attack) ----
 const KCAR = {
   lines: ['ผ่อนยังไม่หมดเลย!!', 'ประกันไม่จ่ายแน่ๆ…', 'รถฉันนนน!!', 'เดือนนี้กินมาม่าอีกแล้ว…', 'ใครจะจ่ายค่าซ่อมคะ!!'],
-  sprites() {
-    if (SPR.kCar) return SPR.kCar;
+  // car skins: body colours (main, shade, highlight) + optional decoration drawn over the body
+  SKINS: {
+    base: { c: ['#ffd21a', '#d8a810', '#fff06a'] },
+    police: { c: ['#f4f4f4', '#c8c8d0', '#ffffff'], deco: (c, f, w, dy) => { R(c, 2, 10, 26, 3, '#1a1a22'); R(c, 15, 9, 1, 4, '#1a1a22'); if (!w) { R(c, 12, 0, 3, 2, f ? '#ff2a2a' : '#5a1010'); R(c, 15, 0, 3, 2, f ? '#10205a' : '#3a6aff'); } } },
+    pink: { c: ['#ff8ac0', '#d85a98', '#ffc8e4'], deco: (c, f, w) => { R(c, 6, 10, 2, 1, '#ff2a6a'); R(c, 9, 10, 2, 1, '#ff2a6a'); R(c, 6, 11, 5, 1, '#ff2a6a'); R(c, 7, 12, 3, 1, '#ff2a6a'); R(c, 8, 13, 1, 1, '#ff2a6a'); } },
+    racing: { c: ['#e8202a', '#a81018', '#ff6a6a'], deco: (c, f, w, dy) => { R(c, 2, 10, 26, 1, '#ffffff'); R(c, 2, 12, 26, 1, '#ffffff'); R(c, 18, 9, 4, 4, '#ffffff'); R(c, 19, 10, 2, 2, '#1a1a22'); if (!w) { R(c, 0, 5, 1, 4, '#1a1a22'); R(c, 0, 4, 5, 1, '#1a1a22'); } } },
+    taxi: { c: ['#7ad84a', '#4aa02a', '#c8ff9a'], deco: (c, f, w, dy) => { R(c, 2, 11, 26, 3, '#ffd21a'); if (!w) { R(c, 12, 0, 6, 2, '#ffd21a'); R(c, 13, 0, 4, 1, '#1a1a22'); } } },
+    flame: { c: ['#1e1a22', '#0e0c12', '#4a4050'], deco: (c, f, w) => { for (let i = 0; i < 5; i++) { R(c, 4 + i * 4, 11 - (i % 2), 3, 2, i % 2 ? '#ffb030' : '#ff5a1a'); R(c, 5 + i * 4, 10 - (i % 2), 1, 1, '#ffe070'); } if (!w) { R(c, 0, 13, 2, 1, f ? '#ffb030' : '#ff5a1a'); R(c, -1, 12, 1, 1, '#ffe070'); } } },
+    gold: { c: ['#d8a020', '#8a5a08', '#fff0a0'], deco: (c, f, w) => { R(c, 2, 13, 26, 1, '#6a4404'); for (const x0 of [6, 18]) for (let i = 0; i < 4; i++) R(c, x0 + i, 12 - i, 1, 1, '#fff6d0'); R(c, 0, 11, 2, 2, '#ffe070'); R(c, 28, 11, 2, 2, '#ffe070'); if (!w) { R(c, 8 + f * 10, 4, 1, 1, '#ffffff'); R(c, 24 - f * 14, 10, 1, 1, '#ffffff'); R(c, 13 + f * 4, 1, 1, 1, '#ffffff'); } } },
+  },
+  skinId() { const sk = typeof SHOP !== 'undefined' && SHOP.carOf ? SHOP.carOf('kobeni') : null; return sk && KCAR.SKINS[sk.car] ? sk.car : 'base'; },
+  sprites(id) {
+    id = id || KCAR.skinId(); SPR.kCars = SPR.kCars || {}; if (SPR.kCars[id]) return SPR.kCars[id];
+    const SK = KCAR.SKINS[id] || KCAR.SKINS.base, dk = (h, k) => { const n = parseInt(h.slice(1), 16), f = v => Math.round(v * k).toString(16).padStart(2, '0'); return '#' + f(n >> 16) + f((n >> 8) & 255) + f(n & 255); };
     const body = (c, f, wreck) => {
-      const Y = wreck ? '#b8921c' : '#ffd21a', Y2 = wreck ? '#8a6a12' : '#d8a810', Y3 = wreck ? '#d0aa30' : '#fff06a', GL = wreck ? '#4a5560' : '#9ad4ee', CR = wreck ? '#8a8a8a' : '#e8e8e8';
+      const Y = wreck ? dk(SK.c[0], 0.72) : SK.c[0], Y2 = wreck ? dk(SK.c[1], 0.65) : SK.c[1], Y3 = wreck ? dk(SK.c[2], 0.75) : SK.c[2], GL = wreck ? '#4a5560' : '#9ad4ee', CR = wreck ? '#8a8a8a' : '#e8e8e8';
       const dy = wreck ? 3 : 0;
       // roof + cabin (front = right)
       poly(c, [[6, 9], [8, 4 + dy], [11, 2 + dy], [19, 2 + dy], [22, 4 + dy], [24, 9]], Y);
@@ -2053,9 +2065,10 @@ const KCAR = {
       // wheels
       const wh = (x, rot) => { ell(c, x, 15, 3, 3, '#1a1a1e'); R(c, x - 1, 14, 2, 2, '#b8b8c0'); R(c, x + (rot ? 1 : -2), 15, 1, 1, '#555'); };
       if (wreck) { wh(6, 0); ell(c, 23, 16, 2, 2, '#1a1a1e'); } else { wh(6, f); wh(23, f); }
+      if (SK.deco) SK.deco(c, f, wreck, wreck ? 3 : 0);
     };
-    SPR.kCar = { run: [0, 1].map(f => makeSprite(30, 19, c => body(c, f, false))), wreck: makeSprite(30, 19, c => body(c, 0, true)) };
-    return SPR.kCar;
+    const S = { run: [0, 1].map(f => makeSprite(30, 19, c => body(c, f, false))), wreck: makeSprite(30, 19, c => body(c, 0, true)) };
+    if (id === 'base') SPR.kCar = S; return SPR.kCars[id] = S;
   },
   icon: () => SPR.kCarIcon || (SPR.kCarIcon = makeSprite(10, 9, c => { poly(c, [[2, 4], [3, 1], [7, 1], [8, 4]], '#ffd21a'); R(c, 4, 2, 3, 2, '#9ad4ee'); R(c, 0, 4, 10, 3, '#ffd21a'); R(c, 0, 6, 10, 1, '#d8a810'); R(c, 2, 7, 2, 2, '#1a1a1e'); R(c, 7, 7, 2, 2, '#1a1a1e'); R(c, 9, 4, 1, 1, '#fff8c0'); })),
   start(p, g) {
@@ -3187,7 +3200,7 @@ const SHOP = {
   add(n) { if (!n) return; SAVE.data.wallet = Math.max(0, (SAVE.data.wallet || 0) + Math.round(n)); this.dirty = true; },
   flush() { if (this.dirty) { this.dirty = false; SAVE.save(); } },
   key(cid, kind, id) { return kind === 'special' && id === 'jukebox' ? 'all:jukebox' : cid + ':' + kind + ':' + id; },
-  owns(cid, kind, id) { return id === 'base' || !!(SAVE.data.owned || {})[this.key(cid, kind, id)]; },
+  owns(cid, kind, id) { return id === 'base' || id === 'basecar' || !!(SAVE.data.owned || {})[this.key(cid, kind, id)]; },
   eq(cid) { return SAVE.data.equip[cid] || (SAVE.data.equip[cid] = { fx: 'base', outfit: 'base', aura: false }); },
   fxOf(cid) { const id = (((SAVE.data && SAVE.data.equip) || {})[cid] || {}).fx; return id && id !== 'base' ? this.FX.find(f => f.id === id) || null : null; },
   outfitOf(cid) { const id = (((SAVE.data && SAVE.data.equip) || {})[cid] || {}).outfit; return id && id !== 'base' ? this.OUTFITS.find(f => f.id === id) || null : null; },
@@ -3338,6 +3351,8 @@ SHOP.WEAPONS = {
   quanxi: [{ id: 'jade', th: 'ดาบหยก', price: 300, style: 'jade', desc: 'ดาบหยกเขียว ด้ามทอง พู่แดงพลิ้ว' }, { id: 'twin', th: 'มีดคู่', price: 250, style: 'twin', desc: 'มีดสั้นสองเล่ม เร็วกว่าเดิม (แค่ดูเร็ว)' }, { id: 'crescent', th: 'ดาบจันทร์เสี้ยว', price: 500, style: 'crescent', desc: 'ของตำนาน! ใบดาบโค้งเหมือนพระจันทร์ เย็นวาบ' }],
   asa: [{ id: 'warblade', th: 'ดาบสงครามฟันเลื่อย', price: 350, style: 'warblade', desc: 'ใบดาบหยักสีเลือด สร้างจากความรู้สึกผิด' }, { id: 'umbrella', th: 'ร่มสงคราม', price: 250, style: 'umbrella', desc: 'ร่มของตัวเอง = อาวุธสงคราม! กันฝนได้ด้วย' }, { id: 'mop', th: 'ไม้ถูพื้นสงคราม', price: 150, style: 'mop', desc: 'ไม้ถูพื้นห้องเรียน ทั้งตีทั้งถูคราบเลือด' }],
   kobeni: [{ id: 'cleaver', th: 'มีดอีโต้', price: 250, style: 'cleaver', desc: 'มีดสับหมูใบกว้าง ชาวบ้านธรรมดาก็ดูน่ากลัวได้' }, { id: 'fork', th: 'ส้อมยักษ์', price: 150, style: 'fork', desc: 'ส้อมกินข้าวขนาดใหญ่… จิ้มปีศาจได้แต่ห้ามจิ้มกิน' }, { id: 'butterfly', th: 'มีดผีเสื้อชมพู', price: 500, style: 'butterfly', desc: 'ของตำนาน! ด้ามชมพูสองซีก ควงทีละรอบใจเต้นแรง' }],
+  kobeniCars: [{ id: 'basecar', th: 'รถเหลืองเดิม', price: 0, car: 'base', desc: 'เฟียตเหลืองคันเก่ง ผ่อนยังไม่หมด' }, { id: 'police', th: 'รถตำรวจ', price: 300, car: 'police', desc: 'ขาวดำไฟไซเรน ปีศาจหลบทาง (หรือไม่)' }, { id: 'pink', th: 'รถชมพูหัวใจ', price: 250, car: 'pink', desc: 'ชมพูหวานแหวว ชนแล้วเหมือนโดนบอกรัก' },
+    { id: 'racing', th: 'รถแข่งแดง', price: 350, car: 'racing', desc: 'แดงคาดขาวเบอร์ 8 มีสปอยเลอร์ ชนแรงขึ้น… ในใจ' }, { id: 'taxi', th: 'แท็กซี่เขียวเหลือง', price: 200, car: 'taxi', desc: 'แท็กซี่ไม่รับผู้โดยสาร รับแต่ชนปีศาจ' }, { id: 'flame', th: 'รถไฟนรก', price: 500, car: 'flame', desc: 'ของตำนาน! รถดำลายไฟ ท่อพ่นเปลวไฟ' }, { id: 'goldcar', th: 'รถทองคำ', price: 800, car: 'gold', desc: 'ของตำนานสุดๆ! รถทองทั้งคัน… พังทีเดียวขาดทุนยับ' }],
   kishibe: [{ id: 'karambit', th: 'มีดคารัมบิต', price: 300, style: 'karambit', desc: 'มีดใบโค้งตะขอ ของคนที่ล่าปีศาจมาทั้งชีวิต' }, { id: 'bottle', th: 'ขวดเหล้าแตก', price: 200, style: 'bottle', desc: 'ดื่มหมดแล้วก็ใช้เป็นอาวุธ ไม่ทิ้งของมีค่า' }, { id: 'kunai', th: 'คุไนดำ', price: 500, style: 'kunai', desc: 'ของตำนาน! คุไนดำมีห่วง ขอบแดงตอนโหมดนักล่า' }],
   angel: [{ id: 'moonspear', th: 'หอกแสงจันทร์', price: 300, style: 'moonspear', desc: 'หอกสีเงินฟ้า (ร่างแปลง) สวยจนลืมว่าทำจากอายุขัย' }, { id: 'trident', th: 'ตรีศูลสวรรค์', price: 350, style: 'trident', desc: 'หอกสามแฉกทองคำ (ร่างแปลง) จิ้มทีเดียวได้สามรู' }, { id: 'flamesword', th: 'ดาบเพลิงสวรรค์', price: 500, style: 'flamesword', desc: 'ของตำนาน! ดาบไฟลุกโชน (ร่างแปลง) ร้อนแต่ไม่ไหม้ปีก' }],
   denji: [{ id: 'goldpochi', th: 'โปจิตะทองคำ', price: 500, pochita: 'gold', desc: 'ของตำนาน! โปจิตะที่อุ้มตอนกดค้างตีเป็นสีทองอร่าม' }, { id: 'rainbowpochi', th: 'โปจิตะสายรุ้ง', price: 800, pochita: 'rainbow', desc: 'ของตำนานสุดๆ! โปจิตะเปลี่ยนสีรุ้งไม่หยุด วูฟ~' }],
@@ -3353,6 +3368,7 @@ const WLOOKS = {
   asa: () => [[AL.asa, ws => swordFn('asa', ws.style)], [AL.yoru, ws => swordFn('asa', ws.style)]],
   power: () => [[AL.power, ws => hammerFn(ws.hammer, false)], [AL.powerD, ws => hammerFn(ws.hammer, true)]],
 };
+SHOP.carOf = cid => { const id = (((SAVE.data && SAVE.data.equip) || {})[cid] || {}).car; return cid === 'kobeni' && id ? SHOP.WEAPONS.kobeniCars.find(w => w.id === id) || null : null; };
 SHOP.weaponOf = cid => { const id = (((SAVE.data && SAVE.data.equip) || {})[cid] || {}).weapon; return id && id !== 'base' && SHOP.WEAPONS[cid] ? SHOP.WEAPONS[cid].find(w => w.id === id) || null : null; };
 const POCHI_SKIN = { cache: {},
   orange(h) { const [hh, s, l] = OUTFIT.hexToHsl(h); return hh >= 12 && hh <= 42 && s > 0.5 && l > 0.3 && l < 0.78; },
@@ -3460,7 +3476,7 @@ const SHOP_SCREEN = {
   ci: 0, tab: 0, sel: 0, focus: 2, scroll: 0, song: -1,
   talk: '', talkT: 0, mood: 'idle', moodT: 0, idleT: 0, shown: 0,
   coinsFly: [], sold: null, shakeT: 0, jumpT: 0, sweepT: 0, sparks: [], walletShow: 0, leaving: 0, bg: null, prevSel: '',
-  list() { const k = this.kind(), cid = CHARACTERS[this.ci].id; if (k === 'weapon') { const W2 = SHOP.WEAPONS[cid]; return [{ id: 'base', th: 'อาวุธเดิม', price: 0, desc: W2 ? 'อาวุธประจำตัว คุ้นมือที่สุด' : 'ตัวนี้สู้ด้วยพลังตัวเอง… ไม่มีอาวุธให้เปลี่ยนนะ ลองดูเดนจิ อากิ พาวเวอร์ โคเบนิ คิชิเบะ แองเจิล อาสะ ฉวนซี' }].concat(W2 || []); } return k === 'fx' ? SHOP.FX : k === 'hat' ? SHOP.HATS : k === 'outfit' ? SHOP.OUTFITS : SHOP.SPECIAL; },
+  list() { const k = this.kind(), cid = CHARACTERS[this.ci].id; if (k === 'weapon') { const W2 = SHOP.WEAPONS[cid]; return [{ id: 'base', th: 'อาวุธเดิม', price: 0, desc: W2 ? 'อาวุธประจำตัว คุ้นมือที่สุด' : 'ตัวนี้สู้ด้วยพลังตัวเอง… ไม่มีอาวุธให้เปลี่ยนนะ ลองดูเดนจิ อากิ พาวเวอร์ โคเบนิ คิชิเบะ แองเจิล อาสะ ฉวนซี' }].concat(W2 || [], cid === 'kobeni' ? SHOP.WEAPONS.kobeniCars : []); } return k === 'fx' ? SHOP.FX : k === 'hat' ? SHOP.HATS : k === 'outfit' ? SHOP.OUTFITS : SHOP.SPECIAL; },
   kind() { return SHOP_TABS[this.tab][0]; },
   touch() { return typeof IN !== 'undefined' && IN.lastDevice === 'touch'; },
   cols() { return this.touch() ? 2 : 3; },
@@ -3469,7 +3485,7 @@ const SHOP_SCREEN = {
     this.walletShow = SAVE.data.wallet || 0; const id = CHARACTERS[this.ci].id; this.say(Math.random() < 0.6 && SHOP_TALK.greet[id] ? SHOP_TALK.greet[id] : pickOne(SHOP_TALK.enter), 'happy', 200);
     AU.track = null; AU.play('shop'); GAME.go('shop'); },
   say(t, mood, dur) { this.talk = t; this.talkT = dur || 170; this.shown = 0; this.mood = mood || 'idle'; this.moodT = 50; this.idleT = 0; },
-  isEquipped(cid, kind, it) { const e = SHOP.eq(cid); return kind === 'fx' ? e.fx === it.id : kind === 'weapon' ? (e.weapon || 'base') === it.id : kind === 'hat' ? (e.hat || 'base') === it.id : kind === 'outfit' ? e.outfit === it.id : it.id === 'aura' ? !!e.aura : false; },
+  isEquipped(cid, kind, it) { const e = SHOP.eq(cid); return kind === 'fx' ? e.fx === it.id : kind === 'weapon' ? (it.car ? (e.car || 'basecar') === it.id : (e.weapon || 'base') === it.id) : kind === 'hat' ? (e.hat || 'base') === it.id : kind === 'outfit' ? e.outfit === it.id : it.id === 'aura' ? !!e.aura : false; },
   cardPos(i) { const c = this.cols(), col = i % c, row = Math.floor(i / c) - this.scroll; return { x: 128 + col * 63, y: 42 + row * 32, row }; },
   // ---------- update ----------
   update() {
@@ -3527,7 +3543,7 @@ const SHOP_SCREEN = {
       this.say(pickOne(leg ? SHOP_TALK.rare : SHOP_TALK.buy), 'happy');
     } else if (it.id !== 'jukebox') { this.say(pickOne(SHOP_TALK.equip), 'happy', 140); AU.sfx('confirm'); }
     const e = SHOP.eq(ch.id);
-    if (kind === 'fx') e.fx = it.id; else if (kind === 'weapon') e.weapon = it.id; else if (kind === 'hat') e.hat = it.id; else if (kind === 'outfit') e.outfit = it.id;
+    if (kind === 'fx') e.fx = it.id; else if (kind === 'weapon' && it.car) e.car = it.id; else if (kind === 'weapon') e.weapon = it.id; else if (kind === 'hat') e.hat = it.id; else if (kind === 'outfit') e.outfit = it.id;
     else if (it.id === 'aura') e.aura = !e.aura;
     else if (it.id === 'jukebox') { this.song = 0; this.say(SHOP_TALK.radio[0], 'happy'); }
     this.sweepT = 18; SAVE.save();
@@ -3582,7 +3598,8 @@ const SHOP_SCREEN = {
     else if (kind === 'outfit') { let col = '#2a2e36'; if (it.f) { const [h, s, l] = it.f(220, 0.1, 0.18), rgb = OUTFIT.hslToRgb(h, s, l); col = `rgb(${rgb.join(',')})`; }
       R(ctx, x + 1, y + 3, 12, 9, col); R(ctx, x + 4, y + 1, 6, 3, col); R(ctx, x + 5, y + 3, 4, 4, '#f0f0f0'); R(ctx, x + 6, y + 4, 2, 5, '#1a1a1a'); R(ctx, x + 1, y + 11, 12, 1, 'rgba(0,0,0,0.4)'); }
     else if (kind === 'weapon') { const H = animeH(ctx, 1, x, y);
-      if (it.pochita) { const F = POCHI_SKIN.frames(it.pochita, t); if (F) { const fr = F[Math.floor(t / 6) % F.length], k = 14 / Math.max(fr.width, fr.height); ctx.drawImage(fr, x + 7 - fr.width * k / 2, y + 13 - fr.height * k, fr.width * k, fr.height * k); POCHI_SKIN.sparkle(ctx, x + 7, y + 10, it.pochita, t); } }
+      if (it.car) { const fr = KCAR.sprites(it.car).run[Math.floor(t / 6) % 2], k = 14 / fr.width; ctx.drawImage(fr, x, y + 12 - fr.height * k, fr.width * k, fr.height * k); }
+      else if (it.pochita) { const F = POCHI_SKIN.frames(it.pochita, t); if (F) { const fr = F[Math.floor(t / 6) % F.length], k = 14 / Math.max(fr.width, fr.height); ctx.drawImage(fr, x + 7 - fr.width * k / 2, y + 13 - fr.height * k, fr.width * k, fr.height * k); POCHI_SKIN.sparkle(ctx, x + 7, y + 10, it.pochita, t); } }
       else if (it.style) WSTYLE[it.style](H, 2.5, 12, 12, 2.5, { gold: true }); else if (it.hammer) HSTYLE[it.hammer](ctx, x + 2, y + 12, x + 8, y + 6, 0.75, -0.8);
       else if (cid === 'power') bloodHammer(ctx, x + 2, y + 12, x + 8, y + 6, 0.75, -0.8); else if (cid === 'denji' && SPR.pup) { const fr = SPR.pup.run[Math.floor(t / 6) % SPR.pup.run.length], k = 14 / Math.max(fr.width, fr.height); ctx.drawImage(fr, x + 7 - fr.width * k / 2, y + 13 - fr.height * k, fr.width * k, fr.height * k); } else if (SHOP.WEAPONS[cid]) { H.t([1.5, 13], [3.5, 11], 1.4, '#2a1a14'); H.l(3.5, 11, 12.5, 2, '#e6edf4'); } else { R(ctx, x + 3, y + 6, 8, 2, '#666'); } }
     else if (kind === 'hat') { if (it.id === 'base') { R(ctx, x + 3, y + 9, 8, 1, '#555'); } else HAT.draw(ctx, it.id, x + 7, y + 11, 1, t); }
@@ -3610,14 +3627,16 @@ const SHOP_SCREEN = {
     if ((kind === 'special' && it.id === 'aura' || SHOP.hasAura(ch.id)) && devil) for (let i = 0; i < 10; i++) { const a = t * 0.06 + i * 0.63; R(ctx, 46 + Math.cos(a) * 20, 88 + Math.sin(a * 1.4) * 28, 2, 2, i % 2 ? '#ffe070' : '#fff4b0'); }
     const pochi = ch.id === 'denji' && !devil ? (kind === 'weapon' ? (it.pochita || (it.id === 'base' ? 'base' : null)) : (SHOP.weaponOf('denji') || {}).pochita) : null;
     if (pochi) spr = S.run[Math.floor(t / 5) % S.run.length];
+    const carP = ch.id === 'kobeni' && !devil && kind === 'weapon' && it.car ? it.car : null;
     ctx.save(); if (this.sweepT > 0) ctx.filter = `brightness(${1 + this.sweepT / 12})`;
-    drawSprX(ctx, spr, 46, 120 + jy, 1, sc, sc, 0); ctx.restore();
+    if (carP) { const C = KCAR.sprites(carP), b = Math.floor(t / 3) % 2; drawSprX(ctx, C.run[b], 58, 120 + jy - b, 1, 2.4, 2.4, 0); if (t % 3 === 0) this.sparks.push({ x: 22, y: 112, vx: -0.6 - Math.random(), vy: -0.3, life: 14, col: '#9a9aa8' }); }
+    else drawSprX(ctx, spr, 46, 120 + jy, 1, sc, sc, 0); ctx.restore();
     if (pochi && SPR.pup) { const F = pochi === 'base' ? SPR.pup.run : POCHI_SKIN.frames(pochi, t), fr = F[Math.floor(t / 4) % F.length], b = Math.floor(t / 4) % 2;
       drawSprX(ctx, fr, 72, 106 + jy + b, 1, 1.6, 1.6, 0); if (pochi !== 'base') POCHI_SKIN.sparkle(ctx, 68, 96 + jy, pochi, t); if (t % 3 === 0) this.sparks.push({ x: 88, y: 90 + Math.random() * 6, vx: 1 + Math.random(), vy: -Math.random(), life: 10, col: '#fff6c0' }); }
     if (this.sweepT > 0) { const sx = 20 + (18 - this.sweepT) * 5; ctx.save(); ctx.globalAlpha = 0.5; R(ctx, sx, 36, 4, 84, '#ffffff'); ctx.restore(); }
     // weapon FX arc
     const sk = kind === 'fx' ? (it.id === 'base' ? null : it) : SHOP.fxOf(ch.id), base = (typeof FXCOL !== 'undefined' && FXCOL[FXSTYLE[ch.id]]) || ch.arc || '#fff';
-    if (!pochi && k48 >= 3 && k48 < 16) { const k = (k48 - 3) / 13, c1 = sk ? skinCol(sk, 0) : base, c2 = sk ? skinCol(sk, 1) : '#ffffff', a0 = -1.9 + k * 0.5;
+    if (!pochi && !carP && k48 >= 3 && k48 < 16) { const k = (k48 - 3) / 13, c1 = sk ? skinCol(sk, 0) : base, c2 = sk ? skinCol(sk, 1) : '#ffffff', a0 = -1.9 + k * 0.5;
       ctx.save(); ctx.globalAlpha = 1 - k * 0.7; ctx.lineCap = 'round';
       for (const [w, col] of [[7, c1], [2.5, c2]]) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(70, 90, 26, a0, a0 + 2.6 * Math.min(1, k * 2.2)); ctx.stroke(); }
       ctx.restore();
