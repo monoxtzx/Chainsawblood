@@ -3446,7 +3446,7 @@ SHOP.BUNNY_OK = ['power', 'kobeni', 'reze', 'himeno', 'asa'];
 SHOP.BUNNY = { id: 'bunny', th: 'ชุดบันนี่', price: 500, costume: true, desc: 'ของตำนาน! ชุดบันนี่ดำเงา หูกระต่าย โบว์ไท ข้อมือขาว… ล่าปีศาจอย่างมีสไตล์' };
 SHOP.BUNNY_ASA = { id: 'bunny', th: 'ชุดบันนี่สุภาพ', price: 500, costume: true, desc: 'ของตำนาน! ชุดบันนี่แบบสุภาพ เสื้อแขนยาว กระโปรงยาวถึงเข่า ถุงน่องทึบ หูกระต่ายกับหางปุย' };
 SHOP.bunnyOf = cid => SHOP.BUNNY_OK.includes(cid) && (((SAVE.data && SAVE.data.equip) || {})[cid] || {}).outfit === 'bunny';
-const BUNNY_LOOK_MODEST = L => ({ top: 'suit', jacket: '#16141a', jacket2: '#0e0c12', jacket3: '#2a2832', sleeve: '#16141a', sleeve2: '#0e0c12', shirt: '#f4f4f4', shirt2: '#d0d0d8', vest: null, tie: null, ribbon: null, belt: null, buckle: null, print: null, bareArms: false, rolled: false,
+const BUNNY_LOOK_MODEST = L => ({ top: 'suit', jacket: '#16141a', jacket2: '#0e0c12', jacket3: '#2a2832', sleeve: '#efe2c8', sleeve2: '#d6c6a8', shirt: '#f4f4f4', shirt2: '#d0d0d8', vest: null, tie: null, ribbon: null, belt: null, buckle: null, print: null, bareArms: false, rolled: false,
   bottom: 'skirt', skirt: '#16141a', skirt2: '#0a090e', thigh: '#efe2c8', thigh2: '#d6c6a8', shin: '#efe2c8', shin2: '#d6c6a8', sho: '#121216', sho2: '#121216', wristCuff: '#f4f4f4', bowtie: '#16141a', bunnyTail: true });
 const BUNNY_LOOK = L => ({ top: 'bunny', bottom: null, bareArms: true, rolled: false, sleeve: L.sk, sleeve2: L.sk2, shirt: L.sk, shirt2: L.sk2, jacket: null, jacket2: null, jacket3: null, vest: null, tie: null, ribbon: null, belt: null, buckle: null, cord: null, print: null,
   thigh: '#3a2e38', thigh2: '#2c232b', shin: '#3a2e38', shin2: '#2c232b', sho: '#121216', sho2: '#121216', sole: '#2a2830', wristCuff: '#f4f4f4', leo: '#16141a' });
