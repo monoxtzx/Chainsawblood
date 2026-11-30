@@ -3254,10 +3254,10 @@ const OUTFIT = {
     return out; },
   apply(ch, raw, kind) {
     const of = SHOP.outfitOf(ch.id); if (!of || !raw) return raw;
-    const key = ch.id + ':' + kind + ':' + of.id; if (this.cache[key] && this.cache[key].raw === raw) return this.cache[key].out;
+    const key = ch.id + ':' + kind + ':' + of.id, M = this.cache[key] || (this.cache[key] = new WeakMap()); if (M.has(raw)) return M.get(raw);
     const set = this.clothing(ch.id);
     const test = set ? (h => set.has(h)) : (h => { const [hh, s, l] = this.hexToHsl(h); return hh >= 12 && hh <= 42 && s > 0.5 && l > 0.3 && l < 0.75; }); // Pochita: orange body
-    const out = this.deep(raw, test, of.f, new Map()); this.cache[key] = { raw, out }; return out; },
+    const out = this.deep(raw, test, of.f, new Map()); M.set(raw, out); return out; },
 };
 // ---- weapon skins: change the SHAPE of the weapon a character holds (both forms where they hold one) ----
 // blade styles are drawn along a grip->tip segment in anime-look coordinates (H = animeH helper)
@@ -3332,6 +3332,58 @@ const HSTYLE = {
     for (const sd of [-1, 1]) poly(c, [[hx + nx * hh * sd - ux * hw, hy + ny * hh * sd - uy * hw], [hx + nx * hh * sd + ux * hw, hy + ny * hh * sd + uy * hw], [hx + nx * (hh + 1.6 * s) * sd + ux * hw * 0.7, hy + ny * (hh + 1.6 * s) * sd + uy * hw * 0.7], [hx + nx * (hh + 1.6 * s) * sd - ux * hw * 0.7, hy + ny * (hh + 1.6 * s) * sd - uy * hw * 0.7]], '#ffe14a');
     R(c, hx - 1, hy - 1, 2, 2, '#ffffff'); },
 };
+// ---- animated weapon FX (4 phases baked into the sprites, like a looping pixel-art aura) ----
+// drawn in look coordinates along the grip->tip segment; wisps/embers rise "up" on screen whatever the blade angle
+const WFX = {
+  ph: 0,
+  geo(x0, y0, x1, y1) { const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L; let nx = -uy, ny = ux; if (ny > 0 || (ny === 0 && nx > 0)) { nx = -nx; ny = -ny; } return { x0, y0, dx, dy, L, ux, uy, nx, ny, at: k => [x0 + dx * k, y0 + dy * k] }; },
+  glow(H, g, col) { if (WFX.ph % 2) return; const o = 0.9; H.l(g.x0 + g.dx * 0.2 + g.nx * o, g.y0 + g.dy * 0.2 + g.ny * o, g.x0 + g.dx * 0.95 + g.nx * o, g.y0 + g.dy * 0.95 + g.ny * o, col); },
+  // curled flame wisp (the reference clip's signature): a hollow hook that rises and thins out over 4 phases
+  WISP: [[0, 0], [0, -1], [1, -2], [1, -3], [0, -4], [-1, -4], [-1, -3]],
+  wisp(H, g, col) { const p = WFX.ph; for (let i = 0; i < 2; i++) { const q = (p + i * 2) % 4, [bx, by] = g.at(0.28 + i * 0.4), sd = i ? 1 : -1,
+      x = bx + g.nx * 2.2 + sd * q * 0.5, y = by + g.ny * 2.2 - q * 1.8, pts = q === 3 ? WFX.WISP.slice(3, 6) : q === 2 ? WFX.WISP.slice(1) : WFX.WISP;
+    for (const [dx, dy] of pts) H.px(x + dx * sd, y + dy, col); if (q === 0) H.px(x + sd, y + 1, col); } },
+  motes(H, g, col) { const p = WFX.ph; for (let i = 0; i < 3; i++) { const [bx, by] = g.at((i * 0.33 + p * 0.07) % 1); H.px(bx + g.nx * (2 + ((i + p) % 3)), by + g.ny * (2 + ((i + p) % 3)) - p * 0.6, col); } },
+  ember(H, g, cols) { const p = WFX.ph; for (let i = 0; i < 3; i++) { const [bx, by] = g.at(0.25 + i * 0.28); H.px(bx + g.nx + (i - 1) * 0.6, by + g.ny - ((p + i) % 4) * 1.4 - 1, cols[(i + p) % cols.length]); } },
+  drip(H, g, col) { const p = WFX.ph; for (let i = 0; i < 2; i++) { const [bx, by] = g.at(0.45 + i * 0.4), d = ((p + i * 2) % 4) * 1.3; H.px(bx - g.nx * 0.6, by - g.ny * 0.6 + 1 + d, col); if ((p + i * 2) % 4 === 0) H.px(bx - g.nx * 0.6, by - g.ny * 0.6 + 0.5, col); } },
+  bubble(H, g, col) { const p = WFX.ph; for (let i = 0; i < 2; i++) { const q = (p + i * 2) % 4; const [bx, by] = g.at(0.7 + i * 0.25), x = bx + (i ? 1 : -1) * 0.5, y = by - 2 - q * 1.5; if (q < 3) { H.px(x, y, col); H.px(x + 1, y - 1, col); H.px(x - 1, y - 1, col); H.px(x, y - 2, col); } } },
+  heart(H, g, col) { const p = WFX.ph, [bx, by] = g.at(0.85), x = bx + g.nx * 2 + (p % 2), y = by + g.ny * 2 - p * 1.3; if (p < 3) { H.px(x - 1, y - 1, col); H.px(x + 1, y - 1, col); H.px(x - 1, y, col); H.px(x, y, col); H.px(x + 1, y, col); H.px(x, y + 1, col); } },
+  star(H, g, col) { const p = WFX.ph, [bx, by] = g.at(1), r = [1, 2, 2, 1][p], x = bx + g.ux * (1 + p), y = by + g.uy * (1 + p) - p; H.px(x, y, '#ffffff'); for (let k = 1; k <= r; k++) { H.px(x + k, y, col); H.px(x - k, y, col); H.px(x, y + k, col); H.px(x, y - k, col); } },
+  rain(H, g, col) { const p = WFX.ph; for (let i = 0; i < 3; i++) { const [bx, by] = g.at(0.4 + i * 0.25), d = ((p + i) % 4) * 1.6; H.px(bx + (i - 1) * 1.6, by + 2 + d, col); H.px(bx + (i - 1) * 1.6, by + 3 + d, col); } },
+  leaf(H, g, cols) { const p = WFX.ph, [bx, by] = g.at(0.6), x = bx + (p % 2 ? 1 : -1) * 1.2, y = by + 1 + p * 1.4; H.px(x, y, cols[0]); H.px(x + (p % 2 ? -1 : 1), y + 1, cols[1]); },
+  glint(H, g, col) { const p = WFX.ph, k = [0.15, 0.45, 0.75, 1][p], [x, y] = g.at(k); H.px(x, y, col); if (p === 3) { H.px(x + 1, y, col); H.px(x - 1, y, col); H.px(x, y - 1, col); H.px(x, y + 1, col); } },
+  bolt(H, g, col) { const p = WFX.ph; if (p % 2) return; const [bx, by] = g.at(p ? 0.9 : 0.6); let x = bx + g.nx * 1.5, y = by + g.ny * 1.5; for (let i = 0; i < 3; i++) { const nx2 = x + (i % 2 ? -1 : 1) * 1.2, ny2 = y - 1.6; H.l(x, y, nx2, ny2, col); x = nx2; y = ny2; } },
+  flame(H, g, cols) { const p = WFX.ph; for (let i = 0; i < 5; i++) { const [bx, by] = g.at(0.35 + i * 0.15), h = 1 + ((i + p) % 3); for (let k = 0; k < h; k++) H.px(bx + g.nx * (1 + k * 0.3), by + g.ny * (1 + k * 0.3) - k, cols[Math.min(cols.length - 1, k)]); } },
+  frost(H, g, col) { const p = WFX.ph; for (let i = 0; i < 2; i++) { const [bx, by] = g.at(0.4 + ((i * 0.4 + p * 0.15) % 0.6)), x = bx + g.nx * 2, y = by + g.ny * 2; if ((p + i) % 2) { H.px(x, y, '#ffffff'); H.px(x - 1, y, col); H.px(x + 1, y, col); H.px(x, y - 1, col); H.px(x, y + 1, col); } else H.px(x, y, col); } },
+  smoke(H, g, cols) { const p = WFX.ph; for (let i = 0; i < 2; i++) { const q = (p + i * 2) % 4, [bx, by] = g.at(0.5 + i * 0.4), x = bx + g.nx + q * 0.5, y = by + g.ny - q * 1.5; if (q < 3) { H.px(x, y, cols[q % cols.length]); H.px(x + 1, y, cols[q % cols.length]); if (q < 2) H.px(x, y - 1, cols[(q + 1) % cols.length]); } } },
+  // style -> layered effects (legendary skins get 2-3 layers)
+  BY: {
+    redkatana: (H, g) => { WFX.wisp(H, g, '#ff6a3a'); WFX.ember(H, g, ['#ff3a2a', '#ffb030']); },
+    bokken: (H, g) => { WFX.leaf(H, g, ['#6ac84a', '#3a8a2a']); WFX.glint(H, g, '#fff0d0'); },
+    obsidian: (H, g) => { WFX.glow(H, g, '#c070ff'); WFX.wisp(H, g, '#b060ff'); WFX.motes(H, g, '#e0b0ff'); },
+    jade: (H, g) => { WFX.glow(H, g, '#8affc8'); WFX.wisp(H, g, '#5af0a8'); },
+    twin: (H, g) => { WFX.glint(H, g, '#ffffff'); },
+    crescent: (H, g) => { WFX.glow(H, g, '#bfe8ff'); WFX.frost(H, g, '#9ad8ff'); WFX.motes(H, g, '#cfefff'); },
+    warblade: (H, g) => { WFX.ember(H, g, ['#ff3a3a', '#ffb030', '#ff6a2a']); WFX.drip(H, g, '#a8101e'); },
+    umbrella: (H, g) => { WFX.rain(H, g, '#9ad8ff'); },
+    mop: (H, g) => { WFX.drip(H, g, '#7ac8ff'); WFX.bubble(H, g, '#cfefff'); },
+    cleaver: (H, g) => { WFX.glint(H, g, '#ffffff'); },
+    fork: (H, g) => { WFX.glint(H, g, '#ffffff'); WFX.motes(H, g, '#e8f0ff'); },
+    butterfly: (H, g) => { WFX.glow(H, g, '#ff9ad0'); WFX.heart(H, g, '#ff5ab0'); WFX.motes(H, g, '#ffb0e0'); },
+    karambit: (H, g) => { WFX.glint(H, g, '#ffffff'); },
+    bottle: (H, g) => { WFX.bubble(H, g, '#d8ffe0'); WFX.drip(H, g, '#c89a3a'); },
+    kunai: (H, g, f) => { WFX.smoke(H, g, ['#3a3a44', '#55555f', '#2a2a30']); if (f && f.knife) WFX.bolt(H, g, '#ff4a4a'); else WFX.glint(H, g, '#c8c8d8'); },
+    moonspear: (H, g) => { WFX.glow(H, g, '#cfe8ff'); WFX.motes(H, g, '#9ad8ff'); },
+    trident: (H, g) => { WFX.bolt(H, g, '#ffe070'); WFX.glint(H, g, '#ffffff'); },
+    flamesword: (H, g) => { WFX.flame(H, g, ['#ff7a1a', '#ffb030', '#ffe070']); WFX.ember(H, g, ['#ffd040', '#ff7a1a']); WFX.wisp(H, g, '#ffd040'); },
+  },
+  run(style, H, x0, y0, x1, y1, f) { const F = WFX.BY[style]; if (F) F(H, WFX.geo(x0, y0, x1, y1), f); },
+  // Power's hammers live in canvas space: map their head point into a tiny pseudo-H so the same effects work
+  hammer(kind, c, gx, gy, hx, hy, s, ang) { const H = animeH(c, 1, 0, 0), ux = Math.cos(ang), uy = Math.sin(ang), g = WFX.geo(gx, gy, hx + ux * 4 * s, hy + uy * 4 * s);
+    if (kind === 'spiked') { WFX.drip(H, WFX.geo(hx - 6 * s, hy, hx + 6 * s, hy), '#c4121a'); WFX.ember(H, g, ['#ff3a3a', '#8a0a10']); }
+    else if (kind === 'toy') WFX.star(H, WFX.geo(hx, hy, hx + ux * 6 * s, hy + uy * 6 * s - 4 * s), '#ffe14a');
+    else if (kind === 'scythe') { WFX.smoke(H, g, ['#5a0a14', '#8a1a24', '#3a0a10']); WFX.wisp(H, WFX.geo(hx, hy, hx + 10 * s * (ux >= 0 ? -uy : uy), hy - 6 * s), '#ff4a5a'); } },
+};
 // grip->tip geometry for each sword user, per pose (copied from their original weapon drawers)
 const WGEO = {
   aki: (o, hx, hy) => o.pose === 'wind' ? [hx - 2, hy - 2.5, hx - 14, hy - 11] : o.pose === 'atk' ? [hx + 2, hy - 0.3, hx + 20, hy - 0.8] : o.pose === 'atk2' ? [hx + 2, hy + 1.5, hx + 15, hy + 11] : [hx + 1, hy + 2.5, hx - 8, hy + 11],
@@ -3341,8 +3393,8 @@ const WGEO = {
   angel: (o, hx, hy) => o.pose === 'atk' || o.pose === 'atk2' ? [hx - 8, hy, hx + 14, hy] : [hx + 0.5, hy + 4, hx + 0.5, hy - 16],
   asa: (o, hx, hy) => o.pose === 'atk' ? [hx + 1, hy, hx + 20, hy - 1.5] : o.pose === 'atk2' ? [hx + 1, hy + 0.5, hx + 15, hy + 11] : o.pose === 'wind' ? [hx, hy, hx - 13, hy - 7] : o.pose === 'over' ? [hx, hy, hx - 7, hy - 16] : [hx + 0.5, hy + 1, hx - 9, hy + 11],
 };
-const swordFn = (geo, style, orig) => (H, o, f) => { if (geo === 'angel' && !(f && f.gold)) { if (orig) orig(H, o, f); return; } const [hx, hy] = o.hf, g = WGEO[geo](o, hx, hy); if (g) WSTYLE[style](H, g[0], g[1], g[2], g[3], f); };
-const hammerFn = (style, big) => (H, o) => { const u = H.u, s = big ? u * 1.6 : u, hx = H.X(o.hf[0]), hy = H.Y(o.hf[1]), F = HSTYLE[style];
+const swordFn = (geo, style, orig) => (H, o, f) => { if (geo === 'angel' && !(f && f.gold)) { if (orig) orig(H, o, f); return; } const [hx, hy] = o.hf, g = WGEO[geo](o, hx, hy); if (g) { WSTYLE[style](H, g[0], g[1], g[2], g[3], f); WFX.run(style, H, g[0], g[1], g[2], g[3], f); } };
+const hammerFn = (style, big) => (H, o) => { const u = H.u, s = big ? u * 1.6 : u, hx = H.X(o.hf[0]), hy = H.Y(o.hf[1]), F0 = HSTYLE[style], F = (c, gx, gy, x, y, sc, a) => { F0(c, gx, gy, x, y, sc, a); WFX.hammer(style, c, gx, gy, x, y, sc, a); };
   if (o.pose === 'windup') F(H.c, hx, hy, hx - (big ? 9 : 7) * u, hy - (big ? 9 : 6) * u, s, -2.4);
   else if (o.pose === 'smash' || (big && (o.pose === 'atk' || o.pose === 'atk2'))) F(H.c, hx, hy, hx + (big ? 11 : 8) * u, hy + (big ? 9 : 7) * u, s, 0.9);
   else F(H.c, hx, hy, hx + (big ? 4 : 3) * u, hy + (big ? 8 : 6) * u, (big ? 1.1 : 0.7) * u, 0.3); };
@@ -3382,11 +3434,12 @@ const WEAPON_CACHE = {};
 // getter regenerate (its SPR cache slot is cleared temporarily), then restore everything
 function withWeapon(ch, getter, ctx, kind) {
   const ws = SHOP.weaponOf(ch.id); if (!ws || !WLOOKS[ch.id]) return getter.call(ctx);
-  const key = ch.id + ':' + kind + ':' + ws.id; if (WEAPON_CACHE[key]) return WEAPON_CACHE[key];
+  const ph = Math.floor((typeof GAME !== 'undefined' ? GAME.t : 0) / 8) % 4; // 4 animation phases, ~7.5 fps
+  const key = ch.id + ':' + kind + ':' + ws.id + ':' + ph; if (WEAPON_CACHE[key]) return WEAPON_CACHE[key];
   const base = getter.call(ctx), slot = Object.keys(SPR).find(k => SPR[k] === base);
-  const looks = WLOOKS[ch.id](), saved = looks.map(([L]) => L.weapon);
-  try { looks.forEach(([L, mk]) => { L.weapon = mk(ws); }); if (slot) delete SPR[slot]; WEAPON_CACHE[key] = getter.call(ctx); }
-  finally { looks.forEach(([L], i) => { L.weapon = saved[i]; }); if (slot) SPR[slot] = base; }
+  const looks = WLOOKS[ch.id](), saved = looks.map(([L]) => L.weapon), ph0 = WFX.ph;
+  try { WFX.ph = ph; looks.forEach(([L, mk]) => { L.weapon = mk(ws); }); if (slot) delete SPR[slot]; WEAPON_CACHE[key] = getter.call(ctx); }
+  finally { WFX.ph = ph0; looks.forEach(([L], i) => { L.weapon = saved[i]; }); if (slot) SPR[slot] = base; }
   return WEAPON_CACHE[key];
 }
 for (const ch of CHARACTERS) {
@@ -3445,8 +3498,8 @@ const HAT = {
     return out; },
   apply(ch, raw, kind) {
     const hat = SHOP.hatOf(ch.id); if (!hat || !raw) return raw;
-    const key = ch.id + ':' + kind + ':' + hat.id; if (this.cache[key] && this.cache[key].raw === raw) return this.cache[key].out;
-    const out = this.deep(raw, hat.id, kind === 'p' ? 2 : 1, ch, new Map()); this.cache[key] = { raw, out }; return out; },
+    const key = ch.id + ':' + kind + ':' + hat.id, M = this.cache[key] || (this.cache[key] = new WeakMap()); if (M.has(raw)) return M.get(raw);
+    const out = this.deep(raw, hat.id, kind === 'p' ? 2 : 1, ch, new Map()); M.set(raw, out); return out; },
 };
 for (const ch of CHARACTERS) {
   const s2 = ch.spr; if (s2) ch.spr = function () { return HAT.apply(ch, s2.call(this), 's'); };
@@ -3600,7 +3653,10 @@ const SHOP_SCREEN = {
     else if (kind === 'weapon') { const H = animeH(ctx, 1, x, y);
       if (it.car) { const fr = KCAR.sprites(it.car).run[Math.floor(t / 6) % 2], k = 14 / fr.width; ctx.drawImage(fr, x, y + 12 - fr.height * k, fr.width * k, fr.height * k); }
       else if (it.pochita) { const F = POCHI_SKIN.frames(it.pochita, t); if (F) { const fr = F[Math.floor(t / 6) % F.length], k = 14 / Math.max(fr.width, fr.height); ctx.drawImage(fr, x + 7 - fr.width * k / 2, y + 13 - fr.height * k, fr.width * k, fr.height * k); POCHI_SKIN.sparkle(ctx, x + 7, y + 10, it.pochita, t); } }
-      else if (it.style) WSTYLE[it.style](H, 2.5, 12, 12, 2.5, { gold: true }); else if (it.hammer) HSTYLE[it.hammer](ctx, x + 2, y + 12, x + 8, y + 6, 0.75, -0.8);
+      else if (it.style || it.hammer) { const ph0 = WFX.ph; WFX.ph = Math.floor(t / 8) % 4;
+        if (it.style) { WSTYLE[it.style](H, 2.5, 12, 12, 2.5, { gold: true }); WFX.run(it.style, H, 2.5, 12, 12, 2.5, { gold: true }); }
+        else { HSTYLE[it.hammer](ctx, x + 2, y + 12, x + 8, y + 6, 0.75, -0.8); WFX.hammer(it.hammer, ctx, x + 2, y + 12, x + 8, y + 6, 0.75, -0.8); }
+        WFX.ph = ph0; }
       else if (cid === 'power') bloodHammer(ctx, x + 2, y + 12, x + 8, y + 6, 0.75, -0.8); else if (cid === 'denji' && SPR.pup) { const fr = SPR.pup.run[Math.floor(t / 6) % SPR.pup.run.length], k = 14 / Math.max(fr.width, fr.height); ctx.drawImage(fr, x + 7 - fr.width * k / 2, y + 13 - fr.height * k, fr.width * k, fr.height * k); } else if (SHOP.WEAPONS[cid]) { H.t([1.5, 13], [3.5, 11], 1.4, '#2a1a14'); H.l(3.5, 11, 12.5, 2, '#e6edf4'); } else { R(ctx, x + 3, y + 6, 8, 2, '#666'); } }
     else if (kind === 'hat') { if (it.id === 'base') { R(ctx, x + 3, y + 9, 8, 1, '#555'); } else HAT.draw(ctx, it.id, x + 7, y + 11, 1, t); }
     else if (it.id === 'aura') { for (let i = 0; i < 6; i++) { const a = t * 0.08 + i * 1.05; R(ctx, x + 6 + Math.cos(a) * 5, y + 6 + Math.sin(a) * 5, 2, 2, i % 2 ? '#ffe070' : '#fff4b0'); } R(ctx, x + 5, y + 5, 3, 3, '#ffd040'); }
