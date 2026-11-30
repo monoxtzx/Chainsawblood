@@ -522,6 +522,10 @@ const MUSIC = {
     bass: pat('0 0 12 0 1 1 13 1 3 3 15 3 1 1 13 1'),
     lead: pat('12 . 15 . 19 . 18 . 15 . 13 . 12 . . . 24 . 22 . 19 . 18 . 19 . 15 . 13 . 12 .'),
     drum: 'kskskksskskskkss'.split('') },
+  shop: { bpm: 100, root: 53, wave: 'triangle',
+    bass: pat('0 . 4 . 7 . 9 . 5 . 9 . 12 . 10 . 2 . 5 . 9 . 7 . 7 . 11 . 14 . 11 .'),
+    lead: pat('16 . . 14 16 . 19 . 17 . . 16 14 . 12 . 14 . 16 . 17 . 19 . 21 . 19 . 17 . 16 . 12 . . 14 16 . . 12 17 . 16 . 14 . 12 . 11 . 12 . 14 . 16 . . . . . . . . . . .'),
+    drum: 'k..hs.h.k.hhs..h'.split('') },
   ending: { bpm: 96, root: 57, wave: 'triangle',
     bass: pat('0 . . . -4 . . . -2 . . . 3 . . .'),
     lead: pat('12 . 15 . 19 . 24 . 22 . 19 . 17 . 15 . 14 . 15 . 17 . 19 . 15 . . . . . . .'),
@@ -3152,26 +3156,26 @@ function animePortrait(A, opts = {}, hgt = 80, outline) { return makeSprite(96, 
 // ---------- Shop: coin wallet, per-character cosmetics (weapon FX skins, outfits, aura) + jukebox ----------
 const SHOP = {
   FX: [
-    { id: 'base', th: 'ดั้งเดิม', price: 0 },
-    { id: 'fire', th: 'เพลิงนรก', cols: ['#ff5a1a', '#ffd040'], price: 150 },
-    { id: 'ice', th: 'น้ำแข็ง', cols: ['#5ad8ff', '#e8fbff'], price: 150 },
-    { id: 'toxic', th: 'พิษเขียว', cols: ['#5aff3a', '#d8ffb0'], price: 200 },
-    { id: 'gold', th: 'ทองคำ', cols: ['#ffc020', '#fff4b0'], price: 250 },
-    { id: 'dark', th: 'ความมืด', cols: ['#a050ff', '#40106a'], price: 250 },
-    { id: 'rainbow', th: 'สายรุ้ง', rainbow: true, price: 800 },
+    { id: 'base', th: 'ดั้งเดิม', price: 0, desc: 'สีเอฟเฟกต์ต้นฉบับของตัวละคร' },
+    { id: 'fire', th: 'เพลิงนรก', cols: ['#ff5a1a', '#ffd040'], price: 150, desc: 'รอยฟันลุกเป็นไฟ ร้อนแรงเหมือนหนี้บัตรเครดิต' },
+    { id: 'ice', th: 'น้ำแข็ง', cols: ['#5ad8ff', '#e8fbff'], price: 150, desc: 'ฟันทีไรเย็นยะเยือก ศัตรูหนาวตายก่อนเลือดหมด' },
+    { id: 'toxic', th: 'พิษเขียว', cols: ['#5aff3a', '#d8ffb0'], price: 200, desc: 'เขียวสะท้อนแสง ห้ามเลียเด็ดขาด' },
+    { id: 'gold', th: 'ทองคำ', cols: ['#ffc020', '#fff4b0'], price: 250, desc: 'ฟันเป็นประกายทอง ดูรวยแม้กระเป๋าจะแบน' },
+    { id: 'dark', th: 'ความมืด', cols: ['#a050ff', '#40106a'], price: 250, desc: 'ม่วงมืดแบบปีศาจความมืดแอบชอบ' },
+    { id: 'rainbow', th: 'สายรุ้ง', rainbow: true, price: 800, desc: 'ของหายาก! รอยฟันเปลี่ยนสีไม่หยุด สวยจนศัตรูลืมหลบ' },
   ],
   OUTFITS: [
-    { id: 'base', th: 'ชุดเดิม', price: 0 },
-    { id: 'white', th: 'ชุดขาว', price: 200, f: (h, s, l) => [h, s * 0.12, 0.6 + l * 0.38] },
-    { id: 'crimson', th: 'แดงเลือด', price: 250, f: (h, s, l) => [354, Math.max(0.6, s), 0.18 + l * 0.55] },
-    { id: 'violet', th: 'ม่วงปีศาจ', price: 300, f: (h, s, l) => [272, Math.max(0.5, s), 0.18 + l * 0.55] },
-    { id: 'gold', th: 'ทองคำ', price: 400, f: (h, s, l) => [44, 0.82, 0.26 + l * 0.55] },
+    { id: 'base', th: 'ชุดเดิม', price: 0, desc: 'ชุดประจำตัว ใส่แล้วสบายใจที่สุด' },
+    { id: 'white', th: 'ชุดขาว', price: 200, desc: 'ขาวสะอาด… จนกว่าจะเปื้อนเลือดครั้งแรก', f: (h, s, l) => [h, s * 0.12, 0.6 + l * 0.38] },
+    { id: 'crimson', th: 'แดงเลือด', price: 250, desc: 'แดงเข้ม ซ่อนคราบเลือดได้เนียนสนิท', f: (h, s, l) => [354, Math.max(0.6, s), 0.18 + l * 0.55] },
+    { id: 'violet', th: 'ม่วงปีศาจ', price: 300, desc: 'ม่วงลึกลับ ใส่แล้วดูเหมือนตัวร้ายในหนัง', f: (h, s, l) => [272, Math.max(0.5, s), 0.18 + l * 0.55] },
+    { id: 'gold', th: 'ทองคำ', price: 400, desc: 'ชุดทองอร่าม สำหรับนักล่าปีศาจที่เงินเดือนออกแล้ว', f: (h, s, l) => [44, 0.82, 0.26 + l * 0.55] },
   ],
   SPECIAL: [
-    { id: 'aura', th: 'ออร่าทองตอนแปลงร่าง', desc: 'ประกายทองลอยรอบตัวตลอดร่างแปลง', price: 600 },
-    { id: 'jukebox', th: 'เครื่องเล่นเพลง', desc: 'ฟังเพลงทุกเพลงในเกม (ใช้ได้ทุกตัวละคร)', price: 500, global: true },
+    { id: 'aura', th: 'ออร่าทอง', desc: 'ประกายทองลอยรอบตัวตลอดร่างแปลง กดซื้อซ้ำเพื่อเปิด/ปิด', price: 600 },
+    { id: 'jukebox', th: 'เครื่องเล่นเพลง', desc: 'วิทยุเก่าของร้าน ฟังเพลงทุกเพลงในเกม (ซื้อครั้งเดียวใช้ได้ทุกตัว)', price: 500, global: true },
   ],
-  SONGS: [['title', 'หน้าแรก'], ['warehouse', 'โกดังร้าง'], ['city', 'เมืองยามเช้า'], ['hotel', 'โรงแรมชั้น 8'], ['factory', 'รถไฟกลางคืน'], ['festival', 'งานดอกไม้ไฟ'], ['xmas', 'เมืองคริสต์มาส'], ['hell', 'นรก'], ['snow', 'เมืองหิมะพัง'], ['control', 'ทุ่งพลังงานแดง'], ['boss', 'บอส'], ['final', 'บอสสุดท้าย'], ['ending', 'ฉากจบ']],
+  SONGS: [['shop', 'ร้านค้า DEVIL MART'], ['title', 'หน้าแรก'], ['warehouse', 'โกดังร้าง'], ['city', 'เมืองยามเช้า'], ['hotel', 'โรงแรมชั้น 8'], ['factory', 'รถไฟกลางคืน'], ['festival', 'งานดอกไม้ไฟ'], ['xmas', 'เมืองคริสต์มาส'], ['hell', 'นรก'], ['snow', 'เมืองหิมะพัง'], ['control', 'ทุ่งพลังงานแดง'], ['boss', 'บอส'], ['final', 'บอสสุดท้าย'], ['ending', 'ฉากจบ']],
   init() {
     const d = SAVE.data;
     if (typeof d.wallet !== 'number') d.wallet = 0;
@@ -3247,96 +3251,244 @@ for (const ch of CHARACTERS) {
   const p0 = ch.portrait; if (p0) ch.portrait = function () { return OUTFIT.apply(ch, p0.call(this), 'p'); };
 }
 
-// ---- shop screen (registered from main.js into SCREENS) ----
+// ---- shop screen: "DEVIL MART" — an in-world shop run by the Piggy-Bank Devil ----
 const SHOP_TABS = [['fx', 'สกินอาวุธ'], ['outfit', 'ชุด/สี'], ['special', 'ของพิเศษ']];
+const SHOP_TALK = {
+  enter: ['ยินดีต้อนรับสู่ DEVIL MART~ ของดี ราคาไม่แพง… มั้ง', 'เหรียญเปื้อนเลือดก็รับนะ ไม่ถามที่มา', 'มาช้อปก่อนตายเหรอ? ฉลาดมาก!', 'อู๊ด! ลูกค้ามาแล้ว~ หยอดเหรียญเลยๆ'],
+  greet: {
+    denji: 'ขนมปังทาแยมไม่มีขายนะ! ถามมาสามรอบแล้ว', power: 'ห้ามขโมย! ข้า… เอ๊ย ฉันเห็นนะพาวเวอร์!', kobeni: 'ส่วนลดพนักงานเหรอคะ? ไม่มีค่ะ ขอโทษค่ะ',
+    aki: 'มาซื้อของจริงจังแบบนี้ ชอบลูกค้าแบบนี้แหละ', pup: 'วูฟ? …หมาก็หยอดเหรียญได้นะ ถ้าคาบมา', reze: 'อย่าระเบิดในร้านนะ ประกันไม่ครอบคลุม',
+    himeno: 'ผีก็ซื้อของได้ ขอแค่จ่ายเป็นเหรียญจริง', kishibe: 'ลุงดื่มน้อยลงแล้วเหรอ? เงินเหลือมาช้อปเลย', angel: 'ขี้เกียจเดินเลือกเหรอ? เดี๋ยวแนะนำให้',
+    asa: 'ชุดนักเรียนใส่ทุกวันไม่เบื่อเหรอ? ลองชุดใหม่สิ', quanxi: 'เงียบขรึมแบบนี้ ต้องสีความมืดเท่านั้น',
+  },
+  buy: ['ขอบคุณที่อุดหนุน~ อย่าตายก่อนได้ใส่นะ', 'อู๊ดดด! เหรียญเข้าท้องแล้ว อิ่มจัง', 'ซื้อแล้วห้ามคืนนะ นโยบายร้าน!', 'เยี่ยม! วันนี้ปิดยอดได้แล้ว'],
+  rare: ['ของตำนาน!! ลูกค้าระดับ VIP ชัดๆ', 'ว้าว… ทุบกระปุกตัวเองมาเลยเหรอ!'],
+  equip: ['เหมาะมาก! เหมือนศพที่แต่งตัวสวย', 'หล่อ/สวยขึ้น 200%… ความแข็งแกร่งเท่าเดิมนะ', 'ใส่แล้วปีศาจกลัวกว่าเดิม (ไม่รับประกัน)'],
+  poor: ['เหรียญไม่พอ… ไปฆ่าปีศาจมาเพิ่มสิ', 'ไม่มีเงินก็ดูได้ แต่ห้ามจับ!', 'เหรียญขาดอีกนิด ลองเก็บเหรียญลับในด่านดู'],
+  idle: ['…จะซื้อหรือยัง หมูรอได้ แต่ไม่นาน', 'เหรียญในท้องฉันมันเหงา', 'ร้านนี้เปิดตั้งแต่ก่อนนรกจะมีไฟฟ้า'],
+  leave: ['มาใหม่นะ~ ถ้ายังมีชีวิตอยู่', 'ไปดีๆ อย่าลืมเก็บเหรียญมาอีก!'],
+  radio: ['วิทยุเก่าแต่เสียงดี เลือกเพลงได้เลย'],
+};
+const pickOne = a => a[Math.floor(Math.random() * a.length)];
 const SHOP_SCREEN = {
-  ci: 0, tab: 0, sel: 0, msg: '', msgT: 0, song: -1,
+  ci: 0, tab: 0, sel: 0, focus: 2, scroll: 0, song: -1,
+  talk: '', talkT: 0, mood: 'idle', moodT: 0, idleT: 0, shown: 0,
+  coinsFly: [], sold: null, shakeT: 0, jumpT: 0, sweepT: 0, sparks: [], walletShow: 0, leaving: 0, bg: null, prevSel: '',
   list() { return this.tab === 0 ? SHOP.FX : this.tab === 1 ? SHOP.OUTFITS : SHOP.SPECIAL; },
   kind() { return SHOP_TABS[this.tab][0]; },
-  open() { this.ci = Math.max(0, charIndex()); this.tab = 0; this.sel = 0; this.song = -1; this.msg = ''; GAME.go('shop'); },
-  say(m, ok) { this.msg = m; this.msgT = 90; AU.sfx(ok ? 'bigcoin' : 'deny'); },
+  touch() { return typeof IN !== 'undefined' && IN.lastDevice === 'touch'; },
+  cols() { return this.touch() ? 2 : 3; },
+  rarity(it) { return it.price >= 500 ? 'legend' : it.price > 200 ? 'rare' : 'common'; },
+  open() { this.ci = Math.max(0, charIndex()); this.tab = 0; this.sel = 0; this.focus = 2; this.scroll = 0; this.song = -1; this.leaving = 0; this.coinsFly = []; this.sold = null; this.sparks = [];
+    this.walletShow = SAVE.data.wallet || 0; const id = CHARACTERS[this.ci].id; this.say(Math.random() < 0.6 && SHOP_TALK.greet[id] ? SHOP_TALK.greet[id] : pickOne(SHOP_TALK.enter), 'happy', 200);
+    AU.track = null; AU.play('shop'); GAME.go('shop'); },
+  say(t, mood, dur) { this.talk = t; this.talkT = dur || 170; this.shown = 0; this.mood = mood || 'idle'; this.moodT = 50; this.idleT = 0; },
   isEquipped(cid, kind, it) { const e = SHOP.eq(cid); return kind === 'fx' ? e.fx === it.id : kind === 'outfit' ? e.outfit === it.id : it.id === 'aura' ? !!e.aura : false; },
+  cardPos(i) { const c = this.cols(), col = i % c, row = Math.floor(i / c) - this.scroll; return { x: 128 + col * 63, y: 42 + row * 32, row }; },
+  // ---------- update ----------
   update() {
-    if (this.msgT > 0) this.msgT--;
-    if (this.song >= 0) { // jukebox sub-menu
+    const t = GAME.t;
+    if (this.talkT > 0) this.talkT--; if (this.moodT > 0) this.moodT--; else this.mood = 'idle';
+    if (this.shakeT > 0) this.shakeT--; if (this.jumpT > 0) this.jumpT--; if (this.sweepT > 0) this.sweepT--;
+    this.shown += 1.4; this.walletShow += Math.sign((SAVE.data.wallet || 0) - this.walletShow) * Math.max(1, Math.ceil(Math.abs((SAVE.data.wallet || 0) - this.walletShow) / 8));
+    for (const c of this.coinsFly) { c.t++; if (c.t === c.dur) { AU.sfx('coin'); this.mood = 'happy'; this.moodT = 40; } }
+    this.coinsFly = this.coinsFly.filter(c => c.t < c.dur + 1);
+    if (this.sold) { this.sold.t++; if (this.sold.t > 90) this.sold = null; }
+    for (const s of this.sparks) { s.x += s.vx; s.y += s.vy; s.vy += 0.08; s.life--; } this.sparks = this.sparks.filter(s => s.life > 0);
+    if (this.leaving) { if (--this.leaving === 0) { SHOP.flush(); AU.play('title'); GAME.go('title', 2); } return; }
+    if (++this.idleT > 900) this.say(pickOne(SHOP_TALK.idle), 'sad');
+    const ok = IN.pressed.confirm || IN.pressed.attack || (IN.pressed.jump && !IN.held.up);
+    if (this.song >= 0) { // radio
       const n = SHOP.SONGS.length;
-      if (IN.pressed.back || IN.pressed.pause) { this.song = -1; AU.play('title'); return; }
+      if (IN.pressed.back || IN.pressed.pause) { this.song = -1; AU.track = null; AU.play('shop'); return; }
       if (IN.pressed.up) { this.song = (this.song + n - 1) % n; AU.sfx('select'); }
       if (IN.pressed.down) { this.song = (this.song + 1) % n; AU.sfx('select'); }
-      if (IN.pressed.confirm || IN.pressed.attack || (IN.pressed.jump && !IN.held.up)) { AU.track = null; AU.play(SHOP.SONGS[this.song][0]); }
+      if (ok) { AU.track = null; AU.play(SHOP.SONGS[this.song][0]); }
       return;
     }
-    if (IN.pressed.back || IN.pressed.pause) { SHOP.flush(); AU.play('title'); GAME.go('title', 2); return; }
-    const L = this.list();
-    if (IN.pressed.left) { this.ci = (this.ci + CHARACTERS.length - 1) % CHARACTERS.length; AU.sfx('select'); }
-    if (IN.pressed.right) { this.ci = (this.ci + 1) % CHARACTERS.length; AU.sfx('select'); }
-    if (IN.pressed.up) { if (this.sel > 0) this.sel--; else { this.tab = (this.tab + 2) % 3; this.sel = 0; } AU.sfx('select'); }
-    if (IN.pressed.down) { if (this.sel < L.length - 1) this.sel++; else { this.tab = (this.tab + 1) % 3; this.sel = 0; } AU.sfx('select'); }
-    if (IN.pressed.transform) { this.tab = (this.tab + 1) % 3; this.sel = 0; AU.sfx('select'); }
-    this.sel = Math.min(this.sel, this.list().length - 1);
-    if (IN.pressed.confirm || IN.pressed.attack || (IN.pressed.jump && !IN.held.up)) {
-      const ch = CHARACTERS[this.ci], kind = this.kind(), it = this.list()[this.sel];
-      if (!SHOP.owns(ch.id, kind, it.id)) {
-        if (!SHOP.buy(ch.id, kind, it)) { this.say('เหรียญไม่พอ! ต้องการอีก ' + (it.price - SAVE.data.wallet), false); return; }
-        this.say('ซื้อแล้ว: ' + it.th, true);
-      }
-      const e = SHOP.eq(ch.id);
-      if (kind === 'fx') e.fx = it.id;
-      else if (kind === 'outfit') e.outfit = it.id;
-      else if (it.id === 'aura') e.aura = !e.aura;
-      else if (it.id === 'jukebox') { this.song = 0; return; }
-      if (!this.msgT) AU.sfx('confirm');
-      SAVE.save();
+    if (IN.pressed.back || IN.pressed.pause) { this.leaving = 40; this.say(pickOne(SHOP_TALK.leave), 'happy', 60); AU.sfx('select'); return; }
+    if (IN.pressed.transform) { this.tab = (this.tab + 1) % 3; this.sel = 0; this.scroll = 0; AU.sfx('select'); }
+    const L = this.list(), c = this.cols(), n = L.length;
+    if (this.focus === 0) { // character row
+      if (IN.pressed.left || IN.pressed.right) { this.ci = (this.ci + (IN.pressed.left ? CHARACTERS.length - 1 : 1)) % CHARACTERS.length; AU.sfx('select'); const g2 = SHOP_TALK.greet[CHARACTERS[this.ci].id]; if (g2 && Math.random() < 0.5) this.say(g2, 'happy'); }
+      if (IN.pressed.down || ok) { this.focus = 1; AU.sfx('select'); }
+    } else if (this.focus === 1) { // tabs row
+      if (IN.pressed.left || IN.pressed.right) { this.tab = (this.tab + (IN.pressed.left ? 2 : 1)) % 3; this.sel = 0; this.scroll = 0; AU.sfx('select'); }
+      if (IN.pressed.up) { this.focus = 0; AU.sfx('select'); }
+      if (IN.pressed.down || ok) { this.focus = 2; AU.sfx('select'); }
+    } else { // card grid
+      if (IN.pressed.left && this.sel % c > 0) { this.sel--; AU.sfx('select'); }
+      else if (IN.pressed.left) { this.ci = (this.ci + CHARACTERS.length - 1) % CHARACTERS.length; AU.sfx('select'); }
+      if (IN.pressed.right && this.sel % c < c - 1 && this.sel < n - 1) { this.sel++; AU.sfx('select'); }
+      else if (IN.pressed.right) { this.ci = (this.ci + 1) % CHARACTERS.length; AU.sfx('select'); }
+      if (IN.pressed.up) { if (this.sel >= c) this.sel -= c; else this.focus = 1; AU.sfx('select'); }
+      if (IN.pressed.down && this.sel + c < n) { this.sel += c; AU.sfx('select'); } else if (IN.pressed.down && Math.floor(this.sel / c) < Math.floor((n - 1) / c)) { this.sel = n - 1; AU.sfx('select'); }
+      this.sel = Math.min(this.sel, n - 1);
+      const row = Math.floor(this.sel / c); if (row < this.scroll) this.scroll = row; if (row > this.scroll + 2) this.scroll = row - 2;
+      if (ok) this.act();
     }
+    const key = this.ci + ':' + this.tab + ':' + this.sel; if (this.sold && this.sold.k !== this.ci + ':' + this.tab) this.sold = null; if (key !== this.prevSel) { this.prevSel = key; if (this.talkT < 120) this.talkT = 0; this.shown = 0; }
+  },
+  act() {
+    const ch = CHARACTERS[this.ci], kind = this.kind(), it = this.list()[this.sel], p = this.cardPos(this.sel);
+    if (!SHOP.owns(ch.id, kind, it.id)) {
+      if (!SHOP.buy(ch.id, kind, it)) { this.shakeT = 18; AU.sfx('deny'); this.say(pickOne(SHOP_TALK.poor), 'sad'); return; }
+      const nC = Math.min(16, 6 + Math.round(it.price / 80));
+      for (let i = 0; i < nC; i++) this.coinsFly.push({ t: -i * 2, dur: 26 + (i % 3) * 3, x0: 300, y0: 12, x1: this.keeper().x, y1: this.keeper().y - 14 });
+      this.sold = { t: 0, x: p.x + 30, y: p.y + 15, it, k: this.ci + ':' + this.tab }; this.jumpT = 30; AU.sfx('bigcoin');
+      const leg = this.rarity(it) === 'legend';
+      for (let i = 0; i < (leg ? 40 : 18); i++) { const a = Math.random() * 6.28, v = 0.6 + Math.random() * (leg ? 2.6 : 1.6); this.sparks.push({ x: p.x + 30, y: p.y + 15, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1, life: 30 + Math.random() * 30, col: leg ? (i % 2 ? '#ffe070' : '#fff4b0') : (i % 2 ? '#ffffff' : '#ffd040') }); }
+      this.say(pickOne(leg ? SHOP_TALK.rare : SHOP_TALK.buy), 'happy');
+    } else if (it.id !== 'jukebox') { this.say(pickOne(SHOP_TALK.equip), 'happy', 140); AU.sfx('confirm'); }
+    const e = SHOP.eq(ch.id);
+    if (kind === 'fx') e.fx = it.id; else if (kind === 'outfit') e.outfit = it.id;
+    else if (it.id === 'aura') e.aura = !e.aura;
+    else if (it.id === 'jukebox') { this.song = 0; this.say(SHOP_TALK.radio[0], 'happy'); }
+    this.sweepT = 18; SAVE.save();
+  },
+  keeper() { return this.touch() ? { x: 58, y: 162 } : { x: 24, y: 162 } },
+  // ---------- drawing (pixel layer) ----------
+  bgCanvas() {
+    if (this.bg) return this.bg;
+    const c = mkCanvas(W, H), x = c.getContext('2d'), r = rng(31);
+    R(x, 0, 0, W, H, '#1c0e0c');
+    for (let i = 0; i < W; i += 14) { R(x, i, 0, 13, H, i % 28 ? '#2a1612' : '#26130f'); R(x, i + 13, 0, 1, H, '#120807'); for (let k = 0; k < 6; k++) R(x, i + 2 + r() * 9, r() * H, 1, 3 + r() * 8, '#331c16'); }
+    // shelves with clutter
+    for (const sy of [30, 62, 94]) { R(x, 122, sy, 198, 3, '#5a3420'); R(x, 122, sy + 3, 198, 1, '#120807');
+      for (let sx = 126; sx < 314; sx += 9 + Math.floor(r() * 8)) { const k = Math.floor(r() * 5), hh = 6 + Math.floor(r() * 8);
+        if (k === 0) { R(x, sx, sy - hh, 6, hh, '#3a5a5a'); R(x, sx + 1, sy - hh + 2, 4, hh - 3, '#6a9a8a'); R(x, sx, sy - hh - 1, 6, 1, '#888'); }
+        else if (k === 1) { R(x, sx, sy - 6, 7, 6, '#d8d0c0'); R(x, sx + 1, sy - 4, 2, 2, '#1c0e0c'); R(x, sx + 4, sy - 4, 2, 2, '#1c0e0c'); }
+        else if (k === 2) { R(x, sx, sy - 5, 10, 5, '#c08040'); R(x, sx + 1, sy - 6, 8, 1, '#e0a060'); }
+        else if (k === 3) { R(x, sx, sy - hh, 4, hh, '#8a1a1a'); R(x, sx + 1, sy - hh - 2, 2, 2, '#5a3420'); }
+        else { R(x, sx, sy - 4, 8, 4, '#666a70'); R(x, sx + 7, sy - 7, 2, 7, '#444'); } } }
+    // hanging chainsaws on the wall
+    for (const hx of [140, 300]) { R(x, hx, 4, 1, 6, '#444'); R(x, hx - 6, 10, 10, 6, '#c45a1a'); R(x, hx + 4, 11, 12, 3, '#9aa0a8'); for (let k = 0; k < 6; k++) R(x, hx + 4 + k * 2, 10, 1, 1, '#ccc'); }
+    // fitting room: curtains + tiled floor
+    R(x, 4, 32, 116, 88, '#120a0c'); for (let i = 0; i < 116; i += 4) R(x, 4 + i, 32, 2, 88, '#1a0e12');
+    for (let i = 0; i < 9; i++) { R(x, 4 + i * 2, 32, 2, 72 - (i % 3) * 2, i % 2 ? '#8a1424' : '#a81a2e'); R(x, 118 - i * 2, 32, 2, 72 - (i % 3) * 2, i % 2 ? '#8a1424' : '#a81a2e'); }
+    R(x, 4, 30, 116, 3, '#c8a050');
+    for (let tx = 4; tx < 120; tx += 8) for (let ty = 104; ty < 120; ty += 8) R(x, tx, ty, 8, 8, ((tx + ty) / 8) % 2 ? '#3a2a2a' : '#2a1c1c');
+    // counter
+    R(x, 0, 140, W, 4, '#8a5a30'); R(x, 0, 144, W, 1, '#c08850'); R(x, 0, 145, W, 35, '#5a3420'); for (let i = 0; i < W; i += 20) R(x, i, 148, 1, 32, '#3a2014');
+    R(x, 0, 145, W, 1, '#2a140c');
+    return this.bg = c;
+  },
+  drawKeeper(ctx, kx, ky) { // Piggy-Bank Devil peeking over the counter
+    const t = GAME.t, m = this.mood, bob = Math.sin(t * 0.08) * 1 + (m === 'happy' && this.moodT > 0 ? -Math.abs(Math.sin(t * 0.4)) * 2 : 0), sh = m === 'sad' && this.moodT > 0 ? Math.sin(t * 0.6) * 1.5 : 0;
+    const x = Math.round(kx + sh), y = Math.round(ky + bob), P = '#f4a0b8', P2 = '#d87a98', P3 = '#ffc8d8';
+    R(ctx, x - 13, y - 6, 26, 14, '#f0e8d8'); R(ctx, x - 13, y - 6, 26, 1, '#c8c0b0'); R(ctx, x - 4, y - 2, 8, 5, '#d8d0c0'); // apron
+    R(ctx, x - 15, y - 26, 30, 22, P); R(ctx, x - 14, y - 28, 28, 2, P); R(ctx, x - 12, y - 30, 24, 2, P); R(ctx, x - 15, y - 8, 30, 3, P2); R(ctx, x - 13, y - 25, 6, 3, P3);
+    R(ctx, x - 14, y - 34, 4, 5, '#8a1a2a'); R(ctx, x - 13, y - 36, 2, 2, '#8a1a2a'); R(ctx, x + 10, y - 34, 4, 5, '#8a1a2a'); R(ctx, x + 11, y - 36, 2, 2, '#8a1a2a'); // horns
+    R(ctx, x - 5, y - 31, 10, 2, '#3a1018'); // coin slot
+    const blink = t % 170 < 6; if (m === 'happy' && this.moodT > 0) { R(ctx, x - 9, y - 19, 5, 1, '#2a0a10'); R(ctx, x - 10, y - 18, 1, 1, '#2a0a10'); R(ctx, x - 4, y - 18, 1, 1, '#2a0a10'); R(ctx, x + 4, y - 19, 5, 1, '#2a0a10'); R(ctx, x + 3, y - 18, 1, 1, '#2a0a10'); R(ctx, x + 9, y - 18, 1, 1, '#2a0a10'); }
+    else if (blink) { R(ctx, x - 9, y - 18, 5, 1, '#2a0a10'); R(ctx, x + 4, y - 18, 5, 1, '#2a0a10'); }
+    else { R(ctx, x - 9, y - 21, 5, 5, '#fff'); R(ctx, x + 4, y - 21, 5, 5, '#fff'); const lx = m === 'sad' && this.moodT > 0 ? 1 : 2; R(ctx, x - 9 + lx, y - 20 + (m === 'sad' && this.moodT > 0 ? 1 : 0), 2, 3, '#1a0a10'); R(ctx, x + 4 + lx, y - 20 + (m === 'sad' && this.moodT > 0 ? 1 : 0), 2, 3, '#1a0a10'); if (m === 'sad' && this.moodT > 0) { R(ctx, x - 10, y - 23, 6, 1, '#2a0a10'); R(ctx, x + 4, y - 23, 6, 1, '#2a0a10'); R(ctx, x + 12, y - 22, 2, 3, '#7ac8ff'); } }
+    R(ctx, x - 5, y - 14, 10, 6, P2); R(ctx, x - 4, y - 13, 8, 4, '#e890a8'); R(ctx, x - 3, y - 12, 2, 2, '#6a2a3a'); R(ctx, x + 1, y - 12, 2, 2, '#6a2a3a'); // snout
+    if (m === 'happy' && this.moodT > 0) { R(ctx, x - 3, y - 7, 6, 2, '#6a1a2a'); R(ctx, x - 2, y - 6, 4, 1, '#ff6a8a'); }
+    R(ctx, x - 18, y - 4, 5, 4, P); R(ctx, x + 13, y - 4, 5, 4, P); // hands on counter
+    if (m === 'happy' && this.moodT > 20) { const k = (50 - this.moodT) / 30; R(ctx, x - 2, y - 33 - k * 10, 4, 4, '#ffd040'); R(ctx, x - 1, y - 32 - k * 10, 2, 2, '#fff4b0'); }
+  },
+  drawIcon(ctx, kind, it, x, y, cid) {
+    const t = GAME.t;
+    if (kind === 'fx') { const c1 = it.id === 'base' ? ((typeof FXCOL !== 'undefined' && FXCOL[FXSTYLE[cid]]) || '#fff') : skinCol(it, 0), c2 = it.id === 'base' ? '#ffffff' : skinCol(it, 1);
+      R(ctx, x + 4, y + 1, 6, 1, c2); R(ctx, x + 2, y + 2, 10, 2, c1); R(ctx, x + 1, y + 4, 12, 4, c1); R(ctx, x + 3, y + 8, 8, 2, c1); R(ctx, x + 5, y + 10, 4, 2, c1); R(ctx, x + 6, y + 12, 2, 1, c1); R(ctx, x + 3, y + 4, 3, 2, c2);
+      if (t % 40 < 8) R(ctx, x + 10, y + 2, 1, 1, '#fff'); }
+    else if (kind === 'outfit') { let col = '#2a2e36'; if (it.f) { const [h, s, l] = it.f(220, 0.1, 0.18), rgb = OUTFIT.hslToRgb(h, s, l); col = `rgb(${rgb.join(',')})`; }
+      R(ctx, x + 1, y + 3, 12, 9, col); R(ctx, x + 4, y + 1, 6, 3, col); R(ctx, x + 5, y + 3, 4, 4, '#f0f0f0'); R(ctx, x + 6, y + 4, 2, 5, '#1a1a1a'); R(ctx, x + 1, y + 11, 12, 1, 'rgba(0,0,0,0.4)'); }
+    else if (it.id === 'aura') { for (let i = 0; i < 6; i++) { const a = t * 0.08 + i * 1.05; R(ctx, x + 6 + Math.cos(a) * 5, y + 6 + Math.sin(a) * 5, 2, 2, i % 2 ? '#ffe070' : '#fff4b0'); } R(ctx, x + 5, y + 5, 3, 3, '#ffd040'); }
+    else { const a = t * 0.15; R(ctx, x + 1, y + 1, 12, 12, '#111'); R(ctx, x + 3, y + 3, 8, 8, '#222'); R(ctx, x + 5, y + 5, 4, 4, '#c4121a'); R(ctx, x + 6 + Math.round(Math.cos(a) * 4), y + 6 + Math.round(Math.sin(a) * 4), 1, 1, '#888'); }
   },
   draw(ctx) {
-    SCREENS.title.draw(ctx); R(ctx, 0, 0, W, H, 'rgba(6,0,4,0.96)');
-    const ch = CHARACTERS[this.ci], t = GAME.t;
-    // preview stage (left)
-    R(ctx, 8, 30, 104, 118, 'rgba(255,255,255,0.05)'); R(ctx, 8, 128, 104, 1, '#5a2030');
-    const kind = this.kind(), it = this.list()[this.sel];
-    const prevOutfit = SHOP.eq(ch.id).outfit;
-    if (kind === 'outfit') SHOP.eq(ch.id).outfit = it.id; // try-on preview
-    const S = ch.spr(); SHOP.eq(ch.id).outfit = prevOutfit;
-    const f = Math.floor(t / 6), atk = t % 60 < 18, spr = atk && S.attack ? S.attack[Math.min(S.attack.length - 1, Math.floor((t % 60) / 6))] : S.run[f % S.run.length];
-    drawSprX(ctx, spr, 50, 128, 1, 2, 2, 0);
-    // weapon FX preview arc
+    const t = GAME.t, ch = CHARACTERS[this.ci], kind = this.kind(), L = this.list(), it = L[this.sel] || L[0];
+    ctx.drawImage(this.bgCanvas(), 0, 0);
+    // swinging lamp + warm light
+    const lx = 62 + Math.sin(t * 0.02) * 3; R(ctx, 62, 0, 1, 8, '#333'); R(ctx, lx - 5, 8, 10, 4, '#c8a050'); R(ctx, lx - 2, 12, 4, 2, '#fff0b0');
+    ctx.save(); ctx.globalAlpha = 0.12 + Math.sin(t * 0.05) * 0.02; ctx.fillStyle = '#ffd890'; ctx.beginPath(); ctx.moveTo(lx - 3, 13); ctx.lineTo(lx + 3, 13); ctx.lineTo(lx + 40, 120); ctx.lineTo(lx - 40, 120); ctx.fill(); ctx.restore();
+    for (let i = 0; i < 8; i++) { const px = (i * 37 + t * 0.2) % 110 + 8, py = 40 + ((i * 53 + t * 0.15 * (i % 3 + 1)) % 90); R(ctx, px, py, 1, 1, 'rgba(255,230,180,0.35)'); }
+    // fitting room preview: character vs training dummy
+    const cyc = t % 300, devil = cyc >= 180 && ch.devilSpr, k48 = t % 48, atk = k48 < 16;
+    const prevOutfit = SHOP.eq(ch.id).outfit; if (kind === 'outfit') SHOP.eq(ch.id).outfit = it.id;
+    const S = devil ? ch.devilSpr() : ch.spr(); SHOP.eq(ch.id).outfit = prevOutfit;
+    const pick = A => Array.isArray(A) ? A[Math.min(A.length - 1, Math.floor(k48 / 6))] : A;
+    let spr = devil ? (atk && S.slash ? pick(S.slash) : (S.idle || S.run)[Math.floor(t / 20) % (S.idle || S.run).length]) : (atk ? (S.punch && ch.combo ? (Math.floor(t / 48) % 3 === 2 ? S.kick : S.punch) : S.attack ? pick(S.attack) : S.run[0]) : S.idle[Math.floor(t / 20) % S.idle.length]);
+    const sc = devil ? Math.min(2, 80 / Math.max(30, spr.height)) : 2, jy = this.jumpT > 0 ? -Math.sin((30 - this.jumpT) / 30 * Math.PI) * 14 : 0;
+    // dummy
+    const dx = 96, hit = k48 >= 6 && k48 < 14, dsh = hit ? Math.sin(t * 2) * 2 : 0;
+    R(ctx, dx - 1 + dsh, 76, 3, 44, '#6a4428'); R(ctx, dx - 8 + dsh, 84, 17, 22, '#b88850'); R(ctx, dx - 6 + dsh, 86, 13, 18, '#d0a060'); R(ctx, dx - 5 + dsh, 70, 11, 12, '#b88850'); R(ctx, dx - 3 + dsh, 74, 2, 2, '#3a2010'); R(ctx, dx + 2 + dsh, 74, 2, 2, '#3a2010'); R(ctx, dx - 10, 118, 21, 2, '#3a2010');
+    R(ctx, dx - 4 + dsh, 92, 9, 1, '#8a5a30'); R(ctx, dx - 4 + dsh, 96, 9, 1, '#8a5a30');
+    if ((kind === 'special' && it.id === 'aura' || SHOP.hasAura(ch.id)) && devil) for (let i = 0; i < 10; i++) { const a = t * 0.06 + i * 0.63; R(ctx, 46 + Math.cos(a) * 20, 88 + Math.sin(a * 1.4) * 28, 2, 2, i % 2 ? '#ffe070' : '#fff4b0'); }
+    ctx.save(); if (this.sweepT > 0) ctx.filter = `brightness(${1 + this.sweepT / 12})`;
+    drawSprX(ctx, spr, 46, 120 + jy, 1, sc, sc, 0); ctx.restore();
+    if (this.sweepT > 0) { const sx = 20 + (18 - this.sweepT) * 5; ctx.save(); ctx.globalAlpha = 0.5; R(ctx, sx, 36, 4, 84, '#ffffff'); ctx.restore(); }
+    // weapon FX arc
     const sk = kind === 'fx' ? (it.id === 'base' ? null : it) : SHOP.fxOf(ch.id), base = (typeof FXCOL !== 'undefined' && FXCOL[FXSTYLE[ch.id]]) || ch.arc || '#fff';
-    if (atk) { const k = (t % 60) / 18, c1 = sk ? skinCol(sk, 0) : base, c2 = sk ? skinCol(sk, 1) : '#ffffff';
-      ctx.save(); ctx.globalAlpha = 1 - k * 0.6; ctx.lineCap = 'round';
-      ctx.strokeStyle = c1; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(70, 104, 22, -1.6 + k * 0.4, -1.6 + k * 0.4 + 2.4 * Math.min(1, k * 2)); ctx.stroke();
-      ctx.strokeStyle = c2; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(70, 104, 22, -1.6 + k * 0.4, -1.6 + k * 0.4 + 2.4 * Math.min(1, k * 2)); ctx.stroke();
-      ctx.restore(); for (let i = 0; i < 3; i++) R(ctx, 84 + ((t * 3 + i * 17) % 22), 96 + ((t * 5 + i * 11) % 18), 2, 2, i % 2 ? c2 : c1); }
-    if ((kind === 'special' && it.id === 'aura') || SHOP.hasAura(ch.id)) for (let i = 0; i < 6; i++) { const a = t * 0.05 + i * 1.05; R(ctx, 58 + Math.cos(a) * 18, 108 + Math.sin(a * 1.3) * 20, 2, 2, i % 2 ? '#ffe070' : '#fff4b0'); }
-    // character strip
-    for (let k = -3; k <= 3; k++) { const i = (this.ci + k + CHARACTERS.length) % CHARACTERS.length, c = CHARACTERS[i], s = c.spr().idle[0], x = 60 + k * 15;
-      ctx.globalAlpha = k ? 0.4 : 1; drawSpr(ctx, s, x, 164, 1); ctx.globalAlpha = 1; }
-    R(ctx, 52, 166, 16, 1, '#ff4a3a');
+    if (k48 >= 3 && k48 < 16) { const k = (k48 - 3) / 13, c1 = sk ? skinCol(sk, 0) : base, c2 = sk ? skinCol(sk, 1) : '#ffffff', a0 = -1.9 + k * 0.5;
+      ctx.save(); ctx.globalAlpha = 1 - k * 0.7; ctx.lineCap = 'round';
+      for (const [w, col] of [[7, c1], [2.5, c2]]) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(70, 90, 26, a0, a0 + 2.6 * Math.min(1, k * 2.2)); ctx.stroke(); }
+      ctx.restore();
+      if (k48 === 6) for (let i = 0; i < 10; i++) this.sparks.push({ x: dx - 4, y: 88 + Math.random() * 10, vx: 0.5 + Math.random() * 2, vy: -Math.random() * 2, life: 14 + Math.random() * 12, col: i % 2 ? c2 : c1 }); }
+    if (devil) { ctx.save(); ctx.globalAlpha = 0.5 + Math.sin(t * 0.3) * 0.3; R(ctx, 8, 36, 3, 3, '#ff3030'); ctx.restore(); }
+    // tabs: hanging wooden signs
+    SHOP_TABS.forEach((tb, i) => { const x = 128 + i * 63, on = i === this.tab, y = on ? 26 : 23, f = this.focus === 1 && on;
+      R(ctx, x + 14, 18, 1, y - 18, '#888'); R(ctx, x + 45, 18, 1, y - 18, '#888');
+      R(ctx, x, y, 60, 12, on ? '#c08040' : '#6a4024'); R(ctx, x, y + 11, 60, 1, '#2a140c'); R(ctx, x + 1, y + 1, 58, 1, on ? '#e0a860' : '#8a5a34');
+      if (f) { R(ctx, x - 1, y - 1, 62, 1, '#ffe070'); R(ctx, x - 1, y + 12, 62, 1, '#ffe070'); } });
+    // cards
+    const cid = ch.id, wallet = SAVE.data.wallet || 0;
+    L.forEach((c, i) => { const p = this.cardPos(i); if (p.row < 0 || p.row > 2) return;
+      const on = i === this.sel && this.focus === 2, rar = this.rarity(c), own = SHOP.owns(cid, kind, c.id), eq = this.isEquipped(cid, kind, c);
+      const sx = on && this.shakeT > 0 ? Math.round(Math.sin(this.shakeT * 1.6) * 2) : 0, x = p.x + sx, y = p.y - (on ? 2 : 0);
+      const edge = rar === 'legend' ? `hsl(${45 + Math.sin(t * 0.1) * 8},100%,${55 + Math.sin(t * 0.2) * 12}%)` : rar === 'rare' ? '#5ab4ff' : '#8a8a8a';
+      R(ctx, x + 1, y + 2, 60, 29, 'rgba(0,0,0,0.45)'); R(ctx, x, y, 60, 29, on ? '#3a2418' : '#24140f'); R(ctx, x, y, 60, 1, edge); R(ctx, x, y + 28, 60, 1, edge); R(ctx, x, y, 1, 29, edge); R(ctx, x + 59, y, 1, 29, edge);
+      if (on) { R(ctx, x - 1, y - 1, 62, 1, '#fff'); R(ctx, x - 1, y + 29, 62, 1, '#fff'); R(ctx, x - 1, y - 1, 1, 31, '#fff'); R(ctx, x + 60, y - 1, 1, 31, '#fff'); }
+      R(ctx, x + 3, y + 3, 16, 16, '#120806'); this.drawIcon(ctx, kind, c, x + 4, y + 4, cid);
+      if (eq) { R(ctx, x + 36, y - 2, 24, 7, '#2a8a3a'); } else if (own) { R(ctx, x + 40, y - 2, 20, 7, '#2a5a8a'); }
+      if (rar === 'legend' && t % 50 < 10) R(ctx, x + 2 + (t % 50) * 5.6, y + 1, 2, 1, '#fff'); });
+    if (this.cols() * 3 < L.length) { const more = Math.ceil(L.length / this.cols()) - 3; if (this.scroll < more) { R(ctx, 186, 139 + Math.sin(t * 0.2), 5, 1, '#ffe070'); R(ctx, 187, 140 + Math.sin(t * 0.2), 3, 1, '#ffe070'); } }
+    // keeper over the counter
+    const kp = this.keeper(); this.drawKeeper(ctx, kp.x, kp.y);
+    // coin jar (wallet) top right
+    R(ctx, 300, 4, 14, 14, 'rgba(200,230,255,0.25)'); R(ctx, 299, 3, 16, 2, '#8a8a8a'); const fill = Math.min(10, Math.floor((SAVE.data.wallet || 0) / 300) + 2); R(ctx, 301, 17 - fill, 12, fill, '#ffc020'); R(ctx, 302, 17 - fill, 3, 1, '#fff4b0');
+    // flying coins
+    for (const c of this.coinsFly) { if (c.t < 0) continue; const k = c.t / c.dur, x = c.x0 + (c.x1 - c.x0) * k, y = c.y0 + (c.y1 - c.y0) * k - Math.sin(k * Math.PI) * 30; R(ctx, x - 2, y - 2, 4, 4, '#ffc020'); R(ctx, x - 1, y - 1, 2, 2, '#fff4b0'); }
+    for (const s of this.sparks) R(ctx, s.x, s.y, s.life > 20 ? 2 : 1, s.life > 20 ? 2 : 1, s.col);
+    // radio window
+    if (this.song >= 0) { R(ctx, 124, 20, 194, 120, 'rgba(10,4,6,0.94)'); R(ctx, 124, 20, 194, 1, '#c8a050'); R(ctx, 124, 139, 194, 1, '#c8a050');
+      const a = t * 0.12; R(ctx, 132, 40, 40, 40, '#111'); for (let r2 = 18; r2 > 4; r2 -= 3) { ctx.strokeStyle = r2 % 2 ? '#222' : '#1a1a1a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(152, 60, r2, 0, 7); ctx.stroke(); }
+      R(ctx, 148, 56, 8, 8, '#c4121a'); R(ctx, 152 + Math.cos(a) * 14, 60 + Math.sin(a) * 14, 2, 2, '#999'); R(ctx, 171, 38, 2, 20, '#aaa'); R(ctx, 160, 56, 12, 2, '#aaa'); }
   },
+  // ---------- text (full-res UI layer) ----------
   ui() {
-    const ch = CHARACTERS[this.ci], kind = this.kind(), L = this.list();
-    const tch = typeof IN !== 'undefined' && IN.lastDevice === 'touch', PX = tch ? W - 66 : W - 10;
-    UI.text('ร้านค้า', 8, 12, { size: 9, color: '#ff4a3a' });
-    UI.text('● ' + (SAVE.data.wallet || 0), W - 8, 12, { size: 7, align: 'right', color: '#ffe070' });
-    UI.text('◀ ' + ch.th + ' ▶', 60, 24, { size: 6, align: 'center', color: '#fff' });
-    if (this.song >= 0) {
-      UI.text('เครื่องเล่นเพลง', 216, 30, { size: 7, align: 'center', color: '#ffd040' });
-      SHOP.SONGS.forEach((s, i) => UI.text((i === this.song ? '▶ ' : '   ') + s[1], 150, 42 + i * 9.4, { size: 5, color: i === this.song ? '#ffe070' : '#ccc' }));
-      UI.text('ยืนยัน = เล่น · Esc = กลับ', 216, H - 6, { size: 4.5, align: 'center', color: '#aaa' });
-      return;
+    const t = GAME.t, ch = CHARACTERS[this.ci], kind = this.kind(), L = this.list(), it = L[this.sel] || L[0], tch = this.touch();
+    const neon = (t % 300 > 280 && t % 7 < 3) ? 0.25 : 1;
+    UI.text('DEVIL', 8, 8, { size: 6, color: '#ff4a8a', alpha: neon, stroke: 1, strokeColor: '#5a0a2a' }); UI.text('MART', 46, 8, { size: 6, color: '#4ae0ff', alpha: neon, stroke: 1, strokeColor: '#0a3a5a' });
+    UI.text(String(Math.round(this.walletShow)), 296, 11, { size: 6, align: 'right', color: '#ffe070' });
+    UI.text((this.focus === 0 ? '◀ ' : '‹ ') + ch.th + (this.focus === 0 ? ' ▶' : ' ›'), 62, 22, { size: 5.5, align: 'center', color: this.focus === 0 ? '#ffe070' : '#fff' });
+    if (this.song < 0) {
+      SHOP_TABS.forEach((tb, i) => { const on = i === this.tab; UI.text(tb[1], 128 + i * 63 + 30, (on ? 26 : 23) + 6, { size: 4.6, align: 'center', color: on ? '#2a140c' : '#c8a880', shadow: false }); });
+      L.forEach((c, i) => { const p = this.cardPos(i); if (p.row < 0 || p.row > 2) return; const on = i === this.sel && this.focus === 2, y = p.y - (on ? 2 : 0), sx = on && this.shakeT > 0 ? Math.round(Math.sin(this.shakeT * 1.6) * 2) : 0;
+        const own = SHOP.owns(ch.id, kind, c.id), eq = this.isEquipped(ch.id, kind, c);
+        const lines = wrapText(c.th, 4.3, 37).slice(0, 2); lines.forEach((ln, j) => UI.text(ln, p.x + sx + 22, y + 7 + j * 6.5, { size: 4.3, color: on ? '#fff' : '#ddd' }));
+        if (eq) UI.text('ใส่อยู่', p.x + sx + 48, y + 1.5, { size: 3.6, align: 'center', color: '#fff', shadow: false });
+        else if (own) UI.text(c.id === 'jukebox' ? 'เปิด' : 'มีแล้ว', p.x + sx + 50, y + 1.5, { size: 3.6, align: 'center', color: '#fff', shadow: false });
+        if (!own) { const poor = (SAVE.data.wallet || 0) < c.price, blink = on && this.shakeT > 0 && t % 4 < 2; UI.text('● ' + c.price, p.x + sx + 57, y + 23, { size: 4.6, align: 'right', color: blink ? '#ffffff' : poor ? '#ff6a6a' : '#ffe070' }); }
+        else if (c.price === 0) UI.text('ฟรี', p.x + sx + 57, y + 23, { size: 4, align: 'right', color: '#9ad' }); });
+      if (this.sold) { const k = Math.min(1, this.sold.t / 10), s = 2.6 - 1.6 * k, a = this.sold.t > 70 ? 1 - (this.sold.t - 70) / 20 : 1; const c = UI.ctx; c.save(); c.translate(UI.ox + this.sold.x * UI.s, UI.oy + this.sold.y * UI.s); c.rotate(-0.25 + 0.1 * (1 - k)); c.scale(s, s); c.translate(-(UI.ox + this.sold.x * UI.s), -(UI.oy + this.sold.y * UI.s));
+        UI.text('SOLD!', this.sold.x, this.sold.y, { size: 7, align: 'center', color: '#ff2a3a', alpha: a, stroke: 1.5, strokeColor: '#fff' }); c.restore(); }
+    } else {
+      UI.text('วิทยุ DEVIL MART', 248, 28, { size: 5.5, align: 'center', color: '#ffd040' });
+      const n = SHOP.SONGS.length, top = Math.max(0, Math.min(n - 10, this.song - 4));
+      for (let i = top; i < Math.min(n, top + 10); i++) UI.text((i === this.song ? '▶ ' : '   ') + SHOP.SONGS[i][1], 182, 40 + (i - top) * 9.4, { size: 4.6, color: i === this.song ? '#ffe070' : '#bbb' });
+      UI.text(SHOP.SONGS[this.song][1], 152, 92, { size: 4.2, align: 'center', color: '#fff' });
     }
-    SHOP_TABS.forEach((tb, i) => UI.text(tb[1], 144 + i * 56, 30, { size: 5.5, align: 'center', color: i === this.tab ? '#ffd040' : '#776' }));
-    L.forEach((it, i) => {
-      const y = 44 + i * 13, on = i === this.sel, own = SHOP.owns(ch.id, kind, it.id), eq = this.isEquipped(ch.id, kind, it);
-      if (on) UI.text('▶', 122, y, { size: 5, color: '#ff4a3a' });
-      UI.text(it.th, 130, y, { size: 5.5, color: on ? '#fff' : '#bbb' });
-      const st = eq ? 'ใส่อยู่' : own ? (it.id === 'jukebox' ? 'เปิด' : 'มีแล้ว') : '● ' + it.price;
-      UI.text(st, PX, y, { size: 5, align: 'right', color: eq ? '#7aff7a' : own ? '#9ad' : (SAVE.data.wallet >= it.price ? '#ffe070' : '#a66') });
-    });
-    const it = L[this.sel];
-    if (it && it.desc) UI.text(it.desc, 216, H - 26, { size: 4.5, align: 'center', color: '#ccc' });
-    if (this.msgT > 0) UI.text(this.msg, 216, H - 16, { size: 5.5, align: 'center', color: this.msg.startsWith('เหรียญไม่พอ') ? '#ff6a6a' : '#7aff7a' });
-    UI.text('◀▶ ตัวละคร · ▲▼ เลือก · ยืนยัน = ซื้อ/ใส่ · Esc/❚❚ กลับ', W / 2, H - 5, { size: 4.2, align: 'center', color: '#999' });
+    // speech bubble
+    const kp = this.keeper(), bx = kp.x + 22, bw = tch ? 166 : 228, by = 147;
+    const msg = this.talkT > 0 ? this.talk : (this.song >= 0 ? SHOP_TALK.radio[0] : (it.desc || it.th));
+    const lines = wrapText(msg, 4.6, bw - 8).slice(0, 2), seg = [...new Intl.Segmenter('th', { granularity: 'grapheme' }).segment(lines.join('\n'))].map(s => s.segment);
+    const shown = seg.slice(0, Math.floor(this.shown)).join('').split('\n'), bh = 6 + lines.length * 7.2;
+    UI.rect(bx, by, bw, bh, '#f6ecd6'); UI.frame(bx, by, bw, bh, '#2a140c'); UI.rect(bx - 3, by + 5, 3, 3, '#f6ecd6');
+    shown.forEach((ln, j) => UI.text(ln, bx + 4, by + 6 + j * 7.2, { size: 4.6, color: '#2a140c', shadow: false }));
+    if (!tch || this.song >= 0) UI.text(this.song >= 0 ? '▲▼ เลือกเพลง · ยืนยัน = เล่น · B/Esc กลับ' : '▲▼◀▶ เลือก · ◀▶ สุดขอบ = เปลี่ยนตัว · Y = แท็บ · ยืนยัน = ซื้อ/ใส่ · B/Esc ออก', tch ? 186 : W / 2, H - 3.5, { size: 3.6, align: 'center', color: '#c8a880' });
   },
 };
 
