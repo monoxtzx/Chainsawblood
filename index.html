@@ -3237,8 +3237,8 @@ const OUTFIT = {
     const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q, f = t => { t = (t + 1) % 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < 1 / 2 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; };
     return [f(h + 1 / 3), f(h), f(h - 1 / 3)].map(v => Math.round(v * 255)); },
   // clothing colours of a character: every colour in its look except skin / hair / eyes; near-white shirts are kept
-  clothing(id) {
-    const L = typeof AL !== 'undefined' && AL[id]; if (!L) return null;
+  clothing(id, lookId) {
+    const L = typeof AL !== 'undefined' && AL[lookId || id]; if (!L) return null;
     const EX = /^(sk|sk2|eye|pupil|hair|lip|mouth|blush|cheek|scar|halo|horn|tooth|teeth|tongue|brow|lash)/i, set = new Set();
     const keep = new Set(); for (const k in L) if (EX.test(k)) { const v = L[k]; (Array.isArray(v) ? v : [v]).forEach(c => { if (typeof c === 'string') keep.add(c.toLowerCase()); }); }
     for (const k in L) { if (EX.test(k)) continue; const v = L[k]; (Array.isArray(v) ? v : [v]).forEach(c => { if (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c)) { const [, s, l] = this.hexToHsl(c); if (!(l > 0.85 && s < 0.2) && !keep.has(c.toLowerCase())) set.add(c.toLowerCase()); } }); }
@@ -3261,7 +3261,7 @@ const OUTFIT = {
   apply(ch, raw, kind) {
     const of = SHOP.outfitOf(ch.id); if (!of || !raw || !of.f) return raw;
     const key = ch.id + ':' + kind + ':' + of.id, M = this.cache[key] || (this.cache[key] = new WeakMap()); if (M.has(raw)) return M.get(raw);
-    const set = this.clothing(ch.id);
+    const set = this.clothing(ch.id, (kind === 'd' || kind === 'dp') ? DEVIL_OUTFIT[ch.id] : null);
     const test = set ? (h => set.has(h)) : (h => { const [hh, s, l] = this.hexToHsl(h); return hh >= 12 && hh <= 42 && s > 0.5 && l > 0.3 && l < 0.75; }); // Pochita: orange body
     const out = this.deep(raw, test, of.f, new Map()); M.set(raw, out); return out; },
 };
@@ -3445,6 +3445,8 @@ const WLOOKS = {
 SHOP.BUNNY_OK = ['power', 'kobeni', 'reze', 'himeno', 'asa'];
 SHOP.BUNNY = { id: 'bunny', th: 'ชุดบันนี่', price: 500, costume: true, desc: 'ของตำนาน! ชุดบันนี่ดำเงา หูกระต่าย โบว์ไท ข้อมือขาว… ล่าปีศาจอย่างมีสไตล์' };
 SHOP.BUNNY_ASA = { id: 'bunny', th: 'ชุดบันนี่สุภาพ', price: 500, costume: true, desc: 'ของตำนาน! ชุดบันนี่แบบสุภาพ เสื้อแขนยาว กระโปรงยาวถึงเข่า ถุงน่องทึบ หูกระต่ายกับหางปุย' };
+// transformed forms that can wear outfits too: character id -> the look object their devil sprites are drawn from
+const DEVIL_OUTFIT = { power: 'powerD', kobeni: 'kobeni', asa: 'yoru' };
 SHOP.bunnyOf = cid => SHOP.BUNNY_OK.includes(cid) && (((SAVE.data && SAVE.data.equip) || {})[cid] || {}).outfit === 'bunny';
 const BUNNY_LOOK_MODEST = L => ({ top: 'suit', jacket: '#16141a', jacket2: '#0e0c12', jacket3: '#2a2832', sleeve: '#efe2c8', sleeve2: '#d6c6a8', shirt: '#f4f4f4', shirt2: '#d0d0d8', vest: null, tie: null, ribbon: null, belt: null, buckle: null, print: null, bareArms: false, rolled: false,
   bottom: 'shorts', shorts: '#16141a', shorts2: '#3a3842', skirt: null, skirt2: null, thigh: '#efe2c8', thigh2: '#d6c6a8', shin: '#efe2c8', shin2: '#d6c6a8', sho: '#121216', sho2: '#121216', wristCuff: '#f4f4f4', bowtie: '#16141a', bunnyTail: true });
@@ -3463,15 +3465,15 @@ const WEAPON_CACHE = {};
 // rebuild a character's sprite set with a different weapon: swap the look's weapon drawer, let the original
 // getter regenerate (its SPR cache slot is cleared temporarily), then restore everything
 function withWeapon(ch, getter, ctx, kind) {
-  const ws = kind !== 'p' && WLOOKS[ch.id] ? SHOP.weaponOf(ch.id) : null, bunny = (kind === 's' || kind === 'p') && SHOP.bunnyOf(ch.id) && AL[ch.id];
+  const ws = kind !== 'p' && WLOOKS[ch.id] ? SHOP.weaponOf(ch.id) : null, devK = kind === 'd' || kind === 'dp', lookId = devK ? DEVIL_OUTFIT[ch.id] : ch.id, bunny = (kind === 's' || kind === 'p' || (devK && lookId)) && SHOP.bunnyOf(ch.id) && AL[lookId];
   if (!ws && !bunny) return getter.call(ctx);
   const ph = ws ? Math.floor((typeof GAME !== 'undefined' ? GAME.t : 0) / 8) % 4 : 0; // 4 animation phases, ~7.5 fps
   const key = ch.id + ':' + kind + ':' + (ws ? ws.id : '-') + ':' + ph + (bunny ? ':bunny' : ''); if (WEAPON_CACHE[key]) return WEAPON_CACHE[key];
   const base = getter.call(ctx), slot = Object.keys(SPR).find(k => SPR[k] === base);
-  const looks = ws ? WLOOKS[ch.id]() : [], saved = looks.map(([L]) => L.weapon), ph0 = WFX.ph, BL = bunny ? (ch.id === 'asa' ? BUNNY_LOOK_MODEST : BUNNY_LOOK)(AL[ch.id]) : null, savedB = {};
-  try { WFX.ph = ph; looks.forEach(([L, mk]) => { L.weapon = mk(ws); }); if (BL) for (const k in BL) { savedB[k] = AL[ch.id][k]; AL[ch.id][k] = BL[k]; }
+  const looks = ws ? WLOOKS[ch.id]() : [], saved = looks.map(([L]) => L.weapon), ph0 = WFX.ph, BL = bunny ? (ch.id === 'asa' ? BUNNY_LOOK_MODEST : BUNNY_LOOK)(AL[lookId]) : null, savedB = {}, LT = bunny ? AL[lookId] : null;
+  try { WFX.ph = ph; looks.forEach(([L, mk]) => { L.weapon = mk(ws); }); if (BL) for (const k in BL) { savedB[k] = LT[k]; LT[k] = BL[k]; }
     if (slot) delete SPR[slot]; WEAPON_CACHE[key] = getter.call(ctx); }
-  finally { WFX.ph = ph0; looks.forEach(([L], i) => { L.weapon = saved[i]; }); if (BL) for (const k in BL) AL[ch.id][k] = savedB[k]; if (slot) SPR[slot] = base; }
+  finally { WFX.ph = ph0; looks.forEach(([L], i) => { L.weapon = saved[i]; }); if (BL) for (const k in BL) LT[k] = savedB[k]; if (slot) SPR[slot] = base; }
   return WEAPON_CACHE[key];
 }
 for (const ch of CHARACTERS) {
@@ -3484,6 +3486,8 @@ for (const ch of CHARACTERS) {
 for (const ch of CHARACTERS) {
   const s0 = ch.spr; if (s0) ch.spr = function () { return OUTFIT.apply(ch, s0.call(this), 's'); };
   const p0 = ch.portrait; if (p0) ch.portrait = function () { return OUTFIT.apply(ch, p0.call(this), 'p'); };
+  if (DEVIL_OUTFIT[ch.id]) { const d0 = ch.devilSpr; if (d0) ch.devilSpr = function () { return OUTFIT.apply(ch, d0.call(this), 'd'); };
+    const dp0 = ch.devilPortrait; if (dp0) ch.devilPortrait = function () { return OUTFIT.apply(ch, dp0.call(this), 'dp'); }; }
 }
 
 // ---- hats: drawn on top of each sprite frame's head (head found from the opaque pixels), normal form + portraits ----
@@ -3531,13 +3535,14 @@ const HAT = {
     for (const k of Object.keys(v)) out[k] = this.deep(v[k], id, s, ch, seen);
     return out; },
   apply(ch, raw, kind) {
-    const hat = SHOP.bunnyOf(ch.id) ? { id: 'bunnyears' } : SHOP.hatOf(ch.id); if (!hat || !raw) return raw;
+    const devK = kind === 'd' || kind === 'dp', hat = SHOP.bunnyOf(ch.id) && !(devK && ch.id === 'power') ? { id: 'bunnyears' } : devK ? null : SHOP.hatOf(ch.id); if (!hat || !raw) return raw;
     const key = ch.id + ':' + kind + ':' + hat.id, M = this.cache[key] || (this.cache[key] = new WeakMap()); if (M.has(raw)) return M.get(raw);
     const out = this.deep(raw, hat.id, kind === 'p' ? 2 : 1, ch, new Map()); M.set(raw, out); return out; },
 };
 for (const ch of CHARACTERS) {
   const s2 = ch.spr; if (s2) ch.spr = function () { return HAT.apply(ch, s2.call(this), 's'); };
   const p2 = ch.portrait; if (p2) ch.portrait = function () { return HAT.apply(ch, p2.call(this), 'p'); };
+  if (DEVIL_OUTFIT[ch.id] && ch.devilSpr) { const d2 = ch.devilSpr; ch.devilSpr = function () { return HAT.apply(ch, d2.call(this), 'd'); }; }
 }
 
 // ---- shop screen: "DEVIL MART" — an in-world shop run by the Piggy-Bank Devil ----
