@@ -3321,6 +3321,17 @@ const WSTYLE = {
   trident(H, x0, y0, x1, y1) { const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
     H.l(x0, y0, x1, y1, '#ffd24a'); H.l(x1 - nx * 2.4, y1 - ny * 2.4, x1 + nx * 2.4, y1 + ny * 2.4, '#ffd24a');
     for (const s of [-2.4, 0, 2.4]) { const l2 = s ? 2.6 : 3.6; H.l(x1 + nx * s, y1 + ny * s, x1 + ux * l2 + nx * s, y1 + uy * l2 + ny * s, '#fff0a0'); H.px(x1 + ux * (l2 + 0.6) + nx * s, y1 + uy * (l2 + 0.6) + ny * s, '#ffffff'); } },
+  redsaw(H, x0, y0, x1, y1) { const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy, ny = ux, ph = WFX.ph;
+    // engine block at the grip: red housing, black trim, pull-start handle
+    const ex = x0 + ux * 1.2, ey = y0 + uy * 1.2;
+    H.p([[ex - ux * 3 - nx * 2.4, ey - uy * 3 - ny * 2.4], [ex + ux * 2.5 - nx * 2.4, ey + uy * 2.5 - ny * 2.4], [ex + ux * 2.5 + nx * 2.2, ey + uy * 2.5 + ny * 2.2], [ex - ux * 3 + nx * 2.2, ey - uy * 3 + ny * 2.2]], '#d01020');
+    H.l(ex - ux * 3 - nx * 2.4, ey - uy * 3 - ny * 2.4, ex + ux * 2.5 - nx * 2.4, ey + uy * 2.5 - ny * 2.4, '#ff4a4a'); H.l(ex - ux * 3 + nx * 2.2, ey - uy * 3 + ny * 2.2, ex + ux * 2.5 + nx * 2.2, ey + uy * 2.5 + ny * 2.2, '#6a0a10');
+    H.px(ex - ux * 0.5, ey - uy * 0.5, '#1a1a20'); H.px(ex + ux * 1, ey + uy * 1, '#1a1a20'); H.l(ex - ux * 3.6 - nx * 1.2, ey - uy * 3.6 - ny * 1.2, ex - ux * 3.6 + nx * 1.2, ey - uy * 3.6 + ny * 1.2, '#2a2a30');
+    // guide bar with a moving chain of red teeth
+    const b0x = ex + ux * 2.5, b0y = ey + uy * 2.5, bl = Math.max(4, L - 2.5);
+    H.t([b0x, b0y], [b0x + ux * bl, b0y + uy * bl], 1.6, '#3a3a44'); H.l(b0x, b0y, b0x + ux * bl, b0y + uy * bl, '#9aa0aa');
+    for (let k = (ph % 2) * 1.1; k < bl; k += 2.2) { H.px(b0x + ux * k - nx * 1.2, b0y + uy * k - ny * 1.2, '#ff2a3a'); H.px(b0x + ux * (k + 1.1) + nx * 1.2, b0y + uy * (k + 1.1) + ny * 1.2, '#ff2a3a'); }
+    H.px(b0x + ux * (bl + 0.6), b0y + uy * (bl + 0.6), '#ff6a6a'); },
   spinesword(H, x0, y0, x1, y1) { const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
     // pommel: a severed human head (eyes shut, hair, blood at the neck)
     const hx = x0 - ux * 3.6, hy = y0 - uy * 3.6;
@@ -3397,6 +3408,7 @@ const WFX = {
     kunai: (H, g, f) => { WFX.smoke(H, g, ['#3a3a44', '#55555f', '#2a2a30']); if (f && f.knife) WFX.bolt(H, g, '#ff4a4a'); else WFX.glint(H, g, '#c8c8d8'); },
     moonspear: (H, g) => { WFX.glow(H, g, '#cfe8ff'); WFX.motes(H, g, '#9ad8ff'); },
     trident: (H, g) => { WFX.bolt(H, g, '#ffe070'); WFX.glint(H, g, '#ffffff'); },
+    redsaw: (H, g) => { WFX.glow(H, g, '#ff3a3a'); WFX.ember(H, g, ['#ff2a2a', '#ffb030', '#ffffff']); WFX.smoke(H, WFX.geo(g.x0 - g.ux * 3, g.y0 - g.uy * 3, g.x0, g.y0), ['#5a5a66', '#3a3a44', '#7a7a86']); },
     spinesword: (H, g) => { WFX.drip(H, g, '#c4121a'); WFX.wisp(H, g, '#8a0a18'); WFX.ember(H, g, ['#ff2a3a', '#6a0a10']); },
     flamesword: (H, g) => { WFX.flame(H, g, ['#ff7a1a', '#ffb030', '#ffe070']); WFX.ember(H, g, ['#ffd040', '#ff7a1a']); WFX.wisp(H, g, '#ffd040'); },
   },
@@ -3416,7 +3428,7 @@ const WGEO = {
   angel: (o, hx, hy) => o.pose === 'atk' || o.pose === 'atk2' ? [hx - 8, hy, hx + 14, hy] : [hx + 0.5, hy + 4, hx + 0.5, hy - 16],
   asa: (o, hx, hy) => o.pose === 'atk' ? [hx + 1, hy, hx + 20, hy - 1.5] : o.pose === 'atk2' ? [hx + 1, hy + 0.5, hx + 15, hy + 11] : o.pose === 'wind' ? [hx, hy, hx - 13, hy - 7] : o.pose === 'over' ? [hx, hy, hx - 7, hy - 16] : [hx + 0.5, hy + 1, hx - 9, hy + 11],
 };
-const swordFn = (geo, style, orig) => (H, o, f) => { if (geo === 'angel' && !(f && f.gold)) { if (orig) orig(H, o, f); return; } const [hx, hy] = o.hf, g = WGEO[geo](o, hx, hy); if (g) { WSTYLE[style](H, g[0], g[1], g[2], g[3], f); WFX.run(style, H, g[0], g[1], g[2], g[3], f); } };
+const swordFn = (geo, style, orig) => (H, o, f) => { if (geo === 'angel' && !(f && f.gold) && style !== 'redsaw') { if (orig) orig(H, o, f); return; } const [hx, hy] = o.hf, g = WGEO[geo](o, hx, hy); if (g) { WSTYLE[style](H, g[0], g[1], g[2], g[3], f); WFX.run(style, H, g[0], g[1], g[2], g[3], f); } };
 const hammerFn = (style, big) => (H, o) => { const u = H.u, s = big ? u * 1.6 : u, hx = H.X(o.hf[0]), hy = H.Y(o.hf[1]), F0 = HSTYLE[style], F = (c, gx, gy, x, y, sc, a) => { F0(c, gx, gy, x, y, sc, a); WFX.hammer(style, c, gx, gy, x, y, sc, a); };
   if (o.pose === 'windup') F(H.c, hx, hy, hx - (big ? 9 : 7) * u, hy - (big ? 9 : 6) * u, s, -2.4);
   else if (o.pose === 'smash' || (big && (o.pose === 'atk' || o.pose === 'atk2'))) F(H.c, hx, hy, hx + (big ? 11 : 8) * u, hy + (big ? 9 : 7) * u, s, 0.9);
@@ -3433,6 +3445,7 @@ SHOP.WEAPONS = {
   denji: [{ id: 'goldpochi', th: 'โปจิตะทองคำ', price: 500, pochita: 'gold', desc: 'ของตำนาน! โปจิตะที่อุ้มตอนกดค้างตีเป็นสีทองอร่าม' }, { id: 'rainbowpochi', th: 'โปจิตะสายรุ้ง', price: 800, pochita: 'rainbow', desc: 'ของตำนานสุดๆ! โปจิตะเปลี่ยนสีรุ้งไม่หยุด วูฟ~' }],
   power: [{ id: 'spiked', th: 'ค้อนเลือดหนาม', price: 300, hammer: 'spiked', desc: 'ค้อนเลือดมีหนามรอบหัว พาวเวอร์ชอบมาก' }, { id: 'toy', th: 'ค้อนของเล่น', price: 200, hammer: 'toy', desc: 'ค้อนยางบีบดังปี๊บ… แต่ดาเมจเท่าเดิมนะ' }, { id: 'scythe', th: 'เคียวเลือด', price: 500, hammer: 'scythe', desc: 'ของตำนาน! เคียวเลือดยักษ์ เท่ระดับยมทูต' }],
 };
+SHOP.ULTRA = { id: 'redsaw', th: 'เลื่อยยนต์โลหิต', price: 1000, ultra: true, secret: true, style: 'redsaw', desc: 'อัลตร้าซีเครท!! เลื่อยยนต์สีแดงเลือด ทุกการฟันมีเอฟเฟกต์สุดเท่ + ดาเมจ +2 (สุ่มได้จากตู้กาชาเท่านั้น)' };
 // which look objects hold that character's weapon (normal + transformed) and how to draw each skin there
 const WLOOKS = {
   aki: () => [[AL.aki, ws => swordFn('aki', ws.style)]],
@@ -3441,7 +3454,10 @@ const WLOOKS = {
   kishibe: () => [[AL.kishibe, ws => swordFn('kishibe', ws.style)]],
   angel: () => { const orig = AL.angel.weapon; return [[AL.angel, ws => swordFn('angel', ws.style, orig)]]; },
   asa: () => [[AL.asa, ws => swordFn('asa', ws.style)], [AL.yoru, ws => swordFn('asa', ws.style)]],
-  power: () => [[AL.power, ws => hammerFn(ws.hammer, false)], [AL.powerD, ws => hammerFn(ws.hammer, true)]],
+  power: () => [[AL.power, ws => ws.hammer ? hammerFn(ws.hammer, false) : swordFn('aki', ws.style)], [AL.powerD, ws => ws.hammer ? hammerFn(ws.hammer, true) : swordFn('aki', ws.style)]],
+  denji: () => [[AL.denji, ws => swordFn('aki', ws.style)]],
+  reze: () => [[AL.reze, ws => swordFn('aki', ws.style)]],
+  himeno: () => [[AL.himeno, ws => swordFn('aki', ws.style)]],
 };
 // bunny-girl costume: a real costume (different clothing shapes), adult women only
 SHOP.BUNNY_OK = ['power', 'kobeni', 'reze', 'himeno', 'asa'];
@@ -3455,7 +3471,8 @@ const BUNNY_LOOK_MODEST = L => ({ top: 'suit', jacket: '#16141a', jacket2: '#0e0
 const BUNNY_LOOK = L => ({ top: 'bunny', bottom: null, bareArms: true, rolled: false, sleeve: L.sk, sleeve2: L.sk2, shirt: L.sk, shirt2: L.sk2, jacket: null, jacket2: null, jacket3: null, vest: null, tie: null, ribbon: null, belt: null, buckle: null, cord: null, print: null,
   thigh: '#3a2e38', thigh2: '#2c232b', shin: '#3a2e38', shin2: '#2c232b', sho: '#121216', sho2: '#121216', sole: '#2a2830', wristCuff: '#f4f4f4', leo: '#16141a' });
 SHOP.carOf = cid => { const id = (((SAVE.data && SAVE.data.equip) || {})[cid] || {}).car; return cid === 'kobeni' && id ? SHOP.WEAPONS.kobeniCars.find(w => w.id === id) || null : null; };
-SHOP.weaponOf = cid => { const id = (((SAVE.data && SAVE.data.equip) || {})[cid] || {}).weapon; return id && id !== 'base' && SHOP.WEAPONS[cid] ? SHOP.WEAPONS[cid].find(w => w.id === id) || null : null; };
+SHOP.weaponOf = cid => { const id = (((SAVE.data && SAVE.data.equip) || {})[cid] || {}).weapon; if (!id || id === 'base') return null; if (id === 'redsaw') return SHOP.ULTRA; return SHOP.WEAPONS[cid] ? SHOP.WEAPONS[cid].find(w => w.id === id) || null : null; };
+SHOP.ultraOf = cid => { const w = SHOP.weaponOf(cid); return !!(w && w.ultra) && SHOP.owns(cid, 'weapon', 'redsaw'); };
 const POCHI_SKIN = { cache: {},
   orange(h) { const [hh, s, l] = OUTFIT.hexToHsl(h); return hh >= 12 && hh <= 42 && s > 0.5 && l > 0.3 && l < 0.78; },
   frames(kind, t) { if (!SPR.pup) return null; const hue = kind === 'gold' ? 46 : Math.floor((t || 0) / 3) % 12 * 30, key = kind + ':' + hue;
@@ -3467,7 +3484,7 @@ const WEAPON_CACHE = {};
 // rebuild a character's sprite set with a different weapon: swap the look's weapon drawer, let the original
 // getter regenerate (its SPR cache slot is cleared temporarily), then restore everything
 function withWeapon(ch, getter, ctx, kind) {
-  const ws = kind !== 'p' && WLOOKS[ch.id] ? SHOP.weaponOf(ch.id) : null, devK = kind === 'd' || kind === 'dp', lookId = devK ? DEVIL_OUTFIT[ch.id] : ch.id, bunny = (kind === 's' || kind === 'p' || (devK && lookId)) && SHOP.bunnyOf(ch.id) && AL[lookId];
+  const ws0 = kind !== 'p' && WLOOKS[ch.id] ? SHOP.weaponOf(ch.id) : null, ws = ws0 && (ws0.style || ws0.hammer) ? ws0 : null, devK = kind === 'd' || kind === 'dp', lookId = devK ? DEVIL_OUTFIT[ch.id] : ch.id, bunny = (kind === 's' || kind === 'p' || (devK && lookId)) && SHOP.bunnyOf(ch.id) && AL[lookId];
   if (!ws && !bunny) return getter.call(ctx);
   const ph = ws ? Math.floor((typeof GAME !== 'undefined' ? GAME.t : 0) / 8) % 4 : 0; // 4 animation phases, ~7.5 fps
   const key = ch.id + ':' + kind + ':' + (ws ? ws.id : '-') + ':' + ph + (bunny ? ':bunny' : ''); if (WEAPON_CACHE[key]) return WEAPON_CACHE[key];
@@ -3478,7 +3495,9 @@ function withWeapon(ch, getter, ctx, kind) {
   finally { WFX.ph = ph0; looks.forEach(([L], i) => { L.weapon = saved[i]; }); if (BL) for (const k in BL) LT[k] = savedB[k]; if (slot) SPR[slot] = base; }
   return WEAPON_CACHE[key];
 }
+const PUP_RED = { cache: new WeakMap(), grey(h) { const [hh, s, l] = OUTFIT.hexToHsl(h); return s < 0.16 && l > 0.42 && l < 0.86; } };
 for (const ch of CHARACTERS) {
+  if (ch.id === 'pup' && ch.spr) { const sp0 = ch.spr; ch.spr = function () { const raw = sp0.call(this); if (!SHOP.ultraOf('pup')) return raw; if (!PUP_RED.cache.has(raw)) PUP_RED.cache.set(raw, OUTFIT.deep(raw, h => PUP_RED.grey(h), (h, s, l) => [356, 0.85, 0.22 + l * 0.42], new Map())); return PUP_RED.cache.get(raw); }; }
   const s1 = ch.spr; if (s1) ch.spr = function () { return withWeapon(ch, s1, this, 's'); };
   const d1 = ch.devilSpr; if (d1 && WLOOKS[ch.id]) ch.devilSpr = function () { return withWeapon(ch, d1, this, 'd'); };
   const dp = ch.devilPortrait; if (dp && WLOOKS[ch.id]) ch.devilPortrait = function () { return withWeapon(ch, dp, this, 'dp'); };
@@ -3584,7 +3603,8 @@ SHOP.priceOf = (cid, kind, it) => { if (!it || !it.price) return 0; const d = SH
 SHOP.gachaRoll = cid => {
   const pool = SHOP.buyables(cid).map(e => ({ kind: e.kind, it: e.it, tier: e.it.price >= 400 ? 'legend' : e.it.price > 200 ? 'rare' : 'common' }))
     .concat(SHOP.SECRET_FX.map(it => ({ kind: 'fx', it, tier: 'secret' })), SHOP.SECRET_HATS.map(it => ({ kind: 'hat', it, tier: 'secret' })), SHOP.SECRET_OUTFITS.map(it => ({ kind: 'outfit', it, tier: 'secret' })));
-  const vip = SHOP.level() >= 4, x = Math.random() * 100, want = x < (vip ? 5 : 3) ? 'secret' : x < 15 ? 'legend' : x < 45 ? 'rare' : 'common';
+  const vip = SHOP.level() >= 4; if (Math.random() * 100 < (vip ? 1 : 0.5)) { const k = SHOP.key(cid, 'weapon', 'redsaw'), dup = !!SAVE.data.owned[k]; if (!dup) SAVE.data.owned[k] = true; return { kind: 'weapon', it: SHOP.ULTRA, tier: 'ultra', dup, refund: dup ? 500 : 0 }; }
+  const x = Math.random() * 100, want = x < (vip ? 5 : 3) ? 'secret' : x < 15 ? 'legend' : x < 45 ? 'rare' : 'common';
   const order = ['secret', 'legend', 'rare', 'common'], tiers = order.slice(order.indexOf(want)).concat(order.slice(0, order.indexOf(want)));
   for (const tr of tiers) { const P = pool.filter(p => p.tier === tr); if (P.length) { const g = P[Math.floor(Math.random() * P.length)], k = SHOP.key(cid, g.kind, g.it.id), dup = !!SAVE.data.owned[k];
     if (!dup) SAVE.data.owned[k] = true; return Object.assign({ dup, refund: dup ? Math.floor(g.it.price / 2) : 0 }, g); } }
@@ -3603,7 +3623,7 @@ const SHOP_TALK = {
   radio: ['วิทยุเก่าแต่เสียงดี เลือกเพลงได้เลย'],
   secretLock: 'ของซีเครทนี่ร้านไม่ขายนะ ต้องลุ้นจากตู้กาชาเท่านั้น!',
   deal: 'ดีลวันนี้! ลดแรงถึงเที่ยงคืนเท่านั้น รีบเลย~',
-  gacha: { pull: 'หมุนเลย~ ขอให้โชคดี (หรือไม่)', common: 'ของธรรมดา… ก็ยังดีกว่าไม่ได้นะ', rare: 'ของหายาก! ดวงดีนี่', legend: 'ตำนาน!!! หมูอิจฉาแล้ว!', secret: 'ซีเครท!!! หมูยังไม่เคยเห็นกับตาเลย!', dup: 'ซ้ำ! เดี๋ยวคืนเหรียญให้ครึ่งนึงนะ', vip: 'ลูกค้า VIP หมุนลด 20% เลย~' },
+  gacha: { pull: 'หมุนเลย~ ขอให้โชคดี (หรือไม่)', common: 'ของธรรมดา… ก็ยังดีกว่าไม่ได้นะ', rare: 'ของหายาก! ดวงดีนี่', legend: 'ตำนาน!!! หมูอิจฉาแล้ว!', secret: 'ซีเครท!!! หมูยังไม่เคยเห็นกับตาเลย!', ultra: 'อัลตร้าซีเครท!!!! เลื่อยยนต์โลหิต!! หมูขาสั่นแล้ว!!', dup: 'ซ้ำ! เดี๋ยวคืนเหรียญให้ครึ่งนึงนะ', vip: 'ลูกค้า VIP หมุนลด 20% เลย~' },
   level: ['', 'ขาประจำแล้วเหรอ! ลดให้ 3% ทุกชิ้นเลย', 'เป็นเพื่อนกันแล้วนะ! ลด 6% ถาวร', 'คนสนิทของหมู! ลด 9% ไปเลย', 'VIP!!! ลด 12% + กาชาลด 20% + โอกาสซีเครทเพิ่ม!'],
   vipSecret: 'บอกความลับให้ก็ได้… จริงๆ หมูเป็นปีศาจกระปุกที่ไม่เคยมีใครทุบเลย ขอบคุณที่ไม่ทุบนะ',
 };
@@ -3641,14 +3661,14 @@ const SHOP_SCREEN = {
   q: [], cur: null, curT: 0, mood: 'idle', moodT: 0, idleT: 0, shown: 0, dwell: 0, commented: {},
   coinsFly: [], sold: null, shakeT: 0, jumpT: 0, sweepT: 0, sparks: [], walletShow: 0, leaving: 0, bg: null, prevSel: '', hearts: [], lvlFx: 0, gacha: null,
   lines(id) { return SHOP_LINES[id] || SHOP_LINES.denji; },
-  list() { const k = this.kind(), cid = CHARACTERS[this.ci].id; if (k === 'weapon') { const W2 = SHOP.WEAPONS[cid]; return [{ id: 'base', th: 'อาวุธเดิม', price: 0, desc: W2 ? 'อาวุธประจำตัว คุ้นมือที่สุด' : 'ตัวนี้สู้ด้วยพลังตัวเอง… ไม่มีอาวุธให้เปลี่ยนนะ ลองดูเดนจิ อากิ พาวเวอร์ โคเบนิ คิชิเบะ แองเจิล อาสะ ฉวนซี' }].concat(W2 || [], cid === 'kobeni' ? SHOP.WEAPONS.kobeniCars : []); }
+  list() { const k = this.kind(), cid = CHARACTERS[this.ci].id; if (k === 'weapon') { const W2 = SHOP.WEAPONS[cid]; return [{ id: 'base', th: 'อาวุธเดิม', price: 0, desc: W2 ? 'อาวุธประจำตัว คุ้นมือที่สุด' : 'ตัวนี้สู้ด้วยพลังตัวเอง… แต่ถ้าโชคดีอาจได้เลื่อยยนต์โลหิตจากตู้กาชานะ' }].concat(W2 || [], cid === 'kobeni' ? SHOP.WEAPONS.kobeniCars : [], [SHOP.ULTRA]); }
     if (k === 'fx') return SHOP.FX.concat(SHOP.SECRET_FX); if (k === 'hat') return SHOP.HATS.concat(SHOP.SECRET_HATS);
     if (k === 'outfit') return (SHOP.BUNNY_OK.includes(cid) ? SHOP.OUTFITS.concat([cid === 'asa' ? SHOP.BUNNY_ASA : SHOP.BUNNY]) : SHOP.OUTFITS).concat(SHOP.SECRET_OUTFITS);
     return [SHOP.GACHA].concat(SHOP.SPECIAL); },
   kind() { return SHOP_TABS[this.tab][0]; },
   touch() { return typeof IN !== 'undefined' && IN.lastDevice === 'touch'; },
   cols() { return this.touch() ? 2 : 3; },
-  rarity(it) { return it.secret ? 'secret' : it.gacha ? 'gacha' : it.price >= 500 ? 'legend' : it.price > 200 ? 'rare' : 'common'; },
+  rarity(it) { return it.ultra ? 'ultra' : it.secret ? 'secret' : it.gacha ? 'gacha' : it.price >= 500 ? 'legend' : it.price > 200 ? 'rare' : 'common'; },
   locked(cid, kind, it) { return it.secret && !SHOP.owns(cid, kind, it.id); },
   open() { this.ci = Math.max(0, charIndex()); this.tab = 0; this.sel = 0; this.focus = 2; this.scroll = 0; this.song = -1; this.leaving = 0; this.coinsFly = []; this.sold = null; this.sparks = []; this.gacha = null; this.commented = {};
     this.walletShow = SAVE.data.wallet || 0; this.q = []; this.cur = null; this.greet(); AU.track = null; AU.play('shop'); GAME.go('shop'); },
@@ -3667,7 +3687,7 @@ const SHOP_SCREEN = {
     // dialogue playback
     if (!this.cur && this.q.length) { this.cur = this.q.shift(); this.curT = 0; this.shown = 0; if (this.cur.who === 'pig') { this.mood = this.cur.mood || 'idle'; this.moodT = 60; } }
     if (this.cur) { this.curT++; const len = [...new Intl.Segmenter('th', { granularity: 'grapheme' }).segment(this.cur.text)].length; if (this.curT > len / 1.4 + (this.q.length ? 70 : 220)) this.cur = null; }
-    if (this.moodT > 0) this.moodT--; else this.mood = 'idle';
+    if (this.moodT > 0) this.moodT--; else this.mood = 'idle'; if (this.quake > 0) this.quake--; if (this.rainbow > 0) this.rainbow--;
     if (this.shakeT > 0) this.shakeT--; if (this.jumpT > 0) this.jumpT--; if (this.sweepT > 0) this.sweepT--; if (this.lvlFx > 0) this.lvlFx--;
     this.shown += 1.4; this.walletShow += Math.sign((SAVE.data.wallet || 0) - this.walletShow) * Math.max(1, Math.ceil(Math.abs((SAVE.data.wallet || 0) - this.walletShow) / 8));
     for (const c of this.coinsFly) { c.t++; if (c.t === c.dur) { AU.sfx('coin'); if (!c.back) { this.mood = 'happy'; this.moodT = 40; } } }
@@ -3755,16 +3775,17 @@ const SHOP_SCREEN = {
         for (let i = 0; i < 6; i++) this.coinsFly.push({ t: -i * 2, dur: 22, x0: 300, y0: 12, x1: this.gx(), y1: 100 });
         this.gacha = { ph: 'spin', t: 0, res }; AU.sfx('select'); this.talk([{ who: ch.id, text: CL.gacha[0] }, { who: 'pig', text: SHOP_TALK.gacha.pull, mood: 'happy' }]); }
       return; }
-    const shakeLen = { common: 20, rare: 36, legend: 56, secret: 90 }[G.res ? G.res.tier : 'common'];
+    const shakeLen = { common: 20, rare: 36, legend: 56, secret: 90, ultra: 140 }[G.res ? G.res.tier : 'common'];
     if (G.ph === 'spin') { if (G.t % 8 === 0) AU.sfx('select'); if (G.t > 40) { G.ph = 'drop'; G.t = 0; AU.sfx('dash'); } }
     else if (G.ph === 'drop') { if (G.t === 16) AU.sfx('stomp'); if (G.t > 24) { G.ph = 'shake'; G.t = 0; } }
-    else if (G.ph === 'shake') { if (G.t % 6 === 0) AU.sfx(G.res.tier === 'secret' || G.res.tier === 'legend' ? 'glint' : 'select'); if (G.t > shakeLen) { G.ph = 'open'; G.t = 0; AU.sfx(G.res.tier === 'secret' ? 'bigexplode' : 'explode'); this.burst(G.res.tier); } }
+    else if (G.ph === 'shake') { if (G.res.tier === 'ultra' && G.t > 60) this.quake = Math.max(this.quake || 0, 6); if (G.t % 6 === 0) AU.sfx(G.res.tier === 'secret' || G.res.tier === 'legend' || G.res.tier === 'ultra' ? 'glint' : 'select'); if (G.t > shakeLen) { G.ph = 'open'; G.t = 0; AU.sfx(G.res.tier === 'secret' || G.res.tier === 'ultra' ? 'bigexplode' : 'explode'); this.burst(G.res.tier); if (G.res.tier === 'ultra') { this.quake = 90; this.rainbow = 200; AU.sfx('transform'); AU.sfx('revfull'); } } }
     else if (G.ph === 'open') { if (G.t > 14) { G.ph = 'reveal'; G.t = 0; const r = G.res, tl = SHOP_TALK.gacha;
       if (r.dup) { SHOP.add(r.refund); SHOP.flush(); for (let i = 0; i < 6; i++) this.coinsFly.push({ t: -i * 3, dur: 24, x0: this.gx(), y0: 96, x1: 306, y1: 10, back: true }); this.talk([{ who: ch.id, text: CL.gacha[2] }, { who: 'pig', text: tl.dup, mood: 'sad' }]); }
       else this.talk([{ who: ch.id, text: CL.gacha[1] }, { who: 'pig', text: tl[r.tier], mood: 'happy' }]);
       AU.sfx(r.dup ? 'coin' : r.tier === 'common' ? 'confirm' : 'bigcoin'); } }
   },
-  burst(tier) { const GX = this.gx(), cols = tier === 'secret' ? ['#ff4a4a', '#ffd040', '#4aff7a', '#4ac8ff', '#c04aff'] : tier === 'legend' ? ['#ffe070', '#fff4b0', '#ffc020'] : tier === 'rare' ? ['#5ab4ff', '#cfe8ff'] : ['#ffffff', '#cccccc'];
+  burst(tier) { const GX = this.gx(), cols = tier === 'ultra' || tier === 'secret' ? ['#ff4a4a', '#ffd040', '#4aff7a', '#4ac8ff', '#c04aff'] : tier === 'legend' ? ['#ffe070', '#fff4b0', '#ffc020'] : tier === 'rare' ? ['#5ab4ff', '#cfe8ff'] : ['#ffffff', '#cccccc'];
+    if (tier === 'ultra') for (let i = 0; i < 160; i++) { const a = Math.random() * 6.28, v = 1 + Math.random() * 5; this.sparks.push({ x: GX, y: 100, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 2, life: 50 + Math.random() * 60, col: `hsl(${Math.floor(Math.random() * 360)},100%,65%)` }); }
     for (let i = 0; i < (tier === 'secret' ? 70 : 36); i++) { const a = Math.random() * 6.28, v = 0.8 + Math.random() * 2.8; this.sparks.push({ x: GX, y: 100, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1, life: 30 + Math.random() * 40, col: cols[i % cols.length] }); } },
   keeper() { return this.touch() ? { x: 58, y: 162 } : { x: 24, y: 162 } },
   // ---------- drawing (pixel layer) ----------
@@ -3810,6 +3831,7 @@ const SHOP_SCREEN = {
   drawIcon(ctx, kind, it, x, y, cid) {
     const t = GAME.t;
     if (it.gacha) { R(ctx, x + 2, y + 1, 10, 7, 'rgba(200,230,255,0.35)'); R(ctx, x + 1, y + 1, 12, 1, '#c8e8ff'); for (let i = 0; i < 4; i++) R(ctx, x + 3 + (i * 3 + Math.floor(t / 10)) % 8, y + 3 + (i % 2) * 2, 2, 2, ['#ff4a4a', '#ffd040', '#4ac8ff', '#c04aff'][i]); R(ctx, x + 2, y + 8, 10, 5, '#c4121a'); R(ctx, x + 6, y + 9, 2, 2, '#ffd040'); return; }
+    if (it.ultra && !SHOP.owns(cid, kind, it.id)) { const h = (t * 8) % 360; R(ctx, x + 1, y + 1, 12, 12, '#1a0a10'); R(ctx, x + 3, y + 3, 8, 8, `hsl(${h},100%,30%)`); R(ctx, x + 5, y + 4, 4, 1, `hsl(${h},100%,75%)`); R(ctx, x + 8, y + 5, 1, 2, `hsl(${h},100%,75%)`); R(ctx, x + 6, y + 7, 2, 1, `hsl(${h},100%,75%)`); R(ctx, x + 6, y + 9, 2, 1, `hsl(${h},100%,75%)`); return; }
     if (it.secret && !SHOP.owns(cid, kind, it.id)) { R(ctx, x + 2, y + 2, 10, 10, '#2a1c30'); const h = (t * 4) % 360; R(ctx, x + 5, y + 3, 4, 1, `hsl(${h},100%,70%)`); R(ctx, x + 8, y + 4, 1, 2, `hsl(${h},100%,70%)`); R(ctx, x + 6, y + 6, 2, 2, `hsl(${h},100%,70%)`); R(ctx, x + 6, y + 9, 2, 2, `hsl(${h},100%,70%)`); return; }
     if (kind === 'fx') { const c1 = it.id === 'base' ? ((typeof FXCOL !== 'undefined' && FXCOL[FXSTYLE[cid]]) || '#fff') : skinCol(it, 0), c2 = it.id === 'base' ? '#ffffff' : skinCol(it, 1);
       R(ctx, x + 4, y + 1, 6, 1, c2); R(ctx, x + 2, y + 2, 10, 2, c1); R(ctx, x + 1, y + 4, 12, 4, c1); R(ctx, x + 3, y + 8, 8, 2, c1); R(ctx, x + 5, y + 10, 4, 2, c1); R(ctx, x + 6, y + 12, 2, 1, c1); R(ctx, x + 3, y + 4, 3, 2, c2);
@@ -3832,10 +3854,10 @@ const SHOP_SCREEN = {
   drawGacha(ctx) { // capsule machine window over the product panel
     const GX = this.gx(), G = this.gacha, t = GAME.t, mx = GX;
     R(ctx, 124, 20, 194, 120, 'rgba(10,4,8,0.95)'); R(ctx, 124, 20, 194, 1, '#c8a050'); R(ctx, 124, 139, 194, 1, '#c8a050');
-    const shakeLen = G.res ? { common: 20, rare: 36, legend: 56, secret: 90 }[G.res.tier] : 20, tier = G.res ? G.res.tier : 'common';
-    const tcol = tier === 'secret' ? `hsl(${(t * 8) % 360},100%,60%)` : tier === 'legend' ? '#ffc020' : tier === 'rare' ? '#5ab4ff' : '#e8e8e8';
+    const shakeLen = G.res ? { common: 20, rare: 36, legend: 56, secret: 90, ultra: 140 }[G.res.tier] : 20, tier = G.res ? G.res.tier : 'common';
+    const tcol = tier === 'ultra' ? `hsl(${(t * 14) % 360},100%,62%)` : tier === 'secret' ? `hsl(${(t * 8) % 360},100%,60%)` : tier === 'legend' ? '#ffc020' : tier === 'rare' ? '#5ab4ff' : '#e8e8e8';
     if (G.ph === 'reveal' || G.ph === 'open') { // light rays + revealed item
-      const rays = tier === 'secret' ? 12 : tier === 'legend' ? 10 : 6; ctx.save(); ctx.globalAlpha = 0.25; for (let i = 0; i < rays; i++) { const a = i / rays * 6.28 + t * 0.02; ctx.fillStyle = tcol; ctx.beginPath(); ctx.moveTo(mx, 80); ctx.lineTo(mx + Math.cos(a) * 90, 80 + Math.sin(a) * 90); ctx.lineTo(mx + Math.cos(a + 0.18) * 90, 80 + Math.sin(a + 0.18) * 90); ctx.fill(); } ctx.restore();
+      const rays = tier === 'ultra' ? 18 : tier === 'secret' ? 12 : tier === 'legend' ? 10 : 6; ctx.save(); ctx.globalAlpha = 0.25; for (let i = 0; i < rays; i++) { const a = i / rays * 6.28 + t * 0.02; ctx.fillStyle = tcol; ctx.beginPath(); ctx.moveTo(mx, 80); ctx.lineTo(mx + Math.cos(a) * 90, 80 + Math.sin(a) * 90); ctx.lineTo(mx + Math.cos(a + 0.18) * 90, 80 + Math.sin(a + 0.18) * 90); ctx.fill(); } ctx.restore();
       if (G.ph === 'open') { ctx.save(); ctx.globalAlpha = 1 - G.t / 14; R(ctx, 124, 20, 194, 120, '#ffffff'); ctx.restore(); }
       if (G.ph === 'reveal' && G.res) { const k = Math.min(1, G.t / 10), s = 2 + (1 - k) * 1.5; R(ctx, mx - 22, 56, 44, 44, '#120806'); R(ctx, mx - 23, 55, 46, 1, tcol); R(ctx, mx - 23, 100, 46, 1, tcol); R(ctx, mx - 23, 55, 1, 46, tcol); R(ctx, mx + 22, 55, 1, 46, tcol);
         ctx.save(); ctx.translate(mx - 7 * s, 78 - 7 * s); ctx.scale(s, s); this.drawIcon(ctx, G.res.kind, G.res.it, 0, 0, CHARACTERS[this.ci].id); ctx.restore(); }
@@ -3851,10 +3873,11 @@ const SHOP_SCREEN = {
     R(ctx, mx - 22, 104, 16, 10, '#120406'); // output chute
     if (G.ph === 'drop' || G.ph === 'shake') { const dy = G.ph === 'drop' ? Math.min(1, G.t / 16) : 1, bounce = G.ph === 'drop' && G.t > 16 ? -Math.sin((G.t - 16) / 8 * Math.PI) * 4 : 0, sh = G.ph === 'shake' ? Math.sin(G.t * (1.2 + G.t / shakeLen)) * (1 + G.t / shakeLen * 3) : 0;
       const cx = mx - 14 + sh, cy = 92 + dy * 18 + bounce; R(ctx, cx - 6, cy - 6, 12, 6, tcol); R(ctx, cx - 6, cy, 12, 6, '#f4f4f4'); R(ctx, cx - 6, cy - 1, 12, 1, '#2a2a30'); R(ctx, cx - 4, cy - 5, 3, 1, 'rgba(255,255,255,0.8)');
-      if (G.ph === 'shake' && (tier === 'legend' || tier === 'secret') && G.t % 3 === 0) this.sparks.push({ x: cx, y: cy, vx: (Math.random() - 0.5) * 2, vy: -Math.random() * 2, life: 20, col: tcol }); }
+      if (G.ph === 'shake' && (tier === 'legend' || tier === 'secret' || tier === 'ultra') && G.t % (tier === 'ultra' ? 1 : 3) === 0) this.sparks.push({ x: cx, y: cy, vx: (Math.random() - 0.5) * 2, vy: -Math.random() * 2, life: 20, col: tcol }); }
   },
   draw(ctx) {
     const t = GAME.t, ch = CHARACTERS[this.ci], kind = this.kind(), L = this.list(), it = L[this.sel] || L[0];
+    this.qx = this.quake > 0 ? (Math.random() - 0.5) * Math.min(10, this.quake / 6) : 0; this.qy = this.quake > 0 ? (Math.random() - 0.5) * Math.min(8, this.quake / 8) : 0; ctx.save(); ctx.translate(Math.round(this.qx), Math.round(this.qy));
     ctx.drawImage(this.bgCanvas(), 0, 0);
     const lx = 62 + Math.sin(t * 0.02) * 3; R(ctx, 62, 0, 1, 8, '#333'); R(ctx, lx - 5, 8, 10, 4, '#c8a050'); R(ctx, lx - 2, 12, 4, 2, '#fff0b0');
     ctx.save(); ctx.globalAlpha = 0.12 + Math.sin(t * 0.05) * 0.02; ctx.fillStyle = '#ffd890'; ctx.beginPath(); ctx.moveTo(lx - 3, 13); ctx.lineTo(lx + 3, 13); ctx.lineTo(lx + 40, 120); ctx.lineTo(lx - 40, 120); ctx.fill(); ctx.restore();
@@ -3895,7 +3918,7 @@ const SHOP_SCREEN = {
     L.forEach((c, i) => { const p = this.cardPos(i); if (p.row < 0 || p.row > 2) return;
       const on = i === this.sel && this.focus === 2, rar = this.rarity(c), own = SHOP.owns(cid, kind, c.id), eq = this.isEquipped(cid, kind, c), deal = SHOP.dealOf(cid, kind, c);
       const sx = on && this.shakeT > 0 ? Math.round(Math.sin(this.shakeT * 1.6) * 2) : 0, x = p.x + sx, y = p.y - (on ? 2 : 0);
-      const edge = rar === 'secret' ? `hsl(${(t * 6 + i * 40) % 360},100%,62%)` : rar === 'gacha' ? `hsl(${(t * 3) % 360},90%,60%)` : rar === 'legend' ? `hsl(${45 + Math.sin(t * 0.1) * 8},100%,${55 + Math.sin(t * 0.2) * 12}%)` : rar === 'rare' ? '#5ab4ff' : '#8a8a8a';
+      const edge = rar === 'ultra' ? `hsl(${(t * 12 + i * 30) % 360},100%,60%)` : rar === 'secret' ? `hsl(${(t * 6 + i * 40) % 360},100%,62%)` : rar === 'gacha' ? `hsl(${(t * 3) % 360},90%,60%)` : rar === 'legend' ? `hsl(${45 + Math.sin(t * 0.1) * 8},100%,${55 + Math.sin(t * 0.2) * 12}%)` : rar === 'rare' ? '#5ab4ff' : '#8a8a8a';
       R(ctx, x + 1, y + 2, 60, 29, 'rgba(0,0,0,0.45)'); R(ctx, x, y, 60, 29, on ? '#3a2418' : rar === 'secret' && !own ? '#1c1424' : '#24140f'); R(ctx, x, y, 60, 1, edge); R(ctx, x, y + 28, 60, 1, edge); R(ctx, x, y, 1, 29, edge); R(ctx, x + 59, y, 1, 29, edge);
       if (on) { R(ctx, x - 1, y - 1, 62, 1, '#fff'); R(ctx, x - 1, y + 29, 62, 1, '#fff'); R(ctx, x - 1, y - 1, 1, 31, '#fff'); R(ctx, x + 60, y - 1, 1, 31, '#fff'); }
       R(ctx, x + 3, y + 3, 16, 16, '#120806'); this.drawIcon(ctx, kind, c, x + 4, y + 4, cid);
@@ -3919,10 +3942,18 @@ const SHOP_SCREEN = {
     if (this.song >= 0) { R(ctx, 124, 20, 194, 120, 'rgba(10,4,6,0.94)'); R(ctx, 124, 20, 194, 1, '#c8a050'); R(ctx, 124, 139, 194, 1, '#c8a050');
       const a = t * 0.12; R(ctx, 132, 40, 40, 40, '#111'); for (let r2 = 18; r2 > 4; r2 -= 3) { ctx.strokeStyle = r2 % 2 ? '#222' : '#1a1a1a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(152, 60, r2, 0, 7); ctx.stroke(); }
       R(ctx, 148, 56, 8, 8, '#c4121a'); R(ctx, 152 + Math.cos(a) * 14, 60 + Math.sin(a) * 14, 2, 2, '#999'); R(ctx, 171, 38, 2, 20, '#aaa'); R(ctx, 160, 56, 12, 2, '#aaa'); }
+    ctx.restore();
   },
   boxX() { return this.keeper().x + 22; },
   // ---------- text (full-res UI layer) ----------
   ui() {
+    const ox0 = UI.ox, oy0 = UI.oy; UI.ox += (this.qx || 0) * UI.s; UI.oy += (this.qy || 0) * UI.s; try { this.uiInner(); } finally { UI.ox = ox0; UI.oy = oy0; }
+    if (this.rainbow > 0) { const t = GAME.t, k = this.rainbow / 200, c = UI.ctx; // rainbow light flooding the whole screen
+      c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(0.55, k * 0.8) * (0.6 + 0.4 * Math.sin(t * 0.5)); c.fillStyle = `hsl(${(t * 18) % 360},100%,55%)`; c.fillRect(0, 0, c.canvas.width, c.canvas.height);
+      const cx = UI.ox + this.gx() * UI.s, cy = UI.oy + 80 * UI.s; c.globalAlpha = Math.min(0.5, k); for (let i = 0; i < 24; i++) { const a = i / 24 * 6.28 + t * 0.04; c.fillStyle = `hsl(${(i * 15 + t * 10) % 360},100%,60%)`; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(a) * 2000, cy + Math.sin(a) * 2000); c.lineTo(cx + Math.cos(a + 0.12) * 2000, cy + Math.sin(a + 0.12) * 2000); c.fill(); }
+      c.restore(); if (this.rainbow > 40) UI.text('ULTRA SECRET!!!', W / 2, 90 + Math.sin(t * 0.3) * 3, { size: 13, align: 'center', color: `hsl(${(t * 14) % 360},100%,70%)`, stroke: 2, strokeColor: '#000', alpha: Math.min(1, (this.rainbow - 40) / 30) }); }
+  },
+  uiInner() {
     const t = GAME.t, ch = CHARACTERS[this.ci], kind = this.kind(), L = this.list(), it = L[this.sel] || L[0], tch = this.touch();
     const neon = (t % 300 > 280 && t % 7 < 3) ? 0.25 : 1;
     UI.text('DEVIL', 8, 8, { size: 6, color: '#ff4a8a', alpha: neon, stroke: 1, strokeColor: '#5a0a2a' }); UI.text('MART', 46, 8, { size: 6, color: '#4ae0ff', alpha: neon, stroke: 1, strokeColor: '#0a3a5a' });
@@ -3943,7 +3974,7 @@ const SHOP_SCREEN = {
         const lines = wrapText(lock ? '???' : c.th, 4.3, 37).slice(0, 2); lines.forEach((ln, j) => UI.text(ln, p.x + sx + 22, y + 7 + j * 6.5, { size: 4.3, color: lock ? `hsl(${(t * 6) % 360},100%,75%)` : on ? '#fff' : '#ddd' }));
         if (eq) UI.text('ใส่อยู่', p.x + sx + 48, y + 1.5, { size: 3.6, align: 'center', color: '#fff', shadow: false });
         else if (own && !c.gacha) UI.text(c.id === 'jukebox' ? 'เปิด' : 'มีแล้ว', p.x + sx + 50, y + 1.5, { size: 3.6, align: 'center', color: '#fff', shadow: false });
-        if (lock) UI.text('ซีเครท · กาชา', p.x + sx + 57, y + 23, { size: 3.6, align: 'right', color: `hsl(${(t * 6 + 120) % 360},100%,72%)` });
+        if (lock) UI.text(c.ultra ? 'อัลตร้า · กาชา' : 'ซีเครท · กาชา', p.x + sx + 57, y + 23, { size: 3.6, align: 'right', color: `hsl(${(t * 6 + 120) % 360},100%,72%)` });
         else if (!own || c.gacha) { const pr = c.gacha ? this.gachaCost() : SHOP.priceOf(ch.id, kind, c), poor = (SAVE.data.wallet || 0) < pr, blink = on && this.shakeT > 0 && t % 4 < 2;
           if (pr !== c.price) UI.text(String(c.price), p.x + sx + 57, y + 17.5, { size: 3.4, align: 'right', color: '#9a8a80', shadow: false });
           if (pr !== c.price) UI.rect(p.x + sx + 57 - UI.width(String(c.price), 3.4), y + 17.5, UI.width(String(c.price), 3.4), 0.4, '#ff6a6a');
@@ -3974,13 +4005,27 @@ const SHOP_SCREEN = {
   gachaUI() {
     const GX = this.gx(), G = this.gacha, t = GAME.t, ch = CHARACTERS[this.ci];
     UI.text('ตู้กาชาปีศาจ', GX, 28, { size: 6, align: 'center', color: '#ffd040' });
-    if (G.ph === 'idle') { UI.text('หมุนให้ ' + ch.th + ' · ● ' + this.gachaCost(), GX, 125, { size: 4.6, align: 'center', color: '#fff' }); UI.text('ธรรมดา 55% · หายาก 30% · ตำนาน 12% · ซีเครท ' + (SHOP.level() >= 4 ? 5 : 3) + '%', GX, 133, { size: 3.4, align: 'center', color: '#aaa' }); }
-    if (G.ph === 'reveal' && G.res) { const r = G.res, tl = { common: 'ธรรมดา', rare: 'หายาก', legend: 'ตำนาน!', secret: 'SECRET!!' }[r.tier], col = r.tier === 'secret' ? `hsl(${(t * 8) % 360},100%,65%)` : r.tier === 'legend' ? '#ffd040' : r.tier === 'rare' ? '#7ac8ff' : '#ffffff';
-      UI.text(tl, GX, 46, { size: r.tier === 'secret' ? 9 : 6.5, align: 'center', color: col, stroke: 1, strokeColor: '#000' });
+    if (G.ph === 'idle') { UI.text('หมุนให้ ' + ch.th + ' · ● ' + this.gachaCost(), GX, 125, { size: 4.6, align: 'center', color: '#fff' }); UI.text('ธรรมดา 55% · หายาก 30% · ตำนาน 12% · ซีเครท ' + (SHOP.level() >= 4 ? 5 : 3) + '% · อัลตร้า ' + (SHOP.level() >= 4 ? 1 : 0.5) + '%', GX, 133, { size: 3.4, align: 'center', color: '#aaa' }); }
+    if (G.ph === 'reveal' && G.res) { const r = G.res, tl = { common: 'ธรรมดา', rare: 'หายาก', legend: 'ตำนาน!', secret: 'SECRET!!', ultra: 'ULTRA SECRET!!!' }[r.tier], col = r.tier === 'ultra' ? `hsl(${(t * 14) % 360},100%,65%)` : r.tier === 'secret' ? `hsl(${(t * 8) % 360},100%,65%)` : r.tier === 'legend' ? '#ffd040' : r.tier === 'rare' ? '#7ac8ff' : '#ffffff';
+      UI.text(tl, GX, 46, { size: r.tier === 'ultra' ? 8 : r.tier === 'secret' ? 9 : 6.5, align: 'center', color: col, stroke: 1, strokeColor: '#000' });
       UI.text(r.it.th, GX, 108, { size: 5.5, align: 'center', color: '#fff' });
       UI.text(r.dup ? 'ซ้ำ! คืน ● ' + r.refund : 'ใหม่! (' + ({ fx: 'เอฟเฟกต์', weapon: 'อาวุธ', hat: 'หมวก', outfit: 'ชุด/สี', special: 'พิเศษ' })[r.kind] + ')', GX, 117, { size: 4.4, align: 'center', color: r.dup ? '#ffb070' : '#7aff7a' });
       if (G.t > 30) UI.text('ยืนยัน = หมุนอีก (● ' + this.gachaCost() + ') · B = กลับ', GX, 131, { size: 3.8, align: 'center', color: '#ccc' }); }
   },
+};
+
+// ---- ULTRA SECRET weapon in play: red chainsaw — every swing revs with red spark rings, every hit +2 damage ----
+const ULTRA_FX = {
+  bonus(p) { return p && p.ch && SHOP.ultraOf(p.ch.id) ? 2 : 0; },
+  front(p) { const ab = p.attackBox && p.attackBox(); return ab ? [ab.x + ab.w / 2, ab.y + ab.h / 2] : [p.cx + p.face * 14, p.cy]; },
+  onAttack(p, g) { if (!this.bonus(p)) return; p.sawN = (p.sawN || 0) + 1; AU.sfx('saw'); g.shake(2); const [fx, fy] = this.front(p);
+    for (let i = 0; i < 14; i++) { const a = i / 14 * 6.28; g.particle(fx + Math.cos(a) * 9, fy + Math.sin(a) * 9, -Math.sin(a) * 2.4 * p.face + p.face * 0.8, Math.cos(a) * 2.4, 12, i % 2 ? '#ff2a3a' : '#ffd040', 1, 0); } // spinning saw ring
+    for (let i = 0; i < 8; i++) g.particle(fx, fy, p.face * rand(1.5, 5), rand(-3, 0.5), randi(10, 18), i % 3 ? '#ff4a4a' : '#ffffff', 1, 0.12);
+    if (p.sawN % 3 === 0) g.popText('VRRRM!', p.cx + p.face * 16, p.y - 6, '#ff3a3a', 34, 1.1); },
+  onHit(p, g, x, y) { if (!this.bonus(p)) return; g.shake(4); g.hitstop = Math.max(g.hitstop || 0, 5); AU.sfx('devilsaw');
+    for (let i = 0; i < 18; i++) { const a = Math.random() * 6.28, v = rand(1.5, 4.5); g.particle(x, y, Math.cos(a) * v, Math.sin(a) * v - 1, randi(14, 26), i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? '#ff2a3a' : '#ffb030', 1 + (i % 2), 0.1); }
+    g.popText('+2', x + rand(-4, 4), y - 12, '#ff4a4a', 28, 0.9); },
+  tick(p, g) { if (!(p.attackT > 0) || !this.bonus(p) || g.t % 2) return; const [fx, fy] = this.front(p); g.particle(fx + rand(-6, 6), fy + rand(-4, 4), p.face * rand(0.5, 2), rand(-1, 0.5), 8, g.t % 4 ? '#ff3a3a' : '#ffd040', 1, 0); },
 };
 
 // ---------- Physics body movement against the tilemap ----------
@@ -4171,7 +4216,7 @@ class Player {
     }
     // attack
     if (ctl && I.pressed.attack && this.attackCD <= 0 && !this.diving) {
-      this.attackT = this.ch.atkT || 15; this.attackCD = this.devil ? this.ch.devilCd : this.ch.cd; this.hitSet.clear();
+      this.attackT = this.ch.atkT || 15; this.attackCD = this.devil ? this.ch.devilCd : this.ch.cd; this.hitSet.clear(); if (typeof ULTRA_FX !== 'undefined') ULTRA_FX.onAttack(this, g);
       AU.sfx(this.devil ? this.ch.devilSfx : this.ch.sfx);
       // air moves: up+attack = launcher, down+attack (air) = dive slam, otherwise a 3-hit air string ending in a spike
       let kind = null; this.launchBoost = false;
@@ -4202,6 +4247,7 @@ class Player {
       } else { this.holdT = 0; this.holdUsed = false; }
     }
     if (this.devil && g.t % 3 === 0 && typeof SHOP !== 'undefined' && SHOP.hasAura(this.ch.id)) { g.particle(this.x + rand(-4, this.w + 4), this.y + rand(0, this.h), rand(-0.3, 0.3), rand(-1.2, -0.4), randi(20, 34), Math.random() < 0.5 ? '#ffe070' : '#fff4b0', 1, -0.01); if (g.t % 9 === 0) g.particle(this.cx, this.y + this.h, rand(-1.5, 1.5), -0.5, 24, '#ffc020', 2, -0.02); }
+    if (typeof ULTRA_FX !== 'undefined') ULTRA_FX.tick(this, g);
     if (this.diving) { if (!ctl) this.diving = false; else { this.vy = 7.5; this.vx = 0; this.inv = Math.max(this.inv, 2); if (g.t % 2 === 0) g.particle(this.cx + rand(-3, 3), this.y, 0, -1.5, 10, arcColOf(this, this.devil ? this.ch.devilArc : this.ch.arc), 1, 0); } }
     // movement / collisions
     const wasGround = this.onGround, preVy = this.vy;
@@ -7192,7 +7238,7 @@ class Session {
     this.player = P; ab = P.attackBox();
     for (const e of this.enemies) {
       if (e.dead || !e.active || P.dead) continue;
-      if (ab && overlap(ab, e) && !P.hitSet.has(e)) { P.hitSet.add(e); rumble(0.05, 0.3, 45, padOf(P)); e.hit(this, P.devil ? 99 : P.ch.dmg + P.airBonus(), P.cx, !!P.devil); P.onAirHit(this, e, false); this.hitstop = 3; if (P.devil && P.ch.heavy) { this.hitstop = P.ycombo === 2 ? 9 : 6; this.shake(P.ycombo === 2 ? 10 : 5); this.blood(e.x + e.w / 2, e.y + e.h / 2, 30, null, P.face); } if (P.devil && P.ch.gore) this.blood(e.x + e.w / 2, e.y + e.h / 2, 26, null, P.face); P.leechHit(this); continue; }
+      if (ab && overlap(ab, e) && !P.hitSet.has(e)) { P.hitSet.add(e); rumble(0.05, 0.3, 45, padOf(P)); e.hit(this, P.devil ? 99 : P.ch.dmg + P.airBonus() + ULTRA_FX.bonus(P), P.cx, !!P.devil); ULTRA_FX.onHit(P, this, e.x + e.w / 2, e.y + e.h / 2); P.onAirHit(this, e, false); this.hitstop = 3; if (P.devil && P.ch.heavy) { this.hitstop = P.ycombo === 2 ? 9 : 6; this.shake(P.ycombo === 2 ? 10 : 5); this.blood(e.x + e.w / 2, e.y + e.h / 2, 30, null, P.face); } if (P.devil && P.ch.gore) this.blood(e.x + e.w / 2, e.y + e.h / 2, 26, null, P.face); P.leechHit(this); continue; }
       if (!overlap(P, e)) continue;
       if (P.dashT > 0 && !P.hitSet.has(e)) { P.hitSet.add(e); e.hit(this, P.devil ? 99 : P.ch.dmg, P.cx, !!P.devil); continue; }
       if (P.devil) { e.kill(this, P.cx); continue; }
@@ -7204,7 +7250,7 @@ class Session {
     const B = this.boss;
     if (B && this.phase === 'boss' && !P.dead) {
       const hb = B.hurtbox();
-      if (ab && overlap(ab, hb) && !P.hitSet.has(B)) { rumble(0.15, 0.45, 60, padOf(P)); if (B.hit((P.devil ? P.ch.devilDmg + (P.ch.heavy && P.ycombo === 2 ? 2 : 0) : P.ch.dmg) + P.airBonus(), P.cx)) { P.hitSet.add(B); P.onAirHit(this, B, true); if (P.devil && P.ch.heavy) { this.hitstop = P.ycombo === 2 ? 10 : 6; this.shake(P.ycombo === 2 ? 12 : 6); this.blood(B.cx, B.cy, 30, null, P.face); } P.leechHit(this); if (P.devil && P.ch.gore) this.blood(P.cx + P.face * 18, P.cy, 22, null, P.face); } }
+      if (ab && overlap(ab, hb) && !P.hitSet.has(B)) { rumble(0.15, 0.45, 60, padOf(P)); if (B.hit((P.devil ? P.ch.devilDmg + (P.ch.heavy && P.ycombo === 2 ? 2 : 0) : P.ch.dmg) + P.airBonus() + ULTRA_FX.bonus(P), P.cx)) { P.hitSet.add(B); ULTRA_FX.onHit(P, this, B.cx, B.cy); P.onAirHit(this, B, true); if (P.devil && P.ch.heavy) { this.hitstop = P.ycombo === 2 ? 10 : 6; this.shake(P.ycombo === 2 ? 12 : 6); this.blood(B.cx, B.cy, 30, null, P.face); } P.leechHit(this); if (P.devil && P.ch.gore) this.blood(P.cx + P.face * 18, P.cy, 22, null, P.face); } }
       if (overlap(P, hb)) {
         if (P.dashT > 0) { if (!P.hitSet.has(B) && B.hit(P.devil ? 2 : 1, P.cx)) P.hitSet.add(B); }
         else if (P.vy > 0.5 && P.y + P.h - P.vy <= hb.y + 6 && !B.untouchable) { B.hit(1, P.cx); P.vy = -4.6; AU.sfx('stomp'); P.airDash = true; }
