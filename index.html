@@ -4643,6 +4643,7 @@ const GACHA_SCREEN = {
     const dx0 = mx - 46, dw = 92, dy0 = 40, dh = 58;
     R(ctx, dx0 - 3, dy0 - 2, dw + 6, dh + 4, '#a8acb8'); R(ctx, dx0 - 2, dy0 - 1, dw + 4, dh + 2, '#d8dce8');
     R(ctx, dx0, dy0, dw, dh, '#2a3a4a');
+    if (!this.caps) this.makeCaps();
     for (const c of this.caps) { const jx = spin ? Math.sin(t * 0.6 + c.a * 3) * 3 : 0, jy = spin ? -Math.abs(Math.sin(t * 0.5 + c.a * 2)) * 6 : 0; this.cap(ctx, c.x + jx, c.y + jy, 5.5, c.c, c.a + (spin ? t * 0.2 : 0)); }
     ctx.save(); ctx.globalAlpha = 0.22; ctx.fillStyle = '#cfefff'; ctx.fillRect(dx0, dy0, dw, dh); ctx.globalAlpha = 0.45; ctx.fillStyle = '#ffffff';
     for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(dx0 + 10 + i * 9, dy0); ctx.lineTo(dx0 + 16 + i * 9, dy0); ctx.lineTo(dx0 + i * 9 - 10, dy0 + dh); ctx.lineTo(dx0 + i * 9 - 16, dy0 + dh); ctx.fill(); } ctx.restore();
@@ -7950,6 +7951,11 @@ class Session {
     else { let tx = clamp(fx - W * (this.players.length > 1 ? 0.5 : 0.42) + (this.players.length > 1 ? 0 : P.face * 16 + clamp(P.vx * 8, -24, 24)), 0, this.lvl.width - W); if (this.camMax != null) tx = Math.min(tx, this.camMax); if (this.camMin != null) tx = Math.max(tx, this.camMin); this.camX += (tx - this.camX) * 0.12; }
     { const top = Math.min(...this.players.filter(q => !q.dead).map(q => q.y), P.y), ty = clamp(top - 50, 0, TS * MAP_H - H); this.camY += (ty - this.camY) * 0.08; }
     if (this.players.length > 1) for (const q of this.players) if (!q.dead) q.x = clamp(q.x, this.camX + 2, this.camX + W - q.w - 2);
+    if (this.players.length > 1 && !this.arenaLock && !this.cut) { // co-op catch-up: a partner stuck at the left edge while someone waits at the right edge warps forward
+      const live = this.players.filter(q => !q.dead), lead = live.reduce((m, q) => (!m || q.x > m.x ? q : m), null);
+      for (const q of live) { const pinned = lead && q !== lead && q.x <= this.camX + 4 && lead.x >= this.camX + W - lead.w - 6; q.behindT = pinned ? (q.behindT || 0) + 1 : 0;
+        if (q.behindT > 150 && lead.onGround) { q.behindT = 0; for (let i = 0; i < 14; i++) this.particle(q.cx, q.cy, rand(-2, 2), rand(-2, 1), 20, '#c8d8ff', 1, 0); q.x = lead.x - 14 * lead.face; q.y = lead.y - 6; q.vx = 0; q.vy = 0; q.inv = Math.max(q.inv || 0, 60);
+          AU.sfx('teleport'); this.popText('P' + (q.pid || '') + ' ตามมาแล้ว!', q.cx, q.y - 10, '#9ad8ff', 60); for (let i = 0; i < 14; i++) this.particle(q.cx, q.cy, rand(-2, 2), rand(-2, 1), 20, '#ffffff', 1, 0); } } }
     if (this.mode === 'endless') this.updateEndless();
     // boss phases
     if (this.phase === 'run' && P.x > this.lvl.arenaX + 26 && !P.dead) this.startBoss();
