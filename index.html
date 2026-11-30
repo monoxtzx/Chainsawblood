@@ -3443,6 +3443,7 @@ const WGEO = {
   angel: (o, hx, hy) => o.pose === 'atk' || o.pose === 'atk2' ? [hx - 8, hy, hx + 14, hy] : [hx + 0.5, hy + 4, hx + 0.5, hy - 16],
   asa: (o, hx, hy) => o.pose === 'atk' ? [hx + 1, hy, hx + 20, hy - 1.5] : o.pose === 'atk2' ? [hx + 1, hy + 0.5, hx + 15, hy + 11] : o.pose === 'wind' ? [hx, hy, hx - 13, hy - 7] : o.pose === 'over' ? [hx, hy, hx - 7, hy - 16] : [hx + 0.5, hy + 1, hx - 9, hy + 11],
 };
+WGEO.denji = (o, hx, hy) => o.pose === 'atk' || o.pose === 'punch' || o.pose === 'atk2' || o.pose === 'smash' ? [hx + 1, hy, hx + 17, hy - 1.5] : o.pose === 'kick' || o.pose === 'flykick' ? [hx, hy, hx + 8, hy - 8] : WGEO.aki(o, hx, hy);
 const swordFn = (geo, style, orig) => (H, o, f) => { if (geo === 'angel' && !(f && f.gold) && style !== 'redsaw') { if (orig) orig(H, o, f); return; } const [hx, hy] = o.hf, g = WGEO[geo](o, hx, hy); if (g) { WSTYLE[style](H, g[0], g[1], g[2], g[3], f); WFX.run(style, H, g[0], g[1], g[2], g[3], f); } };
 const hammerFn = (style, big) => (H, o) => { const u = H.u, s = big ? u * 1.6 : u, hx = H.X(o.hf[0]), hy = H.Y(o.hf[1]), F0 = HSTYLE[style], F = (c, gx, gy, x, y, sc, a) => { F0(c, gx, gy, x, y, sc, a); WFX.hammer(style, c, gx, gy, x, y, sc, a); };
   if (o.pose === 'windup') F(H.c, hx, hy, hx - (big ? 9 : 7) * u, hy - (big ? 9 : 6) * u, s, -2.4);
@@ -3470,8 +3471,8 @@ const WLOOKS = {
   angel: () => { const orig = AL.angel.weapon; return [[AL.angel, ws => swordFn('angel', ws.style, orig)]]; },
   asa: () => [[AL.asa, ws => swordFn('asa', ws.style)], [AL.yoru, ws => swordFn('asa', ws.style)]],
   power: () => [[AL.power, ws => ws.hammer ? hammerFn(ws.hammer, false) : swordFn('aki', ws.style)], [AL.powerD, ws => ws.hammer ? hammerFn(ws.hammer, true) : swordFn('aki', ws.style)]],
-  denji: () => [[AL.denji, ws => swordFn('aki', ws.style)]],
-  reze: () => [[AL.reze, ws => swordFn('aki', ws.style)]],
+  denji: () => [[AL.denji, ws => swordFn('denji', ws.style)]],
+  reze: () => [[AL.reze, ws => swordFn('denji', ws.style)]],
   himeno: () => [[AL.himeno, ws => swordFn('aki', ws.style)]],
 };
 // bunny-girl costume: a real costume (different clothing shapes), adult women only
@@ -3583,8 +3584,9 @@ SHOP.costumeOf = cid => { if (cid === 'pup' || typeof AL === 'undefined' || !AL[
   if (id === 'bunny') return SHOP.BUNNY_OK.includes(cid) ? (cid === 'asa' ? SHOP.BUNNY_ASA : SHOP.BUNNY) : null; return SHOP.COSTUMES.find(c => c.id === id) || null; };
 SHOP.costumeHead = (cs, cid) => !cs ? null : typeof cs.head === 'function' ? cs.head(cid) : cs.head || null;
 SHOP.carOf = cid => { const id = (((SAVE.data && SAVE.data.equip) || {})[cid] || {}).car; return cid === 'kobeni' && id ? SHOP.WEAPONS.kobeniCars.find(w => w.id === id) || null : null; };
-SHOP.weaponOf = cid => { const id = (((SAVE.data && SAVE.data.equip) || {})[cid] || {}).weapon; if (!id || id === 'base') return null; if (id === 'redsaw') return SHOP.ULTRA; return SHOP.WEAPONS[cid] ? SHOP.WEAPONS[cid].find(w => w.id === id) || null : null; };
-SHOP.ultraOf = cid => { const w = SHOP.weaponOf(cid); return !!(w && w.ultra) && SHOP.owns(cid, 'weapon', 'redsaw'); };
+SHOP.weaponOf = cid => { const id = (((SAVE.data && SAVE.data.equip) || {})[cid] || {}).weapon; if (!id || id === 'base') return null; if (id === 'redsaw') return SHOP.ULTRA; if (SHOP.ULTRAS && SHOP.ULTRAS[cid] && SHOP.ULTRAS[cid].id === id) return SHOP.ULTRAS[cid]; return SHOP.WEAPONS[cid] ? SHOP.WEAPONS[cid].find(w => w.id === id) || null : null; };
+SHOP.ultraOf = cid => { const w = SHOP.weaponOf(cid); return !!(w && w.ultra) && SHOP.owns(cid, 'weapon', w.id); };
+SHOP.redsawOf = cid => { const w = SHOP.weaponOf(cid); return w === SHOP.ULTRA && SHOP.owns(cid, 'weapon', 'redsaw'); };
 const POCHI_SKIN = { cache: {},
   orange(h) { const [hh, s, l] = OUTFIT.hexToHsl(h); return hh >= 12 && hh <= 42 && s > 0.5 && l > 0.3 && l < 0.78; },
   frames(kind, t) { if (!SPR.pup) return null; const hue = kind === 'gold' ? 46 : Math.floor((t || 0) / 3) % 12 * 30, key = kind + ':' + hue;
@@ -3609,7 +3611,7 @@ function withWeapon(ch, getter, ctx, kind) {
 }
 const PUP_RED = { cache: new WeakMap(), grey(h) { const [hh, s, l] = OUTFIT.hexToHsl(h); return s < 0.16 && l > 0.42 && l < 0.86; } };
 for (const ch of CHARACTERS) {
-  if (ch.id === 'pup' && ch.spr) { const sp0 = ch.spr; ch.spr = function () { const raw = sp0.call(this); if (!SHOP.ultraOf('pup')) return raw; if (!PUP_RED.cache.has(raw)) PUP_RED.cache.set(raw, OUTFIT.deep(raw, h => PUP_RED.grey(h), (h, s, l) => [356, 0.85, 0.22 + l * 0.42], new Map())); return PUP_RED.cache.get(raw); }; }
+  if (ch.id === 'pup' && ch.spr) { const sp0 = ch.spr; ch.spr = function () { const raw = sp0.call(this); if (SHOP.ultraOf('pup') && SHOP.weaponOf('pup').pupUltra) { if (!PUP_U.cache.has(raw)) { const a = OUTFIT.deep(raw, h => PUP_RED.grey(h), (h, s, l) => [44, 0.95, 0.34 + l * 0.45], new Map()); PUP_U.cache.set(raw, OUTFIT.deep(a, h => POCHI_SKIN.orange(h), (h, s, l) => [358, 0.88, 0.16 + l * 0.42], new Map())); } return PUP_U.cache.get(raw); } if (!SHOP.redsawOf('pup')) return raw; if (!PUP_RED.cache.has(raw)) PUP_RED.cache.set(raw, OUTFIT.deep(raw, h => PUP_RED.grey(h), (h, s, l) => [356, 0.85, 0.22 + l * 0.42], new Map())); return PUP_RED.cache.get(raw); }; }
   const s1 = ch.spr; if (s1) ch.spr = function () { return withWeapon(ch, s1, this, 's'); };
   const d1 = ch.devilSpr; if (d1 && WLOOKS[ch.id]) ch.devilSpr = function () { return withWeapon(ch, d1, this, 'd'); };
   const dp = ch.devilPortrait; if (dp && WLOOKS[ch.id]) ch.devilPortrait = function () { return withWeapon(ch, dp, this, 'dp'); };
@@ -3765,7 +3767,7 @@ SHOP.priceOf = (cid, kind, it) => { if (!it || !it.price) return 0; const d = SH
 SHOP.gachaRoll = cid => {
   const pool = SHOP.buyables(cid).map(e => ({ kind: e.kind, it: e.it, tier: e.it.price >= 400 ? 'legend' : e.it.price >= 251 ? 'rare' : 'common' }))
     .concat(SHOP.SECRET_FX.map(it => ({ kind: 'fx', it, tier: 'secret' })), SHOP.SECRET_HATS.map(it => ({ kind: 'hat', it, tier: 'secret' })), SHOP.SECRET_OUTFITS.map(it => ({ kind: 'outfit', it, tier: 'secret' })), SHOP.SECRET_TRAILS.map(it => ({ kind: 'special', it, tier: 'secret' })));
-  const vip = SHOP.level() >= 4; if (Math.random() * 100 < (vip ? 1 : 0.5)) { const k = SHOP.key(cid, 'weapon', 'redsaw'), dup = !!SAVE.data.owned[k]; if (!dup) SAVE.data.owned[k] = true; return { kind: 'weapon', it: SHOP.ULTRA, tier: 'ultra', dup, refund: dup ? 500 : 0 }; }
+  const vip = SHOP.level() >= 4; if (Math.random() * 100 < (vip ? 1 : 0.5)) { const U2 = SHOP.ULTRAS[cid], opts = [SHOP.ULTRA].concat(U2 ? [U2] : []), fresh = opts.filter(it => !SAVE.data.owned[SHOP.key(cid, 'weapon', it.id)]), it = (fresh.length ? fresh : opts)[Math.floor(Math.random() * (fresh.length || opts.length))], k = SHOP.key(cid, 'weapon', it.id), dup = !!SAVE.data.owned[k]; if (!dup) SAVE.data.owned[k] = true; return { kind: 'weapon', it, tier: 'ultra', dup, refund: dup ? 500 : 0 }; }
   const x = Math.random() * 100, want = x < (vip ? 5 : 3) ? 'secret' : x < 15 ? 'legend' : x < 45 ? 'rare' : 'common';
   const order = ['secret', 'legend', 'rare', 'common'], tiers = order.slice(order.indexOf(want)).concat(order.slice(0, order.indexOf(want)));
   for (const tr of tiers) { const P = pool.filter(p => p.tier === tr); if (P.length) { const g = P[Math.floor(Math.random() * P.length)], k = SHOP.key(cid, g.kind, g.it.id), dup = !!SAVE.data.owned[k];
@@ -3785,7 +3787,7 @@ const SHOP_TALK = {
   radio: ['วิทยุเก่าแต่เสียงดี เลือกเพลงได้เลย'],
   secretLock: 'ของซีเครทนี่ร้านไม่ขายนะ ต้องลุ้นจากตู้กาชาเท่านั้น!',
   deal: 'ดีลวันนี้! ลดแรงถึงเที่ยงคืนเท่านั้น รีบเลย~',
-  gacha: { pull: 'หมุนเลย~ ขอให้โชคดี (หรือไม่)', common: 'ของธรรมดา… ก็ยังดีกว่าไม่ได้นะ', rare: 'ของหายาก! ดวงดีนี่', legend: 'ตำนาน!!! หมูอิจฉาแล้ว!', secret: 'ซีเครท!!! หมูยังไม่เคยเห็นกับตาเลย!', ultra: 'อัลตร้าซีเครท!!!! เลื่อยยนต์โลหิต!! หมูขาสั่นแล้ว!!', dup: 'ซ้ำ! เดี๋ยวคืนเหรียญให้ครึ่งนึงนะ', vip: 'ลูกค้า VIP หมุนลด 20% เลย~' },
+  gacha: { pull: 'หมุนเลย~ ขอให้โชคดี (หรือไม่)', common: 'ของธรรมดา… ก็ยังดีกว่าไม่ได้นะ', rare: 'ของหายาก! ดวงดีนี่', legend: 'ตำนาน!!! หมูอิจฉาแล้ว!', secret: 'ซีเครท!!! หมูยังไม่เคยเห็นกับตาเลย!', ultra: 'อัลตร้าซีเครท!!!! หมูขาสั่นแล้ว!!', dup: 'ซ้ำ! เดี๋ยวคืนเหรียญให้ครึ่งนึงนะ', vip: 'ลูกค้า VIP หมุนลด 20% เลย~' },
   level: ['', 'ขาประจำแล้วเหรอ! ลดให้ 3% ทุกชิ้นเลย', 'เป็นเพื่อนกันแล้วนะ! ลด 6% ถาวร', 'คนสนิทของหมู! ลด 9% ไปเลย', 'VIP!!! ลด 12% + กาชาลด 20% + โอกาสซีเครทเพิ่ม!'],
   vipSecret: 'บอกความลับให้ก็ได้… จริงๆ หมูเป็นปีศาจกระปุกที่ไม่เคยมีใครทุบเลย ขอบคุณที่ไม่ทุบนะ',
 };
@@ -3823,7 +3825,7 @@ const SHOP_SCREEN = {
   q: [], cur: null, curT: 0, mood: 'idle', moodT: 0, idleT: 0, shown: 0, dwell: 0, commented: {},
   coinsFly: [], sold: null, shakeT: 0, jumpT: 0, sweepT: 0, sparks: [], walletShow: 0, leaving: 0, bg: null, prevSel: '', hearts: [], lvlFx: 0, gacha: null,
   lines(id) { return SHOP_LINES[id] || SHOP_LINES.denji; },
-  list() { const k = this.kind(), cid = CHARACTERS[this.ci].id; if (k === 'weapon') { const W2 = SHOP.WEAPONS[cid]; return [{ id: 'base', th: 'อาวุธเดิม', price: 0, desc: W2 ? 'อาวุธประจำตัว คุ้นมือที่สุด' : 'ตัวนี้สู้ด้วยพลังตัวเอง… แต่ถ้าโชคดีอาจได้เลื่อยยนต์โลหิตจากตู้กาชานะ' }].concat(W2 || [], cid === 'kobeni' ? SHOP.WEAPONS.kobeniCars : [], [SHOP.ULTRA]); }
+  list() { const k = this.kind(), cid = CHARACTERS[this.ci].id; if (k === 'weapon') { const W2 = SHOP.WEAPONS[cid]; return [{ id: 'base', th: 'อาวุธเดิม', price: 0, desc: W2 ? 'อาวุธประจำตัว คุ้นมือที่สุด' : 'ตัวนี้สู้ด้วยพลังตัวเอง… แต่ถ้าโชคดีอาจได้เลื่อยยนต์โลหิตจากตู้กาชานะ' }].concat(W2 || [], cid === 'kobeni' ? SHOP.WEAPONS.kobeniCars : [], [SHOP.ULTRA], SHOP.ULTRAS[cid] ? [SHOP.ULTRAS[cid]] : []); }
     if (k === 'fx') return SHOP.FX.concat(SHOP.SECRET_FX); if (k === 'hat') return SHOP.HATS.concat(SHOP.SECRET_HATS);
     if (k === 'outfit') return SHOP.OUTFITS.concat(SHOP.costumesFor(cid), SHOP.SECRET_OUTFITS);
     return [SHOP.GACHA].concat(SHOP.SPECIAL, SHOP.TRAILS, SHOP.SECRET_TRAILS); },
@@ -3944,7 +3946,7 @@ const SHOP_SCREEN = {
     else if (G.ph === 'shake') { if (G.res.tier === 'ultra' && G.t > 60) this.quake = Math.max(this.quake || 0, 6); if (G.t % 6 === 0) AU.sfx(G.res.tier === 'secret' || G.res.tier === 'legend' || G.res.tier === 'ultra' ? 'glint' : 'select'); if (G.t > shakeLen) { G.ph = 'open'; G.t = 0; AU.sfx(G.res.tier === 'secret' || G.res.tier === 'ultra' ? 'bigexplode' : 'explode'); this.burst(G.res.tier); if (G.res.tier === 'ultra') { this.quake = 90; this.rainbow = 200; AU.sfx('transform'); AU.sfx('revfull'); } } }
     else if (G.ph === 'open') { if (G.t > 14) { G.ph = 'reveal'; G.t = 0; const r = G.res, tl = SHOP_TALK.gacha;
       if (r.dup) { SHOP.add(r.refund); SHOP.flush(); for (let i = 0; i < 6; i++) this.coinsFly.push({ t: -i * 3, dur: 24, x0: this.gx(), y0: 96, x1: 306, y1: 10, back: true }); this.talk([{ who: ch.id, text: CL.gacha[2] }, { who: 'pig', text: tl.dup, mood: 'sad' }]); }
-      else this.talk([{ who: ch.id, text: CL.gacha[1] }, { who: 'pig', text: tl[r.tier], mood: 'happy' }]);
+      else this.talk([{ who: ch.id, text: CL.gacha[1] }, { who: 'pig', text: r.tier === 'ultra' ? 'อัลตร้าซีเครท!!!! ' + r.it.th + '!! หมูขาสั่นแล้ว!!' : tl[r.tier], mood: 'happy' }]);
       AU.sfx(r.dup ? 'coin' : r.tier === 'common' ? 'confirm' : 'bigcoin'); } }
   },
   burst(tier) { const GX = this.gx(), cols = tier === 'ultra' || tier === 'secret' ? ['#ff4a4a', '#ffd040', '#4aff7a', '#4ac8ff', '#c04aff'] : tier === 'legend' ? ['#ffe070', '#fff4b0', '#ffc020'] : tier === 'rare' ? ['#5ab4ff', '#cfe8ff'] : ['#ffffff', '#cccccc'];
@@ -4021,6 +4023,7 @@ const SHOP_SCREEN = {
     else if (kind === 'weapon') { const H = animeH(ctx, 1, x, y);
       if (it.car) { const fr = KCAR.sprites(it.car).run[Math.floor(t / 6) % 2], k = 14 / fr.width; ctx.drawImage(fr, x, y + 12 - fr.height * k, fr.width * k, fr.height * k); }
       else if (it.pochita) { const F = POCHI_SKIN.frames(it.pochita, t); if (F) { const fr = F[Math.floor(t / 6) % F.length], k = 14 / Math.max(fr.width, fr.height); ctx.drawImage(fr, x + 7 - fr.width * k / 2, y + 13 - fr.height * k, fr.width * k, fr.height * k); POCHI_SKIN.sparkle(ctx, x + 7, y + 10, it.pochita, t); } }
+      else if (it.pupUltra) { const S = CHARACTERS.find(c => c.id === 'pup'), E0 = SHOP.eq('pup'), pw = E0.weapon, ow = SAVE.data.owned['pup:weapon:u_pup']; E0.weapon = 'u_pup'; SAVE.data.owned['pup:weapon:u_pup'] = true; const fr = S.spr().run[Math.floor(t / 6) % 4]; E0.weapon = pw; if (!ow) delete SAVE.data.owned['pup:weapon:u_pup']; const k = 14 / Math.max(fr.width, fr.height); ctx.drawImage(fr, x + 7 - fr.width * k / 2, y + 13 - fr.height * k, fr.width * k, fr.height * k); R(ctx, x + 9, y + 2 - (t % 8 < 4 ? 1 : 0), 1, 2, '#ffd040'); R(ctx, x + 4, y + 3, 1, 1, '#ff4a1a'); }
       else if (it.style || it.hammer) { const ph0 = WFX.ph; WFX.ph = Math.floor(t / 8) % 4;
         if (it.style) { WSTYLE[it.style](H, 2.5, 12, 12, 2.5, { gold: true }); WFX.run(it.style, H, 2.5, 12, 12, 2.5, { gold: true }); }
         else { HSTYLE[it.hammer](ctx, x + 2, y + 12, x + 8, y + 6, 0.75, -0.8); WFX.hammer(it.hammer, ctx, x + 2, y + 12, x + 8, y + 6, 0.75, -0.8); }
@@ -4199,16 +4202,16 @@ const SHOP_SCREEN = {
 
 // ---- ULTRA SECRET weapon in play: red chainsaw — every swing revs with red spark rings, every hit +2 damage ----
 const ULTRA_FX = {
-  bonus(p) { return p && p.ch && SHOP.ultraOf(p.ch.id) ? 2 : 0; },
+  bonus(p) { return p && p.ch && SHOP.redsawOf(p.ch.id) ? 2 : 0; },
   front(p) { const ab = p.attackBox && p.attackBox(); return ab ? [ab.x + ab.w / 2, ab.y + ab.h / 2] : [p.cx + p.face * 14, p.cy]; },
-  onAttack(p, g) { if (!(p && p.ch && SHOP.ultraOf(p.ch.id) ? 2 : 0)) return; p.sawN = (p.sawN || 0) + 1; AU.sfx('saw'); g.shake(2); const [fx, fy] = this.front(p);
+  onAttack(p, g) { if (!(p && p.ch && SHOP.redsawOf(p.ch.id))) return; p.sawN = (p.sawN || 0) + 1; AU.sfx('saw'); g.shake(2); const [fx, fy] = this.front(p);
     for (let i = 0; i < 14; i++) { const a = i / 14 * 6.28; g.particle(fx + Math.cos(a) * 9, fy + Math.sin(a) * 9, -Math.sin(a) * 2.4 * p.face + p.face * 0.8, Math.cos(a) * 2.4, 12, i % 2 ? '#ff2a3a' : '#ffd040', 1, 0); } // spinning saw ring
     for (let i = 0; i < 8; i++) g.particle(fx, fy, p.face * rand(1.5, 5), rand(-3, 0.5), randi(10, 18), i % 3 ? '#ff4a4a' : '#ffffff', 1, 0.12);
     if (p.sawN % 3 === 0) g.popText('VRRRM!', p.cx + p.face * 16, p.y - 6, '#ff3a3a', 34, 1.1); },
-  onHit(p, g, x, y) { if (!(p && p.ch && SHOP.ultraOf(p.ch.id) ? 2 : 0)) return; g.shake(4); g.hitstop = Math.max(g.hitstop || 0, 5); AU.sfx('devilsaw');
+  onHit(p, g, x, y) { if (!(p && p.ch && SHOP.redsawOf(p.ch.id))) return; g.shake(4); g.hitstop = Math.max(g.hitstop || 0, 5); AU.sfx('devilsaw');
     for (let i = 0; i < 18; i++) { const a = Math.random() * 6.28, v = rand(1.5, 4.5); g.particle(x, y, Math.cos(a) * v, Math.sin(a) * v - 1, randi(14, 26), i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? '#ff2a3a' : '#ffb030', 1 + (i % 2), 0.1); }
     g.popText('+2', x + rand(-4, 4), y - 12, '#ff4a4a', 28, 0.9); },
-  tick(p, g) { if (!(p.attackT > 0) || !(p && p.ch && SHOP.ultraOf(p.ch.id) ? 2 : 0) || g.t % 2) return; const [fx, fy] = this.front(p); g.particle(fx + rand(-6, 6), fy + rand(-4, 4), p.face * rand(0.5, 2), rand(-1, 0.5), 8, g.t % 4 ? '#ff3a3a' : '#ffd040', 1, 0); },
+  tick(p, g) { if (!(p.attackT > 0) || !(p && p.ch && SHOP.redsawOf(p.ch.id)) || g.t % 2) return; const [fx, fy] = this.front(p); g.particle(fx + rand(-6, 6), fy + rand(-4, 4), p.face * rand(0.5, 2), rand(-1, 0.5), 8, g.t % 4 ? '#ff3a3a' : '#ffd040', 1, 0); },
 };
 // ---- weapons v3: lots of new animated weapons, each with its own combat mechanic (WMECH) ----
 // generic blade drawer: grip -> guard -> blade (straight / zig / curve / wave) + optional decoration hook
@@ -4407,6 +4410,133 @@ SHOP_ITEM_LINES && Object.assign(SHOP_ITEM_LINES, { sakura: 'ดาบซาก�
   claw: 'กรงเล็บ… คืนชีพสัญชาตญาณนักล่า', featherspear: 'ขนนกนุ่มๆ แต่ทะลุได้', icespear: 'หอกน้ำแข็ง… หนาวมือ', sunlance: 'หอกดวงอาทิตย์! แสบตา', pencil: 'ดินสอ… ทำการบ้านก็ได้ ฆ่าปีศาจก็ได้', aquarium: 'ดาบตู้ปลา! น้องปลาทองว่ายอยู่ข้างใน',
   starwand: 'คทาดาว… เหมือนสาวน้อยเวทมนตร์เลย', drumstick: 'น่องไก่! ข้าจะกินก่อนตีนะ', catpaw: 'อุ้งเท้าเหมียว! เมี๊ยวกี้ต้องชอบแน่', bloodaxe: 'ขวานเลือดคู่! คู่ควรกับพาวเวอร์ผู้ยิ่งใหญ่', toast: 'ขนมปังทาแยม!!! ความฝันเป็นจริง',
   bat: 'ไม้เบสบอล! โฮมรันปีศาจ', sparkler: 'ไฟเย็นงานเทศกาล… คิดถึงจัง', bouquet: 'ดอกไม้ให้เธอ… ระวังระเบิดนะ', ofuda: 'ยันต์ผนึก… ใช้ได้จริงเหรอ', ghostblade: 'ดาบวิญญาณ… ผีของฉันช่วยอยู่' });
+// ---- ULTRA SECRET weapons, one per character (+3 damage, gacha only), each with its own over-the-top move ----
+WFX.prism = (H, g) => { const p = WFX.ph; for (let i = 0; i < 4; i++) { const [x, y] = g.at(0.2 + i * 0.22); H.px(x + g.nx * 1.6, y + g.ny * 1.6, `hsl(${(p * 90 + i * 80) % 360},100%,70%)`); } };
+Object.assign(WSTYLE, {
+  ufox: NWS({ grip: '#1a1a22', guard: '#ffb030', gw: 2.4, pommel: '#ff6a1a', blade: '#e8eef8', edge: '#ffffff', w: 1.7, tip: '#ffffff', deco: (H, g) => {
+    for (let i = 0; i < 9; i++) { const k = 0.14 + i * 0.09, [x, y] = g.at(k), sd = i % 2 ? 1 : -1; H.px(x + g.nx * sd * 0.9, y + g.ny * sd * 0.9, (i + g.ph) % 3 ? '#ff8a2a' : '#ffe070'); }
+    for (const sd of [-1, 1]) { H.px(g.x0 - g.ux * 0.6 + g.nx * sd * 2.4, g.y0 - g.uy * 0.6 + g.ny * sd * 2.4 - 1, '#ff6a1a'); H.px(g.x0 - g.ux * 0.6 + g.nx * sd * 2.4, g.y0 - g.uy * 0.6 + g.ny * sd * 2.4 - 2, '#ffd040'); } } }),
+  uhydra: NWS({ grip: '#2a0a0e', guard: '#ffd040', blade: '#8a0a18', edge: '#ff4a5a', w: 1.8, tip: '#ffffff', deco: (H, g) => { const [bx, by] = g.at(0.3);
+    for (const sd of [-1, 1]) { let px = bx, py = by; for (let i = 1; i <= 4; i++) { const x = bx + g.nx * sd * i * 1.3 - g.ux * i * i * 0.35, y = by + g.ny * sd * i * 1.3 - g.uy * i * i * 0.35; H.l(px, py, x, y, i > 2 ? '#ffd040' : '#3a0a10'); px = x; py = y; } H.l(px, py, bx - g.ux * 4, by - g.uy * 4, '#ffe0e0'); }
+    const [ax, ay] = g.at(1); H.p([[ax + g.nx * 1.6, ay + g.ny * 1.6], [ax + g.ux * 4, ay + g.uy * 4], [ax - g.nx * 1.6, ay - g.ny * 1.6]], g.ph % 2 ? '#ff4a4a' : '#ffd040'); } }),
+  ugoldtwin: (H, x0, y0, x1, y1) => { const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy, ny = ux, ph = WFX.ph;
+    for (const s of [-1.5, 1.5]) { const a = [x0 + nx * s, y0 + ny * s], b = [x0 + dx * 0.85 + ux * 2 + nx * s, y0 + dy * 0.85 + uy * 2 + ny * s];
+      H.l(a[0] - ux * 2, a[1] - uy * 2, a[0], a[1], '#ff5ab0'); H.t(a, b, 1.3, '#ffc020'); H.l(a[0] + nx * 0.5, a[1] + ny * 0.5, b[0] + nx * 0.5, b[1] + ny * 0.5, '#fff4b0'); H.px(b[0], b[1], '#ffffff'); H.px(a[0], a[1], ph % 2 ? '#ff5ab0' : '#ffd0ee'); } },
+  utri: (H, x0, y0, x1, y1) => { const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy, ny = ux, ph = WFX.ph;
+    H.l(x0 - ux * 2, y0 - uy * 2, x0, y0, '#1a1a20'); H.t([x0, y0], [x1 + ux, y1 + uy], 1.4, '#14141a'); H.l(x0 + nx * 0.7, y0 + ny * 0.7, x1 + ux + nx * 0.7, y1 + uy + ny * 0.7, '#ff2a3a');
+    for (let i = 0; i < 3; i++) { const a = ph * 1.57 + i * 2.09, cx = x0 + Math.cos(a) * 5, cy = y0 - 3 + Math.sin(a) * 3; H.l(cx - 1.5, cy, cx + 1.5, cy, i === 0 ? '#d8dde4' : i === 1 ? '#ff4a5a' : '#9ad8ff'); H.px(cx + 1.5, cy, '#ffffff'); } },
+  uarch: NWS({ grip: '#c88a10', gripL: 3, blade: '#ffd24a', edge: '#fff4b0', w: 1.2, deco: (H, g) => { const ph = g.ph;
+    for (const sd of [-1, 1]) for (let i = 0; i < 3; i++) H.px(g.x0 + g.ux * (1 - i) + g.nx * sd * (1.6 + i), g.y0 + g.uy * (1 - i) + g.ny * sd * (1.6 + i) - i * 0.4, i ? '#ffffff' : '#fff0c0');
+    const [hx, hy] = g.at(0.75); for (let i = 0; i < 8; i++) { const a = i * 0.785 + ph * 0.39; H.px(hx + Math.cos(a) * 2.4, hy + Math.sin(a) * 1.2, i % 2 ? '#ffe070' : '#fff4b0'); }
+    const cx = g.x1, cy = g.y1; H.p([[cx + g.nx * 2, cy + g.ny * 2], [cx + g.ux * 6, cy + g.uy * 6], [cx - g.nx * 2, cy - g.ny * 2]], '#fff0a0'); H.l(cx, cy, cx + g.ux * 5, cy + g.uy * 5, '#ffffff'); } }),
+  uendwar: NWS({ grip: '#2a0a10', guard: '#c4121a', gw: 2.6, blade: '#16101a', edge: '#ff2a3a', shape: 'zig', w: 2.4, tip: '#ff8a8a', deco: (H, g) => { for (let i = 0; i < 3; i++) { const [x, y] = g.at(0.3 + i * 0.25), on = (g.ph + i) % 4 < 2; H.px(x, y, on ? '#ffd040' : '#8a0a18'); H.px(x + g.ux * 0.6, y + g.uy * 0.6, on ? '#ff4a4a' : '#4a0a10'); } } }),
+  uhellchain: (H, x0, y0, x1, y1) => { const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy, ny = ux, ph = WFX.ph, n = 7;
+    for (let i = 0; i <= n; i++) { const k = i / n, sag = Math.sin(k * Math.PI) * 1.6, x = x0 + dx * k * 0.9 - nx * sag, y = y0 + dy * k * 0.9 - ny * sag + sag * 0.4; H.px(x, y, (i + ph) % 2 ? '#c8ccd4' : '#ff3a2a'); if (i % 2) H.px(x + ux * 0.6, y + uy * 0.6, '#5a5e66'); }
+    const cx = x0 + dx * 0.9 + ux * 3, cy = y0 + dy * 0.9 + uy * 3; H.e(cx, cy, 3.2, 3.2, '#3a3a44'); H.e(cx, cy, 2, 2, '#ff6a1a'); H.px(cx, cy, '#ffe070');
+    for (let i = 0; i < 8; i++) { const a = i * 0.785 + ph * 0.4; H.px(cx + Math.cos(a) * 3.8, cy + Math.sin(a) * 3.8, i % 2 ? '#ffffff' : '#ff2a2a'); } },
+  utyphoon: (H, x0, y0, x1, y1) => { const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy, ny = ux, ph = WFX.ph;
+    H.e(x0, y0, 1.6, 1.6, '#c8ccd4'); H.e(x0, y0, 0.8, 0.8, '#3a2a30'); H.l(x0, y0, x0 + dx * 0.55, y0 + dy * 0.55 + 1, '#8a8a96');
+    const bx = x0 + dx * 0.7, by = y0 + dy * 0.7 + 1; H.e(bx, by, 2.4, 2.4, '#2a2a34'); H.px(bx - 0.8, by - 0.8, '#6a6a7a'); H.l(bx, by - 2.4, bx + ux * 2, by - 3.4, '#c8a050');
+    const sx = bx + ux * 2.4, sy = by - 3.8; H.px(sx, sy, '#ffffff'); for (let i = 0; i < 5; i++) { const a = i * 1.25 + ph * 0.7; H.px(sx + Math.cos(a) * (1.4 + (i + ph) % 2), sy + Math.sin(a) * (1.4 + (i + ph) % 2), `hsl(${(ph * 90 + i * 72) % 360},100%,65%)`); } },
+  ughost: NWS({ grip: '#2a2a3a', guard: '#c8d8ff', blade: '#d8e4ff', edge: '#ffffff', shape: 'wave', w: 1.6, tip: '#ffffff', back: (H, g) => { const ph = g.ph, hx = g.x0 - 5, hy = g.y0 - 8 - (ph % 2); H.e(hx, hy, 2, 1.6, '#dce8ff'); for (let i = 0; i < 4; i++) H.l(hx - 1.5 + i, hy - 1, hx - 2 + i * 1.3, hy - 3.6 + Math.abs(1.5 - i) * 0.6, '#c8d8ff'); H.l(hx + 1.6, hy, hx + 3, hy - 1, '#c8d8ff'); if (ph === 0) H.px(hx + 3, hy - 4, '#ffffff'); } }),
+});
+HSTYLE.ukinghammer = (c, gx, gy, hx, hy, s, ang) => { thick(c, [gx, gy], [hx, hy], 2, '#5a0a14'); const ux = Math.cos(ang), uy = Math.sin(ang), nx = -uy, ny = ux, hw = 5 * s, hh = 8 * s, ph = WFX.ph;
+  poly(c, [[hx - ux * hw - nx * hh, hy - uy * hw - ny * hh], [hx + ux * hw - nx * hh, hy + uy * hw - ny * hh], [hx + ux * hw + nx * hh, hy + uy * hw + ny * hh], [hx - ux * hw + nx * hh, hy - uy * hw + ny * hh]], '#a8101e');
+  line(c, hx - ux * hw - nx * hh, hy - uy * hw - ny * hh, hx - ux * hw + nx * hh, hy - uy * hw + ny * hh, '#ff4a5a');
+  for (const k of [-0.7, 0, 0.7]) { const bx = hx + nx * hh * k - ux * hw, by = hy + ny * hh * k - uy * hw; poly(c, [[bx + nx * 1.4 * s, by + ny * 1.4 * s], [bx - nx * 1.4 * s, by - ny * 1.4 * s], [bx - ux * 3.6 * s, by - uy * 3.6 * s]], '#ffc020'); R(c, bx - ux * 3.6 * s - 0.5, by - uy * 3.6 * s - 0.5, 1, 1, '#fff4b0'); }
+  for (const sd of [-1, 1]) poly(c, [[hx + nx * hh * sd, hy + ny * hh * sd], [hx + nx * (hh + 3 * s) * sd + ux * 2 * s, hy + ny * (hh + 3 * s) * sd + uy * 2 * s], [hx + nx * (hh - 1 * s) * sd + ux * 2 * s, hy + ny * (hh - 1 * s) * sd + uy * 2 * s]], '#f0e0e0');
+  ell(c, hx, hy, 2.2 * s, (ph === 3 ? 0.6 : 2) * s, '#ffe070'); if (ph !== 3) R(c, hx - 0.5, hy - 0.5, Math.max(1, s), Math.max(1, s), '#1a0a0a'); };
+Object.assign(WFX.BY, {
+  ufox: (H, g) => { WFX.glow(H, g, '#ffd8a0'); WFX.wisp(H, g, '#ff8a2a'); WFX.ember(H, g, ['#ffb030', '#ff5a1a', '#fff4b0']); WFX.prism(H, g); },
+  uhydra: (H, g) => { WFX.bolt(H, g, '#ff4a4a'); WFX.wisp(H, g, '#ff6a6a'); WFX.motes(H, g, '#ffd040'); WFX.prism(H, g); },
+  ugoldtwin: (H, g) => { WFX.star(H, g, '#ffd040'); WFX.heart(H, g, '#ff5ab0'); WFX.motes(H, g, '#fff4b0'); WFX.prism(H, g); },
+  utri: (H, g) => { WFX.smoke(H, g, ['#2a2a30', '#4a4a56', '#1a1a20']); WFX.bolt(H, g, '#ff3a4a'); WFX.prism(H, g); },
+  uarch: (H, g) => { WFX.glow(H, g, '#fff4b0'); WFX.wisp(H, g, '#ffe070'); WFX.motes(H, g, '#ffffff'); WFX.star(H, g, '#ffd040'); WFX.prism(H, g); },
+  uendwar: (H, g) => { WFX.ember(H, g, ['#ff2a3a', '#ffb030', '#ffffff']); WFX.smoke(H, g, ['#1a0a10', '#3a0a14', '#2a1a20']); WFX.wisp(H, g, '#ff2a3a'); WFX.drip(H, g, '#a8101e'); WFX.prism(H, g); },
+  uhellchain: (H, g) => { WFX.ember(H, WFX.geo(g.x0 + g.dx * 0.8, g.y0 + g.dy * 0.8, g.x1 + g.ux * 4, g.y1 + g.uy * 4), ['#ff3a2a', '#ffb030', '#ffffff']); WFX.smoke(H, WFX.geo(g.x0 + g.dx * 0.8, g.y0 + g.dy * 0.8, g.x1 + g.ux * 4, g.y1 + g.uy * 4), ['#5a5a66', '#3a3a44', '#7a7a86']); WFX.prism(H, g); },
+  utyphoon: (H, g) => { WFX.ember(H, g, ['#ff4a4a', '#ffd040', '#4aff7a', '#4ac8ff', '#c04aff']); WFX.star(H, g, '#ffe070'); WFX.prism(H, g); },
+  ughost: (H, g) => { WFX.wisp(H, g, '#e8f0ff'); WFX.motes(H, g, '#c8d8ff'); WFX.glow(H, g, '#ffffff'); WFX.prism(H, g); },
+});
+{ const h1 = WFX.hammer; WFX.hammer = function (kind, c, gx, gy, hx, hy, s, ang) { h1.call(WFX, kind, c, gx, gy, hx, hy, s, ang); if (kind !== 'ukinghammer') return; const H = animeH(c, 1, 0, 0), ux = Math.cos(ang), uy = Math.sin(ang), g = WFX.geo(gx, gy, hx + ux * 5 * s, hy + uy * 5 * s);
+  WFX.drip(H, WFX.geo(hx - 8 * s, hy, hx + 8 * s, hy), '#c4121a'); WFX.ember(H, g, ['#ff2a3a', '#ffd040', '#ffffff']); WFX.star(H, WFX.geo(hx, hy, hx + ux * 7 * s, hy + uy * 7 * s - 5 * s), '#ffd040'); WFX.prism(H, g); }; }
+const UPAL = { pup: ['#ffd040', '#ff3a1a', '#ffffff', '#ff8a1a'], denji: ['#ff3a2a', '#ffb030', '#ffffff', '#c8ccd4'], power: ['#ff2a3a', '#ffd040', '#ffffff', '#8a0a18'], aki: ['#ff8a2a', '#9ad8ff', '#ffffff', '#ffe070'],
+  kobeni: ['#ffd040', '#ff5ab0', '#ffffff', '#fff4b0'], reze: ['#ff4a4a', '#ffd040', '#4aff7a', '#4ac8ff', '#c04aff'], himeno: ['#e8f0ff', '#9ab0ff', '#ffffff', '#c8d8ff'], kishibe: ['#ff2a3a', '#d8dde4', '#9ad8ff', '#ffffff'],
+  angel: ['#ffe070', '#ffffff', '#fff4b0', '#ffb030'], asa: ['#ff2a3a', '#16101a', '#ffd040', '#ffffff'], quanxi: ['#ff4a4a', '#ffd040', '#ffffff', '#8a0a18'] };
+const UL = (cid, id, th, o, mv, desc) => Object.assign({ id, th, price: 1500, ultra: true, secret: true, own: cid, mv, cols: UPAL[cid], desc: 'อัลตร้าซีเครท!!! (เฉพาะตัว · +3 ดาเมจ) ' + desc }, o);
+SHOP.ULTRAS = {
+  pup: UL('pup', 'u_pup', 'หัวใจเครื่องยนต์นรก', { pupUltra: true }, 'HELL ENGINE!!', 'ตัวกลายเป็นลาวาทอง-แดง เลื่อยบนหัวลุกเป็นไฟ ● ทุกการตีปล่อยใบเลื่อยเพลิงหมุนทะลุศัตรู'),
+  denji: UL('denji', 'u_denji', 'โซ่เลื่อยวีรบุรุษนรก', { style: 'uhellchain' }, 'HELL VRRRM!!', 'โซ่ยาวหัวเลื่อยยนต์ไฟวิ่ง ● ทุกการตีขว้างวงเลื่อยยักษ์หมุนบดทะลุ'),
+  power: UL('power', 'u_power', 'ค้อนราชันย์โลหิต', { hammer: 'ukinghammer' }, 'BLOOD KING!!', 'ค้อนมงกุฎเลือดมีเขาและดวงตา ● ทุกการทุบหนามเลือดผุดจากพื้นเป็นคลื่น'),
+  aki: UL('aki', 'u_aki', 'คาตานะจิ้งจอกแห่งอนาคต', { style: 'ufox' }, 'FUTURE FOX!!', 'ใบดาบเงินลายเก้าหางเรืองไฟ ● ทุกการฟัน เงาจากอนาคตฟันซ้ำ + จิ้งจอกวิญญาณงับ'),
+  kobeni: UL('kobeni', 'u_kobeni', 'มีดคู่เอาตัวรอดทองคำ', { style: 'ugoldtwin' }, 'SURVIVAL STORM!!', 'มีดคู่ทองคำด้ามชมพู ● ทุกการฟันหมุนพายุใบมีดทองรอบตัว'),
+  reze: UL('reze', 'u_reze', 'สลักไต้ฝุ่นระเบิด', { style: 'utyphoon' }, 'TYPHOON BOMB!!', 'สลักระเบิดคล้องนิ้ว ชนวนประกายสีรุ้ง ● ทุกการตีขว้างระเบิดดอกไม้ไฟสีรุ้ง'),
+  himeno: UL('himeno', 'u_himeno', 'มือผีแห่งพันธสัญญา', { style: 'ughost' }, 'GHOST PACT!!', 'ดาบวิญญาณ + มือผีลอยข้างหลัง ● ทุกการฟันมือผียักษ์ตบลงจากฟ้า'),
+  kishibe: UL('kishibe', 'u_kishibe', 'สัญญาสามปีศาจ', { style: 'utri' }, 'TRIPLE CONTRACT!!', 'มีดดำขอบแดง + ใบมีดสามเล่ม (มีด/เล็บ/เข็ม) ลอยวน ● ทุกการฟันปามีดวิญญาณ 3 เล่ม'),
+  angel: UL('angel', 'u_angel', 'หอกเทวทูตแห่งอายุขัย', { style: 'uarch' }, 'HEAVEN SPEARS!!', 'หอกทองปีกเทวดา วงแหวนหมุน (ร่างแปลง) ● ทุกการโจมตีฝนหอกทองตกจากฟ้า'),
+  asa: UL('asa', 'u_asa', 'ดาบสงคราม "สิ้นโลก"', { style: 'uendwar' }, 'WAR OF THE END!!', 'ดาบใหญ่ดำฟันเลื่อย ดวงตาโยรุเรืองแดง ● ทุกการฟันดาบสงครามผุดจากพื้นเป็นแถว'),
+  quanxi: UL('quanxi', 'u_quanxi', 'หน้าไม้ไฮดรา', { style: 'uhydra' }, 'HYDRA VOLLEY!!', 'ดาบ-หน้าไม้แดงดำ ลูกศรเรือง ● ทุกการฟันยิงลูกศรที่แตกเป็น 5 ดอกกลางอากาศ'),
+};
+// pup ultra recolour: orange body -> lava red, grey saw -> gold
+const PUP_U = { cache: new WeakMap() };
+// projectile sprites for the ultra moves (screen space)
+const USHOT = {
+  sawdisc(c, x, y, s) { const r = 5; ell(c, x, y, r, r, '#ffb030'); ell(c, x, y, r - 2, r - 2, '#ff4a1a'); ell(c, x, y, 1.4, 1.4, '#fff4b0'); for (let i = 0; i < 10; i++) { const a = i * 0.628 + s.t * 0.6; R(c, x + Math.cos(a) * (r + 1) - 0.5, y + Math.sin(a) * (r + 1) - 0.5, 1, 1, i % 2 ? '#ffffff' : '#ffd040'); } },
+  sawring(c, x, y, s) { const r = 9 + Math.sin(s.t * 0.5); c.save(); c.globalAlpha = 0.9; ell(c, x, y, r, r, '#3a3a44'); ell(c, x, y, r - 2, r - 2, '#c41a1a'); ell(c, x, y, r - 4, r - 4, '#ff6a1a'); ell(c, x, y, 2, 2, '#ffe070'); c.restore();
+    for (let i = 0; i < 16; i++) { const a = i * 0.393 + s.t * 0.7; R(c, x + Math.cos(a) * (r + 1.5) - 1, y + Math.sin(a) * (r + 1.5) - 1, 2, 2, i % 2 ? '#ffffff' : '#ff2a2a'); } },
+  bloodspike(c, x, y, s) { const d = sign(s.vx) || 1; for (let j = 0; j < 3; j++) { const h = Math.max(0, Math.min(18, s.t * 4 - j * 6)) * (1 - j * 0.25), xx = x - d * j * 8; if (h <= 0) continue;
+    poly(c, [[xx - 3, y], [xx + 3, y], [xx + 0.5, y - h]], j ? '#8a0a18' : '#c4121a'); line(c, xx - 1, y, xx + 0.5, y - h, '#ff4a5a'); R(c, xx, y - h, 1, 1, '#ffd0d0'); } },
+  futureslash(c, x, y, s) { const d = sign(s.vx) || 1, k = Math.min(1, s.t / 4); c.save(); c.globalAlpha = 0.85; c.strokeStyle = '#9ad8ff'; c.lineWidth = 3; c.beginPath(); c.arc(x - d * 6, y, 12 * k, -1.3, 1.3, d < 0); c.stroke(); c.strokeStyle = '#ffffff'; c.lineWidth = 1; c.beginPath(); c.arc(x - d * 6, y, 12 * k, -1.2, 1.2, d < 0); c.stroke(); c.restore();
+    if (s.t > 3 && typeof drawFoxHead === 'function') { c.save(); c.globalAlpha = 0.85; drawFoxHead(c, x - d * 2, y + 6, d, s.t % 8 < 4 ? 3 : 0); c.restore(); } },
+  goldstorm(c, x, y0, s) { const y = y0 - 11; for (let i = 0; i < 6; i++) { const a = i * 1.047 + s.t * 0.45, r = 18 + Math.sin(s.t * 0.3) * 3, bx = x + Math.cos(a) * r, by = y + Math.sin(a) * r * 0.7; line(c, bx, by, bx + Math.cos(a + 1.57) * 5, by + Math.sin(a + 1.57) * 4, '#ffc020'); R(c, bx - 0.5, by - 0.5, 1, 1, '#ffffff'); }
+    c.save(); c.globalAlpha = 0.25; ell(c, x, y, 22, 13, '#ffd040'); c.restore(); },
+  firebomb(c, x, y, s) { ell(c, x, y, 3, 3, '#2a2a34'); R(c, x - 1, y - 1, 1, 1, '#6a6a7a'); for (let i = 0; i < 4; i++) R(c, x + 1 + Math.cos(s.t + i) * 2, y - 4 + Math.sin(s.t + i) * 1.5, 1, 1, `hsl(${(s.t * 20 + i * 90) % 360},100%,65%)`); },
+  ghosthand(c, x, y, s) { const k = Math.min(1, s.t / 10), yy = y - 34 * (1 - k); c.save(); c.globalAlpha = 0.55 + 0.3 * k; ell(c, x, yy - 10, 11, 9, '#e8f0ff'); for (let i = 0; i < 4; i++) R(c, x - 9 + i * 5, yy - 30 + Math.abs(1.5 - i) * 3, 4, 13, '#e8f0ff'); R(c, x - 14, yy - 12, 5, 4, '#e8f0ff'); R(c, x - 5, yy - 30, 10, 26, '#e8f0ff');
+    ell(c, x, yy - 10, 6, 5, '#c8d8ff'); c.restore(); if (k >= 1) for (let i = 0; i < 3; i++) R(c, x - 14 + i * 12 + (s.t % 3), y - 1, 4, 1, '#ffffff'); },
+  spirknife(c, x, y, s) { const d = sign(s.vx) || 1, col = ['#d8dde4', '#ff4a5a', '#9ad8ff'][s.ki || 0]; for (let i = 3; i >= 0; i--) { c.save(); c.globalAlpha = 1 - i * 0.25; line(c, x - d * (i * 4 + 5), y - s.vy * i, x - d * i * 4, y - s.vy * i, col); c.restore(); } R(c, x, y, 1, 1, '#ffffff'); R(c, x - d * 6, y - 1, 1, 3, '#2a2a30'); },
+  goldspear(c, x, y, s) { c.save(); c.globalAlpha = 0.35; R(c, x - 2, y - 26, 5, 22, '#fff4b0'); c.restore(); line(c, x, y - 22, x, y - 4, '#ffd24a'); poly(c, [[x - 2.5, y - 5], [x + 2.5, y - 5], [x, y + 2]], '#fff0a0'); R(c, x - 2, y - 22, 5, 1, '#ffd040'); R(c, x, y - 1, 1, 1, '#ffffff'); },
+  warblade(c, x, y, s) { const h = Math.min(1, s.t / 5) * 26 * (s.life < 6 ? s.life / 6 : 1); if (h <= 1) return; poly(c, [[x - 3.5, y], [x + 3.5, y], [x + 1, y - h], [x - 1, y - h]], '#16101a'); line(c, x + 2, y, x + 0.5, y - h, '#ff2a3a'); R(c, x - 1, y - h - 1, 2, 2, '#ffd0d0');
+    for (let i = 0; i < 3; i++) R(c, x - 5 + i * 4, y - 1, 2, 1, i % 2 ? '#ff4a4a' : '#ffd040'); },
+  hydra(c, x, y, s) { const d = sign(s.vx) || 1, a = Math.atan2(s.vy, s.vx), ux = Math.cos(a), uy = Math.sin(a); line(c, x - ux * 7, y - uy * 7, x, y, '#ff4a5a'); R(c, x - 0.5, y - 0.5, 2, 2, '#ffd040'); R(c, x - ux * 7 - 1, y - uy * 7 - 1, 2, 1, '#ffffff'); if (s.t % 4 < 2) R(c, x - ux * 10, y - uy * 10, 1, 1, '#ff8a8a'); },
+};
+const UMECH = {
+  of(p) { const w = p && p.ch ? SHOP.weaponOf(p.ch.id) : null; return w && w.own && w.own === p.ch.id && SHOP.owns(p.ch.id, 'weapon', w.id) ? w : null; },
+  bonus(p) { return this.of(p) ? 3 : 0; },
+  shot(g, p, o) { g.pshot(Object.assign({ kind: 'wproj', owner: p, life: 40, dmg: 2, pierce: true, vy: 0 }, o)); },
+  ring(g, x, y, cols, r, n) { for (let i = 0; i < n; i++) { const a = i / n * 6.28; g.particle(x + Math.cos(a) * r * 0.3, y + Math.sin(a) * r * 0.3, Math.cos(a) * r * 0.12, Math.sin(a) * r * 0.12, 16, cols[i % cols.length], 1 + (i % 2), 0); } },
+  fireworks(g, x, y, n) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = rand(1.5, 4.5); g.particle(x, y, Math.cos(a) * v, Math.sin(a) * v - 1, randi(18, 34), `hsl(${randi(0, 360)},100%,62%)`, 1 + (i % 2), 0.08); } },
+  onAttack(p, g) { const w = this.of(p); if (!w) return; const cid = p.ch.id, [fx, fy] = ULTRA_FX.front(p), d = p.face, C = w.cols; p.uN = (p.uN || 0) + 1; const big = p.uN % 3 === 0;
+    this.ring(g, fx, fy, C, 28, 20); for (let i = 0; i < 8; i++) g.particle(p.cx - d * rand(4, 14), p.cy + rand(-10, 8), -d * rand(2, 4), 0, 8, C[i % C.length], 1, 0); g.shake(big ? 8 : 3); AU.sfx('slash'); AU.sfx('glint');
+    if (big) { g.flash = Math.max(g.flash || 0, 0.28); g.hitstop = Math.max(g.hitstop || 0, 3); g.popText(w.mv, p.cx, p.y - 16, C[0], 50, 1.4); AU.sfx('devilsaw'); this.fireworks(g, fx, fy, 24); }
+    const n = big ? 2 : 1, F = FLOOR - 2;
+    switch (cid) {
+      case 'pup': for (let i = 0; i < (big ? 3 : 1); i++) this.shot(g, p, { x: fx, y: fy, vx: d * 4.2, vy: big ? (i - 1) * 0.9 : 0, draw: USHOT.sawdisc, tick: (gg, s) => { if (gg.t % 2 === 0) gg.particle(s.x - d * 4, s.y + rand(-2, 2), -d, -0.4, 12, gg.t % 4 ? '#ff6a1a' : '#ffd040', 1, 0); } }); AU.sfx('saw'); break;
+      case 'denji': for (let i = 0; i < n; i++) this.shot(g, p, { x: fx, y: fy - i * 10, vx: d * 3, delay: i * 6, life: 44, box: [20, 20], draw: USHOT.sawring, tick: (gg, s) => { s.y += 0; if (gg.t % 3 === 0) gg.particle(s.x + rand(-9, 9), s.y + 9, -d * rand(0.5, 2), -rand(0.5, 2), 10, '#ffd040', 1, 0.1); } }); AU.sfx('devilsaw'); if (big) g.popText('VRRRRRM', fx, fy - 8, '#ff3a2a', 30, 1); break;
+      case 'power': for (const dd of big ? [d, -d] : [d]) this.shot(g, p, { x: p.cx + dd * 10, y: F, vx: dd * 3.4, life: 34, box: [14, 18], draw: USHOT.bloodspike, tick: (gg, s) => { if (s.t % 3 === 0) gg.particle(s.x, s.y - 2, rand(-1, 1), -rand(1, 3), 18, '#c4121a', 2, 0.15); } }); AU.sfx('stomp'); break;
+      case 'aki': for (let i = 0; i < n; i++) this.shot(g, p, { x: fx + d * 6, y: fy, vx: d * 2.2, delay: 5 + i * 7, life: 16, box: [26, 24], draw: USHOT.futureslash }); break;
+      case 'kobeni': this.shot(g, p, { x: p.cx, y: p.cy, vx: 0, life: big ? 34 : 22, box: [58, 28], draw: USHOT.goldstorm, tick: (gg, s) => { s.x = p.cx; s.y = p.y + p.h - 3; if (gg.t % 2 === 0) gg.particle(s.x + rand(-14, 14), s.y - 12 + rand(-8, 8), 0, -0.5, 10, gg.t % 4 ? '#ffd040' : '#ff5ab0', 1, 0); } }); break;
+      case 'reze': for (let i = 0; i < (big ? 3 : 1); i++) { const boom = (gg, s) => { if (s.done) return; s.done = true; s.life = 0; gg.pshot({ kind: 'blast', x: s.x, y: s.y, life: 6, dmg: 2, r: 20, col: `hsl(${randi(0, 360)},100%,60%)`, owner: p }); UMECH.fireworks(gg, s.x, s.y, 40); AU.sfx('fwburst'); AU.sfx('explode'); gg.shake(5); };
+        this.shot(g, p, { x: fx, y: fy, vx: d * (2.6 + i * 1.1), vy: -2.6, life: 26 + i * 6, pierce: false, dmg: 1, draw: USHOT.firebomb, onHit: boom, tick: (gg, s) => { s.vy += 0.2; if (s.life <= 1 || s.y >= FLOOR - 4) boom(gg, s); if (gg.t % 2 === 0) gg.particle(s.x, s.y, 0, 0, 10, `hsl(${(gg.t * 25) % 360},100%,65%)`, 1, 0); } }); } break;
+      case 'himeno': for (let i = 0; i < n; i++) this.shot(g, p, { x: p.cx + d * (34 + i * 26), y: F, vx: 0, delay: i * 8, life: 24, box: [30, 30], noHit: true, draw: USHOT.ghosthand, tick: (gg, s) => { if (s.t === 10) { s.noHit = false; gg.shake(6); AU.sfx('stomp'); UMECH.ring(gg, s.x, s.y - 4, ['#e8f0ff', '#ffffff', '#9ab0ff'], 40, 24); } } }); break;
+      case 'kishibe': for (let r = 0; r < n; r++) for (let i = 0; i < 3; i++) this.shot(g, p, { x: fx, y: fy, vx: d * 5.4, vy: (i - 1) * 0.8, delay: r * 6, ki: i, life: 34, draw: USHOT.spirknife }); AU.sfx('dash'); break;
+      case 'angel': for (let i = 0; i < (big ? 5 : 3); i++) this.shot(g, p, { x: p.cx + d * (22 + i * 16), y: FLOOR - 80, vx: 0, vy: 6.5, delay: i * 4, life: 30, box: [8, 22], draw: USHOT.goldspear, tick: (gg, s) => { if (s.y >= FLOOR - 6 && !s.done) { s.done = true; s.vy = 0; s.life = Math.min(s.life, 6); gg.pshot({ kind: 'blast', x: s.x, y: FLOOR - 6, life: 6, dmg: 1, r: 12, col: '#ffe070', owner: p }); UMECH.ring(gg, s.x, FLOOR - 4, ['#ffe070', '#ffffff'], 24, 12); } } }); AU.sfx('spear'); break;
+      case 'asa': for (let i = 0; i < (big ? 6 : 4); i++) this.shot(g, p, { x: p.cx + d * (18 + i * 14), y: F, vx: 0, delay: i * 4, life: 20, box: [10, 28], draw: USHOT.warblade, tick: (gg, s) => { if (s.t === 1) { gg.particle(s.x, s.y - 2, 0, -2, 14, '#ff2a3a', 2, 0.1); AU.sfx('slash'); } } }); break;
+      case 'quanxi': for (let i = 0; i < n; i++) this.shot(g, p, { x: fx, y: fy - i * 6, vx: d * 6, delay: i * 5, life: 30, draw: USHOT.hydra, tick: (gg, s) => { if (s.t === 9 && !s.split) { s.split = true; s.life = 0; UMECH.ring(gg, s.x, s.y, ['#ff4a4a', '#ffd040'], 20, 10); for (let k = -2; k <= 2; k++) UMECH.shot(gg, p, { x: s.x, y: s.y, vx: d * 5.6, vy: k * 0.9, life: 26, pierce: false, split: true, draw: USHOT.hydra }); } } }); AU.sfx('shoot'); AU.sfx('snipe'); break;
+    } },
+  onHit(p, g, x, y, t) { const w = this.of(p); if (!w) return; const C = w.cols; g.hitstop = Math.max(g.hitstop || 0, 5); g.shake(4); AU.sfx('devilsaw');
+    for (let i = 0; i < 22; i++) { const a = Math.random() * 6.28, v = rand(1.5, 5); g.particle(x, y, Math.cos(a) * v, Math.sin(a) * v - 1, randi(14, 26), i % 4 === 3 ? `hsl(${randi(0, 360)},100%,65%)` : C[i % C.length], 1 + (i % 2), 0.1); }
+    g.popText('+3', x + rand(-4, 4), y - 12, C[0], 30, 1); },
+  tick(p, g) { const w = this.of(p); if (!w || g.t % 3) return; const C = w.cols, a = g.t * 0.12;
+    g.particle(p.cx + Math.cos(a) * 10, p.cy + Math.sin(a) * 12, 0, -0.4, 14, C[(g.t / 3 | 0) % C.length], 1, 0);
+    if (g.t % 9 === 0) g.particle(p.cx + rand(-8, 8), p.y + p.h, 0, -1, 20, `hsl(${(g.t * 7) % 360},100%,65%)`, 1, 0);
+    if (p.ch.id === 'pup') g.particle(p.cx + p.face * 2 + rand(-3, 3), p.y + 2, rand(-0.3, 0.3), -1.2, 12, g.t % 2 ? '#ffd040' : '#ff4a1a', 1, 0); },
+};
+{ const U = ULTRA_FX, b1 = U.bonus, a1 = U.onAttack, h1 = U.onHit, t1 = U.tick;
+  U.bonus = function (p) { return b1.call(this, p) + UMECH.bonus(p); };
+  U.onAttack = function (p, g) { a1.call(this, p, g); UMECH.onAttack(p, g); };
+  U.onHit = function (p, g, x, y, t) { h1.call(this, p, g, x, y, t); UMECH.onHit(p, g, x, y, t); };
+  U.tick = function (p, g) { t1.call(this, p, g); UMECH.tick(p, g); }; }
+Object.assign(SHOP_ITEM_LINES, { u_pup: 'วูฟ!! (หัวใจเครื่องยนต์เต้นแรงจนไฟลุก)', u_denji: 'โซ่เลื่อยนรก!! ได้ใช้ของแบบนี้ ขนมปังทุกวันแน่!', u_power: 'ค้อนราชันย์! ทุกคนจงคุกเข่าต่อหน้าราชาพาวเวอร์!', u_aki: 'ดาบเห็นอนาคต… อนาคตที่ฉันชนะ', u_kobeni: 'ทองคำ… ขายได้กี่บาทคะ… ไม่ขาย ใช้เอาตัวรอด!',
+  u_reze: 'บูม~ สวยไหม ดอกไม้ไฟของฉัน', u_himeno: 'ผีของฉัน… ช่วยตบแรงๆ หน่อยนะ', u_kishibe: 'สามสัญญา… ราคาแพงแต่คุ้ม', u_angel: 'หอกจากอายุขัย… ขี้เกียจ แต่สวยดี', u_asa: '(โยรุ: ดาบสิ้นโลก!! ในที่สุด!) …น่ากลัวจัง', u_quanxi: 'ไฮดรา… ยิงทีเดียวห้าดอก' });
 
 // ---- DEVIL GACHA: standalone capsule-machine screen (opened from the shop's gacha card) ----
 SHOP.gachaRoll10 = cid => { const out = []; for (let i = 0; i < 10; i++) out.push(SHOP.gachaRoll(cid));
@@ -4472,7 +4602,7 @@ const GACHA_SCREEN = {
   },
   afterReveal(r) { const cid = this.cid(), L = SHOP_LINES[cid] || SHOP_LINES.denji, tl = SHOP_TALK.gacha;
     if (r.dup) { SHOP.add(r.refund); SHOP.flush(); for (let i = 0; i < 6; i++) this.coins.push({ t: -i * 3, dur: 24, x0: 160, y0: 96, x1: 300, y1: 10 }); this.talk([{ who: cid, text: L.gacha[2] }, { who: 'pig', text: tl.dup }]); }
-    else this.talk([{ who: cid, text: L.gacha[1] }, { who: 'pig', text: tl[r.tier] || tl.common }]);
+    else this.talk([{ who: cid, text: L.gacha[1] }, { who: 'pig', text: r.tier === 'ultra' ? 'อัลตร้าซีเครท!!!! ' + r.it.th + '!! หมูขาสั่นแล้ว!!' : tl[r.tier] || tl.common }].concat(r.tier === 'ultra' && SHOP_ITEM_LINES[r.it.id] ? [{ who: cid, text: SHOP_ITEM_LINES[r.it.id] }] : []));
     this.eyes = r.tier; this.eyesT = 160; AU.sfx(r.dup ? 'coin' : r.tier === 'common' ? 'confirm' : 'bigcoin'); },
   finishMulti() { const m = this.multi; if (m.done) return; m.done = true; let refund = 0; for (const r of m.list) if (r.dup) refund += r.refund; if (refund) { SHOP.add(refund); SHOP.flush(); }
     const cid = this.cid(), L = SHOP_LINES[cid] || SHOP_LINES.denji; this.eyes = m.best; this.eyesT = 200; this.burst(m.best); AU.sfx(GTIER[m.best].n >= 3 ? 'bigexplode' : 'bigcoin');
@@ -4570,9 +4700,9 @@ const GACHA_SCREEN = {
     for (const s of this.sparks) R(ctx, s.x, s.y, s.life > 20 ? 2 : 1, s.life > 20 ? 2 : 1, s.col);
     ctx.restore();
   },
-  showcase() { const out = [{ kind: 'weapon', it: SHOP.ULTRA, tier: 'ultra' }]; SHOP.SECRET_FX.forEach(it => out.push({ kind: 'fx', it, tier: 'secret' })); SHOP.SECRET_HATS.forEach(it => out.push({ kind: 'hat', it, tier: 'secret' })); SHOP.SECRET_OUTFITS.forEach(it => out.push({ kind: 'outfit', it, tier: 'secret' })); SHOP.SECRET_TRAILS.forEach(it => out.push({ kind: 'special', it, tier: 'secret' }));
+  showcase() { const out = [{ kind: 'weapon', it: SHOP.ULTRA, tier: 'ultra' }]; if (SHOP.ULTRAS[this.cid()]) out.unshift({ kind: 'weapon', it: SHOP.ULTRAS[this.cid()], tier: 'ultra' }); SHOP.SECRET_FX.forEach(it => out.push({ kind: 'fx', it, tier: 'secret' })); SHOP.SECRET_HATS.forEach(it => out.push({ kind: 'hat', it, tier: 'secret' })); SHOP.SECRET_OUTFITS.forEach(it => out.push({ kind: 'outfit', it, tier: 'secret' })); SHOP.SECRET_TRAILS.forEach(it => out.push({ kind: 'special', it, tier: 'secret' }));
     const leg = SHOP.buyables(this.cid()).filter(e => e.it.price >= 500).slice(0, 4); leg.forEach(e => out.push({ kind: e.kind, it: e.it, tier: 'legend' })); return out.slice(0, 16); },
-  progress() { const cid = this.cid(), all = SHOP.buyables(cid).map(e => [e.kind, e.it.id]).concat(SHOP.SECRET_FX.map(i => ['fx', i.id]), SHOP.SECRET_HATS.map(i => ['hat', i.id]), SHOP.SECRET_OUTFITS.map(i => ['outfit', i.id]), SHOP.SECRET_TRAILS.map(i => ['special', i.id]), [['weapon', 'redsaw']]);
+  progress() { const cid = this.cid(), all = SHOP.buyables(cid).map(e => [e.kind, e.it.id]).concat(SHOP.SECRET_FX.map(i => ['fx', i.id]), SHOP.SECRET_HATS.map(i => ['hat', i.id]), SHOP.SECRET_OUTFITS.map(i => ['outfit', i.id]), SHOP.SECRET_TRAILS.map(i => ['special', i.id]), [['weapon', 'redsaw']], SHOP.ULTRAS[cid] ? [['weapon', SHOP.ULTRAS[cid].id]] : []);
     return [all.filter(([k, id]) => SHOP.owns(cid, k, id)).length, all.length]; },
   ui() {
     const ox0 = UI.ox, oy0 = UI.oy; UI.ox += (this.qx || 0) * UI.s; UI.oy += (this.qy || 0) * UI.s; try { this.uiInner(); } finally { UI.ox = ox0; UI.oy = oy0; }
@@ -4606,7 +4736,7 @@ const GACHA_SCREEN = {
       UI.rect(B.x, B.y, B.w, bh, '#f6ecd6'); UI.frame(B.x, B.y, B.w, bh, '#2a140c'); UI.rect(B.x + 2, B.y - 5, UI.width(nm, 3.6) + 4, 5.5, isChar ? '#2a5a8a' : '#c04a7a'); UI.text(nm, B.x + 4, B.y - 2.2, { size: 3.6, color: '#fff', shadow: false });
       shown.forEach((ln, j) => UI.text(ln, B.x + 3, B.y + 5.5 + j * 6.6, { size: 4.2, color: '#2a140c', shadow: false })); }
     if (this.rates) { UI.rect(0, 0, W, H, '#05020a', 0.7); UI.rect(70, 30, 180, 120, '#0e0814'); UI.frame(70, 30, 180, 120, '#c8a050'); UI.text('อัตราการได้ของ', 160, 38, { size: 6, align: 'center', color: '#ffe070' }); const vip = SHOP.level() >= 4;
-      [['ultra', vip ? '1%' : '0.5%', 'เลื่อยยนต์โลหิต (+2 ดาเมจ)'], ['secret', vip ? '5%' : '3%', 'ของซีเครท ' + (SHOP.SECRET_FX.length + SHOP.SECRET_HATS.length + SHOP.SECRET_OUTFITS.length + SHOP.SECRET_TRAILS.length) + ' ชิ้น (ร้านไม่ขาย)'], ['legend', '12%', 'เทียร์ S (ราคา 400 ขึ้นไป)'], ['rare', '30%', 'เทียร์ A (ราคา 251–399)'], ['common', vip ? '~52%' : '~55%', 'เทียร์ C·B (ราคา 250 ลงไป)']].forEach(([tr, pc, d], i) => {
+      [['ultra', vip ? '1%' : '0.5%', 'เลื่อยยนต์โลหิต +2 / อาวุธอัลตร้าประจำตัว +3'], ['secret', vip ? '5%' : '3%', 'ของซีเครท ' + (SHOP.SECRET_FX.length + SHOP.SECRET_HATS.length + SHOP.SECRET_OUTFITS.length + SHOP.SECRET_TRAILS.length) + ' ชิ้น (ร้านไม่ขาย)'], ['legend', '12%', 'เทียร์ S (ราคา 400 ขึ้นไป)'], ['rare', '30%', 'เทียร์ A (ราคา 251–399)'], ['common', vip ? '~52%' : '~55%', 'เทียร์ C·B (ราคา 250 ลงไป)']].forEach(([tr, pc, d], i) => {
         UI.text(GTIER[tr].th.replace(/!/g, ''), 80, 52 + i * 16, { size: 5, color: gtCol(tr, t) }); UI.text(pc, 160, 52 + i * 16, { size: 5, align: 'center', color: '#fff' }); UI.text(d, 80, 58.5 + i * 16, { size: 3.6, color: '#aaa' }); });
       UI.text('ของซ้ำคืนเหรียญครึ่งราคา · VIP โอกาสพิเศษเพิ่ม · B = ปิด', 160, 140, { size: 3.6, align: 'center', color: '#ccc' }); }
     if (!tch) UI.text('◀▶ ตัวละคร · ▲▼ เลือกปุ่ม · ยืนยัน = หมุน · Y = x10 · B/Esc กลับร้าน', 160, 177.5, { size: 3.4, align: 'center', color: '#c8a880' });
@@ -8218,6 +8348,7 @@ class Session {
       this.gaugeOwner = s.owner && !s.owner.dead ? s.owner : null; // boss hits charge the shooter's devil gauge
       s.t++; s.life--;
       if (s.delay > 0) { s.delay--; s.life++; s.t--; continue; }
+      if (s.kind === 'wproj' && s.tick) s.tick(this, s);
       if (s.kind === 'grenade') {
         s.vy += 0.18; s.x += s.vx; s.y += s.vy;
         const hitE = this.enemies.some(e => !e.dead && e.active && overlap({ x: s.x - 3, y: s.y - 3, w: 6, h: 6 }, e)) || (B && this.phase === 'boss' && overlap({ x: s.x - 3, y: s.y - 3, w: 6, h: 6 }, B.hurtbox()));
@@ -8254,12 +8385,13 @@ class Session {
         : s.kind === 'ghost' ? { x: s.x - s.w / 2, y: s.y - s.h / 2, w: s.w, h: s.h }
         : s.kind === 'slashline' ? { x: s.x, y: s.y - s.h / 2, w: s.w, h: s.h }
         : s.kind === 'spear' && s.vy ? { x: s.x - 3, y: s.y - 12, w: 6, h: 16 }
+        : s.kind === 'wproj' && s.box ? { x: s.x - s.box[0] / 2, y: s.y - s.box[1], w: s.box[0], h: s.box[1] }
         : s.kind !== 'spike' && PROJ.has(s.kind) ? { x: s.x - 6, y: s.y - 5, w: 12, h: 10 }
         : { x: s.x - 4, y: s.y - 2, w: 8, h: 4 };
       if (s.kind === 'ghost' && s.t > 8) continue;
       if (s.kind === 'blast' && s.t > 2) continue;
       if (s.kind === 'slashline' && s.t > 3) continue;
-      if (s.stuck) continue;
+      if (s.stuck || s.noHit) continue;
       for (const e of this.enemies) if (!e.dead && e.active && !s.hit.has(e) && overlap(box, e)) { s.hit.add(e); e.hit(this, s.dmg, s.x - (s.vx || s.d || 0) * 4, s.kind === 'slashline' || s.kind === 'wsword'); P.leechHit(this); if (ENDHIT.has(s.kind) || (s.kind === 'wproj' && !s.pierce)) s.life = 0; if (s.onHit && s.kind === 'wproj') s.onHit(this, s); }
       if (B && this.phase === 'boss' && !s.hit.has(B) && overlap(box, B.hurtbox())) { if (B.hit(s.dmg, s.x - (s.vx || 0) * 4)) { s.hit.add(B); P.leechHit(this); } if (ENDHIT.has(s.kind) || (s.kind === 'wproj' && !s.pierce)) s.life = 0; if (s.onHit && s.kind === 'wproj') s.onHit(this, s); }
     }
