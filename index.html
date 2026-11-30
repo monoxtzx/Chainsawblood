@@ -2427,7 +2427,7 @@ const HOLDSK = {
     if (p.frozen) { p.sk = null; return false; }
     S.t++; return HOLDSK[S.k](p, g, S);
   },
-  draw(p, ctx, cx, cy) { const S = p.sk; if (!S) return false; if (S.k === 'roll') { HOLDSK.drawRoll(p, ctx, cx, cy, S); return true; } if (S.k === 'chain') HOLDSK.drawChain(p, ctx, cx, cy, S); return false; },
+  draw(p, ctx, cx, cy) { const S = p.sk; if (!S) return false; if (S.k === 'roll') { HOLDSK.drawRoll(p, ctx, cx, cy, S); return true; } if (S.k === 'chain') HOLDSK.drawChain(p, ctx, cx, cy, S); if (S.k === 'shark') { HOLDSK.drawShark(p, ctx, cx, cy, S); return true; } return false; },
   end(p) { p.sk = null; },
 
   // 1) Chainsaw Pup: curl into a spinning saw ball and roll
@@ -2516,6 +2516,65 @@ const HOLDSK = {
     if (B && overlap(box, B.hurtbox())) { S.grind = 30; S.tg = B; AU.sfx('revfull'); g.popText('ฟรึ่นนนน!!', p.cx, p.y - 14, '#ff8a2a', 40); return true; }
     if (p.hitWall || (Math.abs(p.x - x0) < 0.5 && S.t > 3) || S.t >= 55) { p.vx = 0; AU.sfx('bark'); g.popText('วูฟ!', p.cx + p.face * 14, p.y - 4, '#ff8a2a', 30); HOLDSK.end(p); }
     return true;
+  },
+  // Denji (devil form) ULTRA skin: ride a four-legged (needle-legged) shark devil and ram everything
+  startShark(p, g) {
+    p.sk = { k: 'shark', t: 0, vx: p.face * 6.4, hit: new Set(), grind: 0, jumped: false };
+    AU.sfx('roar'); AU.sfx('revfull'); g.shake(8); g.popText('SHARK RUSH!!', p.cx, p.y - 18, '#5ac8ff', 60, 1.4);
+    for (let i = 0; i < 26; i++) { const a = i / 26 * 6.28; g.particle(p.cx + Math.cos(a) * 8, p.y + p.h - 2, Math.cos(a) * 2.6, -Math.abs(Math.sin(a)) * 3, 26, i % 3 ? '#7ad8ff' : '#ffffff', 1 + (i % 2), 0.18); }
+  },
+  shark(p, g, S) {
+    const I = p.input || IN; p.inv = Math.max(p.inv, 2);
+    const B = HOLDSK.bossOk(g), box = { x: p.face > 0 ? p.x + p.w - 4 : p.x - 26, y: p.y + p.h * 0.2, w: 30, h: p.h * 0.85 };
+    const splash = (n, sp) => { for (let i = 0; i < n; i++) g.particle(p.cx + p.face * rand(8, 22), p.y + p.h - rand(0, 8), p.face * rand(0.5, sp), -rand(1, 3.2), 22, i % 3 ? '#7ad8ff' : '#ffffff', 1 + (i % 2), 0.2); };
+    if (S.grind > 0) { // jaws clamped on a big target
+      S.grind--; p.vx = 0; p.vy = Math.min(7, p.vy + 0.32); moveBody(p, g.lvl);
+      if (S.grind % 6 === 0 && S.tg) { const T = S.tg; if (T.hurtbox) { T.inv = 0; T.hit(HK(2), p.cx); } else if (!T.dead) T.hit(g, HK(2), p.cx, true);
+        g.blood(p.cx + p.face * 24, p.cy, 14, null, p.face); g.shake(5); AU.sfx('hit'); AU.sfx('stomp'); g.popText(['CHOMP!', 'งับ!!', 'CRUNCH!'][S.grind % 3], p.cx + p.face * 22, p.y - 6, '#ff5a5a', 26, 1.1); splash(6, 2); }
+      if (S.grind === 0) { p.vx = -p.face * 3; p.vy = -3.5; AU.sfx('roar'); HOLDSK.endShark(p, g); }
+      return true;
+    }
+    if (I.pressed.jump && p.onGround && !S.jumped) { S.jumped = true; p.vy = -6.2; AU.sfx('jump'); splash(12, 3); }
+    p.vx = S.vx; p.vy = Math.min(7, p.vy + 0.32); const x0 = p.x; moveBody(p, g.lvl); if (p.x < 0) p.x = 0;
+    if (g.arenaLock) p.x = clamp(p.x, g.lvl.arenaX, g.lvl.arenaX + W - p.w);
+    if (S.t % 2 === 0) { g.particle(p.cx - p.face * 18, p.y + p.h - 1, -p.face * rand(0.5, 2), -rand(0.3, 1.5), 16, S.t % 4 ? '#c8b8a0' : '#7ad8ff', 1, 0.08); if (p.onGround && S.t % 6 === 0) splash(3, 1.5); }
+    if (S.t % 10 === 0) { AU.sfx('stomp'); g.shake(2); }
+    for (const e of g.enemies) { if (e.dead || e.active === false || S.hit.has(e) || !overlap(box, e)) continue;
+      if (e.mini) { S.grind = 36; S.tg = e; AU.sfx('roar'); return true; }
+      S.hit.add(e); e.hit(g, 99, p.cx, true); g.hitstop = 3; g.shake(4); rumble(0.4, 0.7, 90, padOf(p)); AU.sfx('hit');
+      g.popText(['CHOMP!', 'งับ!', 'SHARK!'][S.hit.size % 3], e.x + e.w / 2, e.y - 6, '#5ac8ff', 26, 1);
+      for (let k = 0; k < 18; k++) g.particle(e.x + e.w / 2, e.y + e.h / 2, p.face * rand(0.5, 4), rand(-4, -0.5), 30, k % 3 ? '#c4121a' : '#7ad8ff', 1 + (k % 3 === 0), 0.2, k % 3 ? 'blood' : undefined); }
+    if (B && overlap(box, B.hurtbox())) { S.grind = 36; S.tg = B; AU.sfx('roar'); g.shake(10); g.popText('GRAAAH!!', p.cx, p.y - 16, '#5ac8ff', 44, 1.3); return true; }
+    if (p.hitWall || (Math.abs(p.x - x0) < 0.5 && S.t > 3) || S.t >= 80) { p.vx = 0; HOLDSK.endShark(p, g); }
+    return true;
+  },
+  endShark(p, g) { for (let i = 0; i < 30; i++) { const a = Math.PI + i / 29 * Math.PI; g.particle(p.cx, p.y + p.h - 2, Math.cos(a) * rand(1, 3.4), Math.sin(a) * rand(1.5, 3.6), 28, i % 3 ? '#7ad8ff' : '#ffffff', 1 + (i % 2), 0.2); }
+    AU.sfx('break'); g.popText('ฉลามดำดินหายไป!', p.cx, p.y - 10, '#9ad8ff', 40); HOLDSK.end(p); },
+  drawShark(p, ctx, cx, cy, S) {
+    const d = p.face, bx = Math.round(p.x + p.w / 2 - cx), gy = Math.round(p.y + p.h - cy + 1), t = S.t, bob = S.grind > 0 ? 0 : Math.round(Math.sin(t * 0.6)), by = gy - 14 + bob;
+    const X = v => bx + d * v, BODY = '#5a7a9a', DARK = '#3a5470', BELLY = '#dfe6ee';
+    // four sharp spider legs: thigh rises above the hip, shin tapers into a needle that stabs the ground
+    const leg = (lx, ph, col, tip) => { const out = lx > 0 ? 1 : -1, c = Math.cos(t * 0.7 + ph), sw = Math.sin(t * 0.7 + ph) * 3.5, lift = c > 0.35 ? 3 : 0,
+        hx = X(lx), hy = by + 3, kx = hx + d * (out * 5 + sw * 0.4), ky = by - 9 - lift, fx = hx + d * (out * 9 + sw), fy = gy - lift;
+      thick(ctx, [hx, hy], [kx, ky], 2, col); R(ctx, Math.round(kx) - 1, Math.round(ky) - 1, 2, 2, col);
+      poly(ctx, [[kx - 1.3, ky], [kx + 1.3, ky], [fx + 0.5, fy], [fx - 0.5, fy]], col); R(ctx, Math.round(kx) - 1, Math.round(ky) - 2, 2, 1, tip); R(ctx, Math.round(fx), Math.round(fy) - 1, 1, 1, tip); };
+    for (const [lx, ph] of [[-9, 1], [8, 2.6]]) leg(lx, ph, DARK, '#8aa8c8'); // far legs
+    const tw = Math.sin(t * 0.5) * 2; poly(ctx, [[X(-14), by - 1], [X(-21), by - 6 + tw], [X(-19), by + tw * 0.3], [X(-21), by + 5 + tw], [X(-14), by + 2]], BODY); // tail
+    const SP = p.ch.devilSpr(), spr = p.attackT > 0 ? SP.slash[Math.floor(p.attackT / 4) % 2] : SP.run[1]; drawSprX(ctx, spr, bx - d * 2, by - 3, d, 1, 1, 0); // rider
+    ell(ctx, X(1), by, 15, 6.5, BODY); ell(ctx, X(2), by + 2.5, 12, 3.4, BELLY); R(ctx, Math.min(X(-12), X(10)), by - 5, 22, 1, '#7a9aba');
+    poly(ctx, [[X(-4), by - 5], [X(2), by - 13 - (t % 8 < 4 ? 1 : 0)], [X(5), by - 5]], DARK); // dorsal fin
+    for (let i = 0; i < 3; i++) R(ctx, X(5 + i * 2), by - 2, 1, 3, DARK); // gills
+    // head raised high, jaws angled upward
+    const open = S.grind > 0 ? (t % 6 < 3 ? 6 : 2) : (t % 16 < 8 ? 3 : 1);
+    poly(ctx, [[X(12), by - 2], [X(22), by - 10], [X(20), by - 5 + open], [X(12), by + 1]], '#3a0a10'); // mouth
+    poly(ctx, [[X(9), by - 6], [X(17), by - 10], [X(24), by - 14], [X(22), by - 10], [X(12), by - 2]], BODY); // upper jaw / snout
+    poly(ctx, [[X(12), by + 1], [X(21), by - 5 + open], [X(19), by - 3 + open], [X(11), by + 4]], BELLY); // lower jaw
+    for (let i = 0; i < 4; i++) { const k = (i + 0.5) / 4; R(ctx, Math.round(X(12 + 9.5 * k)), Math.round(by - 2 - 7.5 * k + 1), 1, 1, '#ffffff'); R(ctx, Math.round(X(12 + 8 * k)), Math.round(by + 1 + (open - 6) * k - 1), 1, 1, '#ffffff'); }
+    // six eyes, three per side: far side peeks over the snout ridge, near side glows along the jaw
+    for (let i = 0; i < 3; i++) R(ctx, Math.round(X(12 + i * 3.2)), Math.round(by - 8.5 - i * 1.8), 1, 1, (t + i * 4) % 14 < 9 ? '#c41a1a' : '#5a0a0a');
+    for (let i = 0; i < 3; i++) { const ex = Math.round(X(11.5 + i * 3.4)), ey = Math.round(by - 6 - i * 2); R(ctx, ex - (d > 0 ? 0 : 1), ey, 2, 2, '#14100e'); R(ctx, ex + (d > 0 ? 1 : -1), ey, 1, 1, (t + i * 5) % 12 < 8 ? '#ff3a3a' : '#ffd040'); }
+    for (const [lx, ph] of [[-7, 0], [10, 1.6]]) leg(lx, ph, '#4a6a8a', '#e8f4ff'); // near legs
+    if (t % 3 === 0) for (let k = 1; k < 4; k++) R(ctx, X(-22 - k * 6), by - 6 + k * 4, 5, 1, 'rgba(200,230,255,0.6)'); // speed lines
   },
   drawPochita(p, ctx, cx, cy) {
     const S = p.sk; if (!S || S.k !== 'pochita' || !SPR.pup) return;
@@ -2619,7 +2678,7 @@ const HOLDSK = {
   const add = (id, o, desc) => { const c = CHARACTERS.find(c => c.id === id); if (!c) return; Object.assign(c, o); c.desc += ' · กดค้างตี: ' + desc; };
   const ctl = { onUpdate: (p, g) => HOLDSK.update(p, g), onDraw: (p, ctx, cx, cy) => HOLDSK.draw(p, ctx, cx, cy) };
   add('pup', Object.assign({ holdTime: 22, specialCd: 360, devilSpecialCd: 180, specialIcon: HOLDSK.icons.roll, onHold: (p, g) => HOLDSK.startRoll(p, g) }, ctl), 'ม้วนตัวเป็นลูกเลื่อยกลิ้ง');
-  add('denji', Object.assign({ holdTime: 22, specialCd: 360, devilSpecialCd: 180, specialIcon: HOLDSK.icons.chain, onHold: (p, g) => p.devil ? HOLDSK.startChain(p, g) : HOLDSK.startPochita(p, g), onDrawPost: (p, ctx, cx, cy) => HOLDSK.drawPochita(p, ctx, cx, cy) }, ctl), 'อุ้มโปจิตะวิ่งหั่น (ร่างปีศาจ: โซ่เลื่อย)');
+  add('denji', Object.assign({ holdTime: 22, specialCd: 360, devilSpecialCd: 180, specialIcon: HOLDSK.icons.chain, onHold: (p, g) => p.devil ? (typeof SHOP !== 'undefined' && SHOP.mountOf && SHOP.mountOf('denji') === 'shark' ? HOLDSK.startShark(p, g) : HOLDSK.startChain(p, g)) : HOLDSK.startPochita(p, g), onDrawPost: (p, ctx, cx, cy) => HOLDSK.drawPochita(p, ctx, cx, cy) }, ctl), 'อุ้มโปจิตะวิ่งหั่น (ร่างปีศาจ: โซ่เลื่อย)');
   add('power', { holdTime: 24, specialCd: 300, devilSpecialCd: 150, specialIcon: HOLDSK.icons.spear, onHold: (p, g) => HOLDSK.startSpear(p, g) }, 'ขว้างหอกเลือดทะลุ');
   add('reze', Object.assign({ holdTime: 24, specialCd: 420, devilSpecialCd: 210, specialIcon: HOLDSK.icons.rocket, onHold: (p, g) => HOLDSK.startRocket(p, g) }, ctl), 'ระเบิดตัวพุ่งขึ้นฟ้าแล้วดิ่งระเบิด');
   add('himeno', { holdTime: 22, specialCd: 360, devilSpecialCd: 180, specialIcon: HOLDSK.icons.hand, onHold: (p, g) => HOLDSK.startGrab(p, g) }, 'มือผีบีบจับเป้าใกล้สุด');
@@ -3586,6 +3645,8 @@ SHOP.costumeOf = cid => { if (cid === 'pup' || typeof AL === 'undefined' || !AL[
 SHOP.costumeHead = (cs, cid) => !cs ? null : typeof cs.head === 'function' ? cs.head(cid) : cs.head || null;
 SHOP.carOf = cid => { const id = (((SAVE.data && SAVE.data.equip) || {})[cid] || {}).car; return cid === 'kobeni' && id ? SHOP.WEAPONS.kobeniCars.find(w => w.id === id) || null : null; };
 SHOP.weaponOf = cid => { const id = (((SAVE.data && SAVE.data.equip) || {})[cid] || {}).weapon; if (!id || id === 'base') return null; if (id === 'redsaw') return SHOP.ULTRA; if (SHOP.ULTRAS && SHOP.ULTRAS[cid] && SHOP.ULTRAS[cid].id === id) return SHOP.ULTRAS[cid]; return SHOP.WEAPONS[cid] ? SHOP.WEAPONS[cid].find(w => w.id === id) || null : null; };
+SHOP.SHARKRIDE = { id: 'sharkride', th: 'ฉลามสี่ขา', price: 1500, ultra: true, secret: true, mount: 'shark', desc: 'อัลตร้าซีเครท!!! (เฉพาะเดนจิ) ฉลามปีศาจสี่ขาแหลมเหมือนเข็ม ● ร่างปีศาจกดค้างตี: เปลี่ยนจากยิงโซ่เป็นขี่ฉลามพุ่งชน งับศัตรูแหลก งับบอสรัว 6 ครั้ง กระโดดได้ (ใส่/ถอดได้ในแท็บพิเศษ)' };
+SHOP.mountOf = cid => { const e = ((SAVE.data && SAVE.data.equip) || {})[cid] || {}; return cid === 'denji' && e.mount === 'shark' && SHOP.owns('denji', 'special', 'sharkride') ? 'shark' : null; };
 SHOP.ultraOf = cid => { const w = SHOP.weaponOf(cid); return !!(w && w.ultra) && SHOP.owns(cid, 'weapon', w.id); };
 SHOP.redsawOf = cid => { const w = SHOP.weaponOf(cid); return w === SHOP.ULTRA && SHOP.owns(cid, 'weapon', 'redsaw'); };
 const POCHI_SKIN = { cache: {},
@@ -3768,7 +3829,7 @@ SHOP.priceOf = (cid, kind, it) => { if (!it || !it.price) return 0; const d = SH
 SHOP.gachaRoll = cid => {
   const pool = SHOP.buyables(cid).map(e => ({ kind: e.kind, it: e.it, tier: e.it.price >= 400 ? 'legend' : e.it.price >= 251 ? 'rare' : 'common' }))
     .concat(SHOP.SECRET_FX.map(it => ({ kind: 'fx', it, tier: 'secret' })), SHOP.SECRET_HATS.map(it => ({ kind: 'hat', it, tier: 'secret' })), SHOP.SECRET_OUTFITS.map(it => ({ kind: 'outfit', it, tier: 'secret' })), SHOP.SECRET_TRAILS.map(it => ({ kind: 'special', it, tier: 'secret' })));
-  const vip = SHOP.level() >= 4; if (Math.random() * 100 < (vip ? 1 : 0.5)) { const U2 = SHOP.ULTRAS[cid], opts = [SHOP.ULTRA].concat(U2 ? [U2] : []), fresh = opts.filter(it => !SAVE.data.owned[SHOP.key(cid, 'weapon', it.id)]), it = (fresh.length ? fresh : opts)[Math.floor(Math.random() * (fresh.length || opts.length))], k = SHOP.key(cid, 'weapon', it.id), dup = !!SAVE.data.owned[k]; if (!dup) SAVE.data.owned[k] = true; return { kind: 'weapon', it, tier: 'ultra', dup, refund: dup ? 500 : 0 }; }
+  const vip = SHOP.level() >= 4; if (Math.random() * 100 < (vip ? 1 : 0.5)) { const U2 = SHOP.ULTRAS[cid], opts = [['weapon', SHOP.ULTRA]].concat(U2 ? [['weapon', U2]] : [], cid === 'denji' ? [['special', SHOP.SHARKRIDE]] : []), fresh = opts.filter(([kd, it]) => !SAVE.data.owned[SHOP.key(cid, kd, it.id)]), pick = (fresh.length ? fresh : opts)[Math.floor(Math.random() * (fresh.length || opts.length))], it = pick[1], k = SHOP.key(cid, pick[0], it.id), dup = !!SAVE.data.owned[k]; if (!dup) SAVE.data.owned[k] = true; return { kind: pick[0], it, tier: 'ultra', dup, refund: dup ? 500 : 0 }; }
   const x = Math.random() * 100, want = x < (vip ? 5 : 3) ? 'secret' : x < 15 ? 'legend' : x < 45 ? 'rare' : 'common';
   const order = ['secret', 'legend', 'rare', 'common'], tiers = order.slice(order.indexOf(want)).concat(order.slice(0, order.indexOf(want)));
   for (const tr of tiers) { const P = pool.filter(p => p.tier === tr); if (P.length) { const g = P[Math.floor(Math.random() * P.length)], k = SHOP.key(cid, g.kind, g.it.id), dup = !!SAVE.data.owned[k];
@@ -3829,7 +3890,7 @@ const SHOP_SCREEN = {
   list() { const k = this.kind(), cid = CHARACTERS[this.ci].id; if (k === 'weapon') { const W2 = SHOP.WEAPONS[cid]; return [{ id: 'base', th: 'อาวุธเดิม', price: 0, desc: W2 ? 'อาวุธประจำตัว คุ้นมือที่สุด' : 'ตัวนี้สู้ด้วยพลังตัวเอง… แต่ถ้าโชคดีอาจได้เลื่อยยนต์โลหิตจากตู้กาชานะ' }].concat(W2 || [], cid === 'kobeni' ? SHOP.WEAPONS.kobeniCars : [], [SHOP.ULTRA], SHOP.ULTRAS[cid] ? [SHOP.ULTRAS[cid]] : []); }
     if (k === 'fx') return SHOP.FX.concat(SHOP.SECRET_FX); if (k === 'hat') return SHOP.HATS.concat(SHOP.SECRET_HATS);
     if (k === 'outfit') return SHOP.OUTFITS.concat(SHOP.costumesFor(cid), SHOP.SECRET_OUTFITS);
-    return [SHOP.GACHA].concat(SHOP.SPECIAL, SHOP.TRAILS, SHOP.SECRET_TRAILS); },
+    return [SHOP.GACHA].concat(SHOP.SPECIAL, SHOP.TRAILS, SHOP.SECRET_TRAILS, cid === 'denji' ? [SHOP.SHARKRIDE] : []); },
   kind() { return SHOP_TABS[this.tab][0]; },
   touch() { return typeof IN !== 'undefined' && IN.lastDevice === 'touch'; },
   cols() { return this.touch() ? 2 : 3; },
@@ -3842,7 +3903,7 @@ const SHOP_SCREEN = {
   say(t, mood) { this.talk([{ who: 'pig', text: t, mood: mood || 'happy' }]); },
   greet() { const ch = CHARACTERS[this.ci], L = this.lines(ch.id), g = pickOne(L.greet);
     this.talk([{ who: ch.id, text: g[0] }, { who: 'pig', text: g[1], mood: 'happy' }].concat(Math.random() < 0.25 ? [{ who: 'pig', text: pickOne(SHOP_TALK.enter), mood: 'happy' }] : [])); },
-  isEquipped(cid, kind, it) { const e = SHOP.eq(cid); return kind === 'fx' ? e.fx === it.id : kind === 'weapon' ? (it.car ? (e.car || 'basecar') === it.id : (e.weapon || 'base') === it.id) : kind === 'hat' ? (e.hat || 'base') === it.id : kind === 'outfit' ? e.outfit === it.id : it.id === 'aura' ? !!e.aura : it.mode ? e.trail === it.id : false; },
+  isEquipped(cid, kind, it) { const e = SHOP.eq(cid); return kind === 'fx' ? e.fx === it.id : kind === 'weapon' ? (it.car ? (e.car || 'basecar') === it.id : (e.weapon || 'base') === it.id) : kind === 'hat' ? (e.hat || 'base') === it.id : kind === 'outfit' ? e.outfit === it.id : it.id === 'aura' ? !!e.aura : it.mode ? e.trail === it.id : it.mount ? e.mount === it.mount : false; },
   cardPos(i) { const c = this.cols(), col = i % c, row = Math.floor(i / c) - this.scroll; return { x: 128 + col * 63, y: 42 + row * 32, row }; },
   dealRect() { return this.touch() ? { x: 178, y: 1, w: 84 } : { x: 76, y: 1, w: 178 }; },
   switchChar(d) { this.ci = (this.ci + d + CHARACTERS.length) % CHARACTERS.length; AU.sfx('select'); this.commented = {}; if (Math.random() < 0.7) this.greet(); },
@@ -3924,6 +3985,7 @@ const SHOP_SCREEN = {
     if (kind === 'fx') e.fx = it.id; else if (kind === 'weapon' && it.car) e.car = it.id; else if (kind === 'weapon') e.weapon = it.id; else if (kind === 'hat') e.hat = it.id; else if (kind === 'outfit') e.outfit = it.id;
     else if (it.id === 'aura') e.aura = !e.aura;
     else if (it.mode) e.trail = e.trail === it.id ? null : it.id;
+    else if (it.mount) e.mount = e.mount === it.mount ? null : it.mount;
     else if (it.id === 'jukebox') { this.song = 0; this.say(SHOP_TALK.radio[0]); }
     this.sweepT = 18; SAVE.save();
   },
@@ -4014,6 +4076,8 @@ const SHOP_SCREEN = {
     if (it.gacha) { R(ctx, x + 2, y + 1, 10, 7, 'rgba(200,230,255,0.35)'); R(ctx, x + 1, y + 1, 12, 1, '#c8e8ff'); for (let i = 0; i < 4; i++) R(ctx, x + 3 + (i * 3 + Math.floor(t / 10)) % 8, y + 3 + (i % 2) * 2, 2, 2, ['#ff4a4a', '#ffd040', '#4ac8ff', '#c04aff'][i]); R(ctx, x + 2, y + 8, 10, 5, '#c4121a'); R(ctx, x + 6, y + 9, 2, 2, '#ffd040'); return; }
     if (it.ultra && !SHOP.owns(cid, kind, it.id)) { const h = (t * 8) % 360; R(ctx, x + 1, y + 1, 12, 12, '#1a0a10'); R(ctx, x + 3, y + 3, 8, 8, `hsl(${h},100%,30%)`); R(ctx, x + 5, y + 4, 4, 1, `hsl(${h},100%,75%)`); R(ctx, x + 8, y + 5, 1, 2, `hsl(${h},100%,75%)`); R(ctx, x + 6, y + 7, 2, 1, `hsl(${h},100%,75%)`); R(ctx, x + 6, y + 9, 2, 1, `hsl(${h},100%,75%)`); return; }
     if (it.secret && !SHOP.owns(cid, kind, it.id)) { R(ctx, x + 2, y + 2, 10, 10, '#2a1c30'); const h = (t * 4) % 360; R(ctx, x + 5, y + 3, 4, 1, `hsl(${h},100%,70%)`); R(ctx, x + 8, y + 4, 1, 2, `hsl(${h},100%,70%)`); R(ctx, x + 6, y + 6, 2, 2, `hsl(${h},100%,70%)`); R(ctx, x + 6, y + 9, 2, 2, `hsl(${h},100%,70%)`); return; }
+    if (it.mount) { const f = Math.floor(t / 6) % 2; ell(ctx, x + 7, y + 7, 6, 3, '#5a7a9a'); ell(ctx, x + 8, y + 8, 4.5, 1.4, '#dfe6ee'); poly(ctx, [[x + 5, y + 4], [x + 7, y], [x + 8, y + 4]], '#3a5470'); poly(ctx, [[x + 1, y + 7], [x - 1, y + 4 + f], [x - 1, y + 10 - f]], '#5a7a9a');
+      for (const lx of [3, 6, 9, 12]) { poly(ctx, [[x + lx - 1, y + 9], [x + lx + 1, y + 9], [x + lx + ((f + lx) % 2 ? 1 : -1), y + 13]], '#3a5470'); } poly(ctx, [[x + 10, y + 5], [x + 15, y + 1], [x + 14, y + 4], [x + 11, y + 8]], '#5a7a9a'); R(ctx, x + 12, y + 5, 2, 1, '#ffffff'); for (let i = 0; i < 3; i++) R(ctx, x + 10 + i, y + 5 - i, 1, 1, (t + i * 6) % 16 < 10 ? '#ff3a3a' : '#ffd040'); return; }
     if (kind === 'fx') { const c1 = it.id === 'base' ? ((typeof FXCOL !== 'undefined' && FXCOL[FXSTYLE[cid]]) || '#fff') : skinCol(it, 0), c2 = it.id === 'base' ? '#ffffff' : skinCol(it, 1);
       R(ctx, x + 4, y + 1, 6, 1, c2); R(ctx, x + 2, y + 2, 10, 2, c1); R(ctx, x + 1, y + 4, 12, 4, c1); R(ctx, x + 3, y + 8, 8, 2, c1); R(ctx, x + 5, y + 10, 4, 2, c1); R(ctx, x + 6, y + 12, 2, 1, c1); R(ctx, x + 3, y + 4, 3, 2, c2);
       if (t % 40 < 8) R(ctx, x + 10, y + 2, 1, 1, '#fff'); }
@@ -4548,7 +4612,7 @@ const UMECH = {
   U.onAttack = function (p, g) { a1.call(this, p, g); UMECH.onAttack(p, g); };
   U.onHit = function (p, g, x, y, t) { h1.call(this, p, g, x, y, t); UMECH.onHit(p, g, x, y, t); };
   U.tick = function (p, g) { t1.call(this, p, g); UMECH.tick(p, g); }; }
-Object.assign(SHOP_ITEM_LINES, { u_pup: 'วูฟ!! (หัวใจเครื่องยนต์เต้นแรงจนไฟลุก)', u_denji: 'โซ่เลื่อยนรก!! ได้ใช้ของแบบนี้ ขนมปังทุกวันแน่!', u_power: 'ค้อนราชันย์! ทุกคนจงคุกเข่าต่อหน้าราชาพาวเวอร์!', u_aki: 'ดาบเห็นอนาคต… อนาคตที่ฉันชนะ', u_kobeni: 'เบอร์เกอร์นรก… ทำงานพาร์ตไทม์ร้านเบอร์เกอร์มาไม่เสียเปล่าค่ะ!',
+Object.assign(SHOP_ITEM_LINES, { sharkride: 'ฉลามมีขา!? ขี่ได้ด้วย! เท่สุดๆ ไปเลยฉลาม!!', u_pup: 'วูฟ!! (หัวใจเครื่องยนต์เต้นแรงจนไฟลุก)', u_denji: 'โซ่เลื่อยนรก!! ได้ใช้ของแบบนี้ ขนมปังทุกวันแน่!', u_power: 'ค้อนราชันย์! ทุกคนจงคุกเข่าต่อหน้าราชาพาวเวอร์!', u_aki: 'ดาบเห็นอนาคต… อนาคตที่ฉันชนะ', u_kobeni: 'เบอร์เกอร์นรก… ทำงานพาร์ตไทม์ร้านเบอร์เกอร์มาไม่เสียเปล่าค่ะ!',
   u_reze: 'บูม~ สวยไหม ดอกไม้ไฟของฉัน', u_himeno: 'ผีของฉัน… ช่วยตบแรงๆ หน่อยนะ', u_kishibe: 'สามสัญญา… ราคาแพงแต่คุ้ม', u_angel: 'หอกจากอายุขัย… ขี้เกียจ แต่สวยดี', u_asa: '(โยรุ: ดาบสิ้นโลก!! ในที่สุด!) …น่ากลัวจัง', u_quanxi: 'ไฮดรา… ยิงทีเดียวห้าดอก' });
 
 // ---- DEVIL GACHA: standalone capsule-machine screen (opened from the shop's gacha card) ----
@@ -4714,9 +4778,9 @@ const GACHA_SCREEN = {
     for (const s of this.sparks) R(ctx, s.x, s.y, s.life > 20 ? 2 : 1, s.life > 20 ? 2 : 1, s.col);
     ctx.restore();
   },
-  showcase() { const out = [{ kind: 'weapon', it: SHOP.ULTRA, tier: 'ultra' }]; if (SHOP.ULTRAS[this.cid()]) out.unshift({ kind: 'weapon', it: SHOP.ULTRAS[this.cid()], tier: 'ultra' }); SHOP.SECRET_FX.forEach(it => out.push({ kind: 'fx', it, tier: 'secret' })); SHOP.SECRET_HATS.forEach(it => out.push({ kind: 'hat', it, tier: 'secret' })); SHOP.SECRET_OUTFITS.forEach(it => out.push({ kind: 'outfit', it, tier: 'secret' })); SHOP.SECRET_TRAILS.forEach(it => out.push({ kind: 'special', it, tier: 'secret' }));
+  showcase() { const out = [{ kind: 'weapon', it: SHOP.ULTRA, tier: 'ultra' }]; if (SHOP.ULTRAS[this.cid()]) out.unshift({ kind: 'weapon', it: SHOP.ULTRAS[this.cid()], tier: 'ultra' }); if (this.cid() === 'denji') out.unshift({ kind: 'special', it: SHOP.SHARKRIDE, tier: 'ultra' }); SHOP.SECRET_FX.forEach(it => out.push({ kind: 'fx', it, tier: 'secret' })); SHOP.SECRET_HATS.forEach(it => out.push({ kind: 'hat', it, tier: 'secret' })); SHOP.SECRET_OUTFITS.forEach(it => out.push({ kind: 'outfit', it, tier: 'secret' })); SHOP.SECRET_TRAILS.forEach(it => out.push({ kind: 'special', it, tier: 'secret' }));
     const leg = SHOP.buyables(this.cid()).filter(e => e.it.price >= 500).slice(0, 4); leg.forEach(e => out.push({ kind: e.kind, it: e.it, tier: 'legend' })); return out.slice(0, 16); },
-  progress() { const cid = this.cid(), all = SHOP.buyables(cid).map(e => [e.kind, e.it.id]).concat(SHOP.SECRET_FX.map(i => ['fx', i.id]), SHOP.SECRET_HATS.map(i => ['hat', i.id]), SHOP.SECRET_OUTFITS.map(i => ['outfit', i.id]), SHOP.SECRET_TRAILS.map(i => ['special', i.id]), [['weapon', 'redsaw']], SHOP.ULTRAS[cid] ? [['weapon', SHOP.ULTRAS[cid].id]] : []);
+  progress() { const cid = this.cid(), all = SHOP.buyables(cid).map(e => [e.kind, e.it.id]).concat(SHOP.SECRET_FX.map(i => ['fx', i.id]), SHOP.SECRET_HATS.map(i => ['hat', i.id]), SHOP.SECRET_OUTFITS.map(i => ['outfit', i.id]), SHOP.SECRET_TRAILS.map(i => ['special', i.id]), [['weapon', 'redsaw']], SHOP.ULTRAS[cid] ? [['weapon', SHOP.ULTRAS[cid].id]] : [], cid === 'denji' ? [['special', 'sharkride']] : []);
     return [all.filter(([k, id]) => SHOP.owns(cid, k, id)).length, all.length]; },
   ui() {
     const ox0 = UI.ox, oy0 = UI.oy; UI.ox += (this.qx || 0) * UI.s; UI.oy += (this.qy || 0) * UI.s; try { this.uiInner(); } finally { UI.ox = ox0; UI.oy = oy0; }
