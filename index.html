@@ -3914,7 +3914,7 @@ const SHOP_CATS = [
   { id: 'special', th: 'พิเศษ', kind: 'special', items: cid => [SHOP.GACHA].concat(SHOP.SPECIAL.filter(i => i.id === 'jukebox'), cid === 'denji' ? [SHOP.SHARKRIDE] : []) },
   { id: 'wardrobe', th: 'ตู้เสื้อผ้า', go: true },
 ];
-const SHOP_FILTERS = ['ทั้งหมด', 'ยังไม่มี', 'มีแล้ว', 'ซื้อได้'], SHOP_SORTS = ['แนะนำ', 'ถูก→แพง', 'แพง→ถูก'];
+const SHOP_FILTERS = ['ทั้งหมด', 'ยังไม่มี', 'มีแล้ว', 'ซื้อได้', 'เฉพาะตัว'], SHOP_SORTS = ['แนะนำ', 'ถูก→แพง', 'แพง→ถูก'];
 const fitText = (s, size, w) => { if (UI.width(s, size) <= w) return s; const g = [...new Intl.Segmenter('th', { granularity: 'grapheme' }).segment(s)].map(x => x.segment); while (g.length > 1 && UI.width(g.join('') + '…', size) > w) g.pop(); return g.join('') + '…'; };
 const kindTh = { fx: 'เอฟเฟกต์ฟัน', weapon: 'อาวุธ', hat: 'หมวก', outfit: 'ชุด/สี', special: 'พิเศษ' };
 // UI-layer button: rect + label + tap region
@@ -3949,7 +3949,7 @@ const SHOP_SCREEN = {
   list() { const U = this.ui0(), w = SAVE.data.wallet || 0, key = [this.ci, this.cat, U.f, U.s, w, Object.keys(SAVE.data.owned || {}).length, SHOP.todayKey()].join('|');
     if (this._lk === key && this._l) return this._l;
     let L = this.all().map((e, i) => Object.assign(e, { i }));
-    if (U.f === 1) L = L.filter(e => !this.owned(e)); else if (U.f === 2) L = L.filter(e => this.owned(e)); else if (U.f === 3) L = L.filter(e => !this.owned(e) && !e.it.secret && !e.it.gacha && this.price(e) <= w);
+    if (U.f === 1) L = L.filter(e => !this.owned(e)); else if (U.f === 2) L = L.filter(e => this.owned(e)); else if (U.f === 3) L = L.filter(e => !this.owned(e) && !e.it.secret && !e.it.gacha && this.price(e) <= w); else if (U.f === 4) L = L.filter(e => e.it.excl || e.it.own);
     if (U.s) L.sort((a, b) => (U.s === 1 ? 1 : -1) * ((a.it.secret ? 1e5 : 0) + this.price(a) - (b.it.secret ? 1e5 : 0) - this.price(b)) || a.i - b.i);
     this._lk = key; return (this._l = L); },
   entry() { const L = this.list(); return L[clamp(this.sel, 0, L.length - 1)] || null; },
@@ -3964,7 +3964,7 @@ const SHOP_SCREEN = {
   switchChar(d) { const cur = this.catObj().id; this.ci = (this.ci + d + CHARACTERS.length) % CHARACTERS.length; AU.sfx('select'); this.commented = {}; this.sel = 0; this.sy = 0; const i = this.cats().findIndex(c => c.id === cur); this.cat = i >= 0 ? i : 1; if (Math.random() < 0.7) this.greet(); },
   pickCat(i) { const C = this.cats()[i]; if (!C) return; if (C.go) { AU.sfx('confirm'); this.toWardrobe(); return; } if (i !== this.cat) { this.cat = i; this.sel = 0; this.sy = 0; this.vel = 0; AU.sfx('select'); } },
   toWardrobe() { SHOP.flush(); if (this.from === 'wardrobe') { WARDROBE.ci = this.ci; GAME.go('wardrobe'); } else WARDROBE.open({ ci: this.ci, from: 'shop' }); },
-  setFilter(i) { const U = this.ui0(); if (i < 4) U.f = i; else U.s = (U.s + 1) % SHOP_SORTS.length; this.sel = 0; this.sy = 0; AU.sfx('select'); SAVE.save(); },
+  setFilter(i) { const U = this.ui0(); if (i < 5) U.f = i; else U.s = (U.s + 1) % SHOP_SORTS.length; this.sel = 0; this.sy = 0; AU.sfx('select'); SAVE.save(); },
   maxScroll() { return Math.max(0, Math.ceil(this.list().length / 2) * SG.rh - 1.5 - SG.h); },
   cardRect(i) { return { x: SG.x + (i % 2) * SG.cx, y: SG.y + Math.floor(i / 2) * SG.rh - this.sy }; },
   showSel() { const r = Math.floor(this.sel / 2) * SG.rh; if (r < this.sy) this.sy = r; if (r + SG.ch > this.sy + SG.h) this.sy = r + SG.ch - SG.h; this.vel = 0; },
@@ -4039,7 +4039,7 @@ const SHOP_SCREEN = {
     if (P.transform) { const C = this.cats(); let i = (this.cat + 1) % C.length; if (C[i].go) i = 0; this.cat = i; this.sel = 0; this.sy = 0; AU.sfx('select'); }
     const L = this.list(), n = L.length, C = this.cats();
     if (this.zone === 'char') { if (P.left || P.right) this.switchChar(P.left ? -1 : 1); if (P.down) { this.zone = 'filter'; AU.sfx('select'); } if (ok) { AU.sfx('confirm'); this.toWardrobe(); return; } }
-    else if (this.zone === 'filter') { if (P.left || P.right) { this.fsel = (this.fsel + (P.left ? 4 : 1)) % 5; AU.sfx('select'); } if (ok) this.setFilter(this.fsel); if (P.up) { this.zone = 'char'; AU.sfx('select'); } if (P.down) { this.zone = 'grid'; AU.sfx('select'); } }
+    else if (this.zone === 'filter') { if (P.left || P.right) { this.fsel = (this.fsel + (P.left ? 5 : 1)) % 6; AU.sfx('select'); } if (ok) this.setFilter(this.fsel); if (P.up) { this.zone = 'char'; AU.sfx('select'); } if (P.down) { this.zone = 'grid'; AU.sfx('select'); } }
     else if (this.zone === 'cat') { if (P.up && this.cat > 0) this.pickCat(this.cat - 1); else if (P.up) { this.zone = 'char'; AU.sfx('select'); }
       if (P.down && this.cat < C.length - 1) { if (C[this.cat + 1].go) { this.zone = 'cat'; this.cat++; AU.sfx('select'); } else this.pickCat(this.cat + 1); }
       if (P.right) { this.zone = 'grid'; AU.sfx('select'); } if (ok) { if (C[this.cat].go) this.pickCat(this.cat); else { this.zone = 'grid'; AU.sfx('select'); } } }
@@ -4224,8 +4224,8 @@ const SHOP_SCREEN = {
     UI.text(SHOP.AFF.name[SHOP.level()], 36, 152.5, { size: 3.6, color: '#ff9ab8' });
     // filter + sort chips
     const U = this.ui0();
-    SHOP_FILTERS.forEach((f, i) => uiBtn(55 + i * 29, 21.5, 28, 9, f, { size: 4.1, on: U.f === i, shadow: U.f !== i, bg: U.f === i ? '#c08040' : '#2a1610', color: U.f === i ? '#2a140c' : '#e8c8a0', edge: z('filter') && this.fsel === i ? '#ffe070' : null }, () => this.setFilter(i)));
-    uiBtn(172, 21.5, 43, 9, '↕ ' + SHOP_SORTS[U.s], { size: 4.1, edge: z('filter') && this.fsel === 4 ? '#ffe070' : null }, () => this.setFilter(4));
+    SHOP_FILTERS.forEach((f, i) => uiBtn(55 + i * 23.4, 21.5, 22.6, 9, f, { size: 3.8, on: U.f === i, shadow: U.f !== i, bg: U.f === i ? '#c08040' : '#2a1610', color: U.f === i ? '#2a140c' : '#e8c8a0', edge: z('filter') && this.fsel === i ? '#ffe070' : null }, () => this.setFilter(i)));
+    uiBtn(172, 21.5, 43, 9, '↕ ' + SHOP_SORTS[U.s], { size: 4.1, edge: z('filter') && this.fsel === 5 ? '#ffe070' : null }, () => this.setFilter(5));
     const hideTxt = this.confirm || this.zoom;
     // cards text (clipped to the grid)
     if (!hideTxt) {
@@ -5118,6 +5118,548 @@ const TRAIL_FX = {
   preview(list, it, t) { if (!it || t % 3) return; const g = { t, particle: (x, y, vx, vy, life, col, size) => list.push({ x, y, vx, vy, life, col, g: 0 }), popText: (s, x, y, col) => list.push({ x, y, vx: 0, vy: -0.6, life: 30, col, g: 0 }) };
     this.spawn(g, it, 46, 120, 1, true); },
 };
+
+// ===================================================================================================
+// CHARACTER-EXCLUSIVE ITEMS (round 1: Denji · Power · Aki · Kobeni)
+//  - SHOP.CHAR_COSTUMES[cid]: 4 costumes per character (B / A / S / SS-secret), each animated (4 baked
+//    phases) with its own little mechanic (CMECH hooks: tick / jump / dash / land / hurt / block / attack)
+//  - new weapons per character (B / A / S / SS-secret) with a signature mechanic (sig) unique to that item
+//  - SHOP.ULTRA_COS[cid]  : ULTRA SECRET costume (SSS) — both forms where possible, aura, +1 max HP
+//  - SHOP.ULTRAS2[cid]    : 2nd ULTRA SECRET weapon (SSS, +3 dmg) with an over-the-top move
+//  - ULINES: speech bubble on big moves, ~1 s cut-in on hold skills / boss finishers, equip + first-use lines
+// Designs are the game's own (no outfits copied from the anime/other games); female characters' outfits
+// are modest, adult swimwear is one-piece only, Asa (a student) only ever gets modest versions.
+// ===================================================================================================
+SHOP.CHAR_COSTUMES = {}; SHOP.ULTRA_COS = {}; SHOP.ULTRAS2 = {};
+const XHATS = {}, XSHOT = {}, ULINES = {};
+const ICON_SHIRT = (P, c1, c2) => { P(1, 4, 12, 8, c1); P(4, 2, 6, 3, c1); P(1, 4, 3, 8, c2); P(1, 12, 12, 1, 'rgba(0,0,0,0.4)'); };
+const CX = {
+  patched: false,
+  // ---------- helpers ----------
+  near(g, x, y, r) { return (g.enemies || []).filter(e => !e.dead && e.active && Math.hypot(e.x + e.w / 2 - x, e.y + e.h / 2 - y) < r); },
+  nearest(g, x, y, r, d) { let best = null, bd = r; for (const e of g.enemies || []) { if (e.dead || !e.active) continue; const ex = e.x + e.w / 2, dx = ex - x; if (d && sign(dx) !== d && Math.abs(dx) > 6) continue; const dd = Math.hypot(dx, e.y + e.h / 2 - y); if (dd < bd) { bd = dd; best = e; } }
+    const B = g.boss; if (B && g.phase === 'boss' && !B.dying && B.hurtbox) { const dx = B.cx - x; if (!(d && sign(dx) !== d && Math.abs(dx) > 6)) { const dd = Math.hypot(dx, B.cy - y); if (dd < bd + 30) best = B; } } return best; },
+  blast(g, p, x, y, r, dmg, col) { g.pshot({ kind: 'blast', x, y, life: 6, dmg, r, col, owner: p }); },
+  shot(g, p, o) { g.pshot(Object.assign({ kind: 'wproj', owner: p, life: 40, dmg: 1, pierce: true, vy: 0 }, o)); },
+  burst(g, x, y, cols, n, sp) { WMECH.burst(g, x, y, cols, n, sp); },
+  heal(p, g, n, txt, col) { if (p.hp >= p.maxHp) return false; p.hp = Math.min(p.maxHp, p.hp + n); AU.sfx('heart'); g.popText(txt || ('+' + n + ' HP'), p.cx, p.y - 8, col || '#7aff8a', 50, 0.9); for (let i = 0; i < 8; i++) g.particle(p.cx + rand(-9, 9), p.cy + rand(-9, 9), 0, -0.7, 26, col || '#7aff8a', 2, 0); return true; },
+  hitBoss(g, B, dmg, x) { if (!B || g.phase !== 'boss' || B.dying) return false; B.inv = 0; return B.hit(dmg, x); },
+  hitT(g, t, dmg, x) { if (!t) return; if (t.hurtbox) this.hitBoss(g, t, dmg, x); else if (!t.dead) t.hit(g, dmg, x, false); },
+  stun(e, n, k) { if (!e || e.dead || e.hurtbox) return; e.wStun = Math.max(e.wStun || 0, n); e.wStunK = k || 'dizzy'; e.vx = 0; },
+  wOf(p) { if (!p || !p.ch) return null; const w = SHOP.weaponOf(p.ch.id); return w && w.sig && SHOP.owns(p.ch.id, 'weapon', w.id) ? w : null; },
+  cOf(p) { if (!p || !p.ch) return null; const cs = SHOP.costumeOf(p.ch.id); return cs && cs.excl && SHOP.owns(p.ch.id, 'outfit', cs.id) ? cs : null; },
+  // ---------- runtime patches (Player / Session live in later files) ----------
+  patch() { this.patched = true;
+    if (typeof Player !== 'undefined') { const PP = Player.prototype, h0 = PP.hurt, d0 = PP.setDevil, u0 = PP.useHold;
+      PP.hurt = function (g, dmg, fromX) { const cs = CX.cOf(this), M = cs && cs.mech;
+        if (M && M.block && !(this.inv > 0 || this.dashT > 0 || this.pulling > 0 || this.dead || g.god) && M.block(this, g, CX.st(this, cs), dmg, fromX)) return false;
+        const r = h0.call(this, g, dmg, fromX); if (r && M && M.hurt) M.hurt(this, g, CX.st(this, cs)); return r; };
+      PP.setDevil = function (g, on, checked) { const was = this.devil; d0.call(this, g, on, checked); if (on && !was && this.devil) { const cs = CX.cOf(this); if (cs && cs.mech && cs.mech.transform) cs.mech.transform(this, g, CX.st(this, cs)); } };
+      PP.useHold = function (g) { u0.call(this, g); CX.holdCut(this, g); }; }
+    if (typeof Session !== 'undefined') { const SP = Session.prototype, ui0 = SP.drawUI, bd0 = SP.onBossDying;
+      SP.drawUI = function () { ui0.call(this); CX.drawUI(this); };
+      SP.onBossDying = function (b) { bd0.call(this, b); const P = (this.players || [this.player]).find(q => q && !q.dead && (UMECH.of(q) || CX.ucOf(q))); if (P) CX.cutin(P, this, 'fin'); }; } },
+  st(p, cs) { if (!p.cm || p.cm.id !== cs.id) p.cm = { id: cs.id, t: 0, last: -9999 }; return p.cm; },
+  ucOf(p) { const cs = this.cOf(p); return cs && cs.ultra ? cs : null; },
+  // ---------- per-frame ----------
+  tick(p, g) { if (!this.patched) this.patch(); if (!p || p.dead) return;
+    // state-diff events (no edits needed in player.js)
+    const og = p.onGround, aj = p.airJumps, dsh = p.dashT > 0, pv = p.cxPrev || (p.cxPrev = { og, aj, dsh, air: 0 });
+    const jumped = (pv.og && !og && p.vy < -1.5) || aj < pv.aj, dashed = dsh && !pv.dsh, landed = og && !pv.og; if (!og) pv.air++;
+    const cs = this.cOf(p), w = this.wOf(p);
+    if (cs) { const S = this.st(p, cs), M = cs.mech || {}; S.t++;
+      if (cs.ultra) { if (!p.cxHp) { p.cxHp = 1; p.maxHp++; p.hp++; } this.aura(p, g, cs.cols); }
+      if (M.tick) M.tick(p, g, S); if (jumped && M.jump) M.jump(p, g, S); if (dashed && M.dash) M.dash(p, g, S); if (landed && M.land) M.land(p, g, S, pv.air); }
+    if (w && w.sig.tick) w.sig.tick(p, g, this.wst(p, w));
+    if (landed) pv.air = 0; pv.og = og; pv.aj = aj; pv.dsh = dsh;
+    this.firstLine(p, g); this.world(g); },
+  wst(p, w) { if (!p.cw || p.cw.id !== w.id) p.cw = { id: w.id, n: 0 }; return p.cw; },
+  aura(p, g, C) { if (g.t % 2) return; const a = g.t * 0.11, r = p.devil ? 16 : 12; g.particle(p.cx + Math.cos(a) * r, p.cy + Math.sin(a) * r * 1.2, 0, -0.5, 16, C[(g.t / 2 | 0) % C.length], 1, 0); g.particle(p.cx + Math.cos(a + 3.14) * r, p.cy + Math.sin(a + 3.14) * r * 1.2, 0, -0.5, 16, C[((g.t / 2 | 0) + 1) % C.length], 1, 0);
+    if (g.t % 8 === 0) g.particle(p.cx + rand(-10, 10), p.y + p.h, 0, -1.2, 24, `hsl(${(g.t * 9) % 360},100%,66%)`, 1, 0); },
+  // world-level effects (puddles, delayed blasts, grinding saws) — once per frame
+  world(g) { if (g.cxT === g.t) return; g.cxT = g.t;
+    if (g.cxPud && g.cxPud.length) { g.cxPud = g.cxPud.filter(u => --u.life > 0); for (const u of g.cxPud) { if (g.t % 5 === 0) g.particle(u.x + rand(-u.r, u.r), u.y - 0.5, 0, 0, 7, u.col || '#8a0a10', 2, 0);
+      for (const e of g.enemies || []) if (!e.dead && e.active && e.type !== 'flyer' && Math.abs(e.x + e.w / 2 - u.x) < u.r + e.w / 2 && Math.abs(e.y + e.h - u.y) < 6) { e.x -= (e.vx || 0) * 0.7; if (g.t % 6 === 0) g.particle(e.x + e.w / 2, e.y + e.h - 1, rand(-1, 1), -1, 12, '#c4121a', 1, 0.1); } } }
+    if (g.cxSlow && g.cxSlow.length) g.cxSlow = g.cxSlow.filter(s => { const e = s.e; if (!e || e.dead || --s.n <= 0) return false; e.x -= (e.vx || 0) * 0.55; if (g.t % 5 === 0) g.particle(e.x + rand(0, e.w), e.y + rand(0, 4), 0, 1.4, 10, '#7ab4ff', 1, 0); return true; });
+    if (g.cxGrind && g.cxGrind.length) g.cxGrind = g.cxGrind.filter(s => { const e = s.e; if (!e || e.dead || s.n <= 0) return false; if (++s.t % 6 === 0) { s.n--; e.hit(g, 1, e.x + e.w / 2 - s.d * 4, false); for (let i = 0; i < 5; i++) g.particle(e.x + e.w / 2, e.y + e.h / 2, s.d * rand(0.5, 2.5), rand(-2, 0.5), 10, i % 2 ? '#ffd040' : '#ffffff', 1, 0.1); AU.sfx('saw'); } return true; }); },
+  // ---------- weapon signature hooks ----------
+  bonus(p) { const w = this.wOf(p); return w && w.sig.bonus ? w.sig.bonus(p, this.wst(p, w)) : 0; },
+  onAttack(p, g) { const w = this.wOf(p), cs = this.cOf(p), [fx, fy] = ULTRA_FX.front(p);
+    if (w && w.sig.attack) { const S = this.wst(p, w); S.n++; w.sig.attack(p, g, S, fx, fy, p.face); }
+    if (cs && cs.mech && cs.mech.attack) { const S = this.st(p, cs); S.an = (S.an || 0) + 1; cs.mech.attack(p, g, S, fx, fy, p.face); } },
+  onHit(p, g, x, y, t) { const w = this.wOf(p); if (w && w.sig.hit) { const S = this.wst(p, w); S.h = (S.h || 0) + 1; w.sig.hit(p, g, x, y, t, S); } },
+  // ---------- lines: bubble + cut-in ----------
+  line(id, kind) { const L = ULINES[id]; return L && L[kind] && L[kind].length ? pickOne(L[kind]) : null; },
+  bubble(p, g, text, col, life) { if (!text) return; (g.cxBub || (g.cxBub = [])).splice(0, g.cxBub.length, ...g.cxBub.filter(b => b.p !== p)); g.cxBub.push({ p, text, col: col || '#c4121a', t0: GAME.t, life: life || 100 }); },
+  firstLine(p, g) { if (g.dialog || g.cut || p.frozen || (g.t || 0) < 30) return; const seen = g.cxSeen || (g.cxSeen = new Set()), w = UMECH.of(p), cs = this.ucOf(p);
+    for (const it of [w, cs]) { if (!it) continue; const k = p.ch.id + ':' + it.id; if (seen.has(k)) continue; seen.add(k); const L = this.line(it.id, 'first'); if (L) { this.bubble(p, g, L, (it.cols || ['#ff3a3a'])[0], 130); return; } } },
+  holdCut(p, g) { const w = UMECH.of(p), cs = this.ucOf(p); if (!w && !cs) return; if (g.t - (p.cxCutT || -9999) < 420) return; p.cxCutT = g.t; this.cutin(p, g, 'cut'); },
+  cutin(p, g, kind) { const w = UMECH.of(p), cs = this.ucOf(p), it = w || cs, txt = (w && this.line(w.id, 'cut')) || (cs && this.line(cs.id, 'cut')) || (it && this.line(it.id, 'equip')) || '!!';
+    g.cxCut = { p, ch: p.ch, mv: kind === 'fin' ? 'FINISH!!' : (w ? w.mv : (cs.mv || cs.th)), name: it ? it.th : '', text: txt, cols: (it && it.cols) || ['#ff3a3a', '#ffd040', '#ffffff'], t0: GAME.t };
+    g.hitstop = Math.max(g.hitstop || 0, kind === 'fin' ? 4 : 10); AU.sfx('glint'); AU.sfx('transform'); },
+  drawUI(g) { if (g.dialog || g.cut) return; const ux = q => q - g.camX, uy = q => q - g.camY;
+    if (g.cxBub && g.cxBub.length) { g.cxBub = g.cxBub.filter(b => GAME.t - b.t0 < b.life && !b.p.dead);
+      for (const b of g.cxBub) { const k = GAME.t - b.t0, pop = Math.min(1, k / 5), sz = 4.6, lines = typeof wrapText === 'function' ? wrapText(b.text, sz, 96) : [b.text], tw = Math.min(100, Math.max(...lines.map(s => UI.width(s, sz)))) + 8, th = lines.length * 6.4 + 4;
+        let bx = clamp(ux(b.p.cx) - tw / 2, 3, W - tw - 3), by = clamp(uy(b.p.y) - th - 12 - (1 - pop) * 6, 14, H - th - 3); const a = Math.min(1, (b.life - k) / 10);
+        UI.rect(bx - 1, by - 1, tw + 2, th + 2, '#14100e', a); UI.rect(bx, by, tw, th, '#ffffff', a); UI.rect(bx, by, 2, th, b.col, a); const tx = clamp(ux(b.p.cx), bx + 4, bx + tw - 4);
+        UI.rect(tx - 2, by + th, 4, 2, '#ffffff', a); UI.rect(tx - 1, by + th + 2, 2, 2, '#ffffff', a); UI.rect(tx - 3, by + th, 1, 2, '#14100e', a); UI.rect(tx + 2, by + th, 1, 2, '#14100e', a);
+        lines.forEach((s, i) => UI.text(s, bx + 4, by + 5.6 + i * 6.4, { size: sz, color: '#14100e', shadow: false, alpha: a })); } }
+    const C = g.cxCut; if (!C) return; const k = GAME.t - C.t0, D = 62; if (k > D) { g.cxCut = null; return; }
+    const c = UI.ctx, s = UI.s, X = x => UI.ox + x * s, Y = y => UI.oy + y * s, inn = Math.min(1, k / 7), out = k > D - 8 ? (D - k) / 8 : 1, sl = (1 - inn) * -W, col = C.cols[0], col2 = C.cols[1] || '#ffd040';
+    c.save(); c.globalAlpha = 0.45 * out; c.fillStyle = '#000'; c.fillRect(X(0), Y(0), W * s, H * s); c.globalAlpha = out;
+    const band = (y0, y1, dy, fill) => { c.fillStyle = fill; c.beginPath(); c.moveTo(X(sl), Y(y0 + dy)); c.lineTo(X(sl + W), Y(y0)); c.lineTo(X(sl + W), Y(y1)); c.lineTo(X(sl), Y(y1 + dy)); c.closePath(); c.fill(); };
+    band(44, 112, 22, col); band(48, 108, 22, '#0a0608'); band(50, 106, 22, col2 === '#ffffff' ? '#1a0e10' : '#120a0c');
+    for (let i = 0; i < 18; i++) { const yy = 52 + ((i * 37) % 52), xx = ((i * 71 + k * 14) % (W + 60)) - 30; c.fillStyle = i % 3 ? 'rgba(255,255,255,0.35)' : col2; c.fillRect(X(sl + W - xx), Y(yy + 22 * (1 - (W - xx) / W) * 0), (14 + (i % 4) * 6) * s, Math.max(1, s * 0.6)); }
+    const PT = C.ch.portrait ? C.ch.portrait() : null; if (PT) { c.save(); c.beginPath(); c.moveTo(X(sl), Y(72)); c.lineTo(X(sl + W), Y(50)); c.lineTo(X(sl + W), Y(106)); c.lineTo(X(sl), Y(128)); c.clip(); c.imageSmoothingEnabled = false; const sc = 2.2 * s, bob = Math.sin(k * 0.4) * 0.6;
+      if (PT.cxTop == null) { PT.cxTop = 0; try { const d = (PT.getContext ? PT : (() => { const q = document.createElement('canvas'); q.width = PT.width; q.height = PT.height; q.getContext('2d').drawImage(PT, 0, 0); return q; })()).getContext('2d').getImageData(0, 0, PT.width, PT.height).data; outer: for (let yy = 0; yy < PT.height; yy++) for (let xx = 0; xx < PT.width; xx++) if (d[(yy * PT.width + xx) * 4 + 3] > 40) { PT.cxTop = yy; break outer; } } catch (e) {} }
+      c.drawImage(PT, X(sl + 14 + (1 - inn) * -30), Y(60 - (PT.cxTop + 8) * 2.2 + bob), PT.width * sc, PT.height * sc); c.restore(); }
+    c.restore(); const ta = out, sk = 1 + Math.max(0, 1 - k / 6) * 0.8;
+    UI.text(C.mv, 300 + sl, 70, { size: (C.mv.length > 16 ? 8.5 : C.mv.length > 12 ? 10.5 : 12) * sk, align: 'right', color: col, stroke: 1.4, alpha: ta });
+    if (C.name) UI.text(C.name, 300 + sl, 80.5, { size: 4.6, align: 'right', color: '#ffe8c0', alpha: ta });
+    const LT = typeof wrapText === 'function' ? wrapText('「' + C.text + '」', 6, 190) : [C.text]; LT.forEach((s2, i) => UI.text(s2, 300 + sl, 92 + i * 7.5, { size: 6, align: 'right', color: '#ffffff', stroke: 0.8, alpha: ta * Math.min(1, Math.max(0, (k - 6) / 6)) }));
+    if (k === 1) { g.flash = Math.max(g.flash || 0, 0.25); } },
+};
+{ const U = ULTRA_FX, b = U.bonus, a = U.onAttack, h = U.onHit, t = U.tick;
+  U.bonus = function (p) { return b.call(this, p) + CX.bonus(p); };
+  U.onAttack = function (p, g) { a.call(this, p, g); CX.onAttack(p, g); };
+  U.onHit = function (p, g, x, y, t2) { h.call(this, p, g, x, y, t2); CX.onHit(p, g, x, y, t2); };
+  U.tick = function (p, g) { t.call(this, p, g); CX.tick(p, g); }; }
+
+// ---------- shop integration: exclusive costumes / ultra costume / 2nd ultra weapon ----------
+{ const cf0 = SHOP.costumesFor; SHOP.costumesFor = cid => { const base = cf0(cid); if (!base.length) return base; SHOP._cv2 = SHOP._cv2 || {}; if (SHOP._cv2[cid]) return SHOP._cv2[cid];
+    return (SHOP._cv2[cid] = (SHOP.CHAR_COSTUMES[cid] || []).concat(SHOP.ULTRA_COS[cid] ? [SHOP.ULTRA_COS[cid]] : [], base)); };
+  const co0 = SHOP.costumeOf; SHOP.costumeOf = cid => { const r = co0(cid); if (r) return r; if (cid === 'pup' || typeof AL === 'undefined' || !AL[cid]) return null; const id = (((SAVE.data && SAVE.data.equip) || {})[cid] || {}).outfit; if (!id || id === 'base') return null;
+    const U = SHOP.ULTRA_COS[cid]; return (SHOP.CHAR_COSTUMES[cid] || []).find(c => c.id === id) || (U && U.id === id ? U : null); };
+  const wo0 = SHOP.weaponOf; SHOP.weaponOf = cid => { const id = (((SAVE.data && SAVE.data.equip) || {})[cid] || {}).weapon, U = SHOP.ULTRAS2[cid]; if (U && id === U.id) return U; return wo0(cid); };
+  const wc = SHOP_CATS.find(c => c.id === 'weapon'), wi0 = wc.items; wc.items = cid => { const L = wi0(cid); return SHOP.ULTRAS2[cid] ? L.concat([SHOP.ULTRAS2[cid]]) : L; };
+  const sl0 = WARDROBE.slots; WARDROBE.slots = function () { const S = sl0.call(this), U = SHOP.ULTRAS2[this.cid()], ws = S.find(s => s.id === 'weapon'); if (U && ws && !ws.items.includes(U)) ws.items = ws.items.concat([U]); return S; };
+  const ci0 = SHOP_SCREEN.costumeIcon; SHOP_SCREEN.costumeIcon = function (ctx, it, x, y, t) { if (it.icon) { const P = (dx, dy, w, h, c) => R(ctx, x + dx, y + dy, w, h, c); return it.icon(P, Math.floor(t / 8) % 4, ctx, x, y, t); } return ci0.call(this, ctx, it, x, y, t); };
+  const hd0 = HAT.draw; HAT.draw = function (c, id, x, y, s, t) { const F = XHATS[id]; if (!F) return hd0.call(this, c, id, x, y, s, t);
+    const P = (dx, dy, w, h, col) => R(c, Math.round(x + dx * s), Math.round(y + dy * s), Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s)), col), E = (dx, dy, rx, ry, col) => ell(c, x + dx * s, y + dy * s, rx * s, ry * s, col); F(P, E, Math.floor((t || 0) / 8) % 4, t || 0); };
+  // gacha: the ULTRA slot also holds the new ultra weapon + ultra costume; the SECRET slot also holds this character's SS items
+  const gr0 = SHOP.gachaRoll; SHOP.gachaRoll = cid => { const r = gr0(cid); if (!r) return r; const O = SAVE.data.owned, key = (k, it) => SHOP.key(cid, k, it.id), undo = () => { if (!r.dup) delete O[key(r.kind, r.it)]; },
+      give = (kind, it, tier, refund) => { const k = key(kind, it), dup = !!O[k]; if (!dup) O[k] = true; return { kind, it, tier, dup, refund: dup ? refund : 0 }; };
+    if (r.tier === 'ultra') { const opts = CX.ultraOpts(cid); if (opts.length < 2) return r; undo(); const fresh = opts.filter(([k, it]) => !O[key(k, it)]), L = fresh.length ? fresh : opts, pk = L[Math.floor(Math.random() * L.length)]; return give(pk[0], pk[1], 'ultra', 500); }
+    if (r.tier === 'secret') { const mine = CX.charSS(cid); if (!mine.length) return r; const ng = SHOP.SECRET_FX.length + SHOP.SECRET_HATS.length + SHOP.SECRET_OUTFITS.length + (SHOP.SECRET_TRAILS || []).length;
+      if (Math.random() < mine.length / (mine.length + ng)) { undo(); const pk = mine[Math.floor(Math.random() * mine.length)]; return give(pk.kind, pk.it, 'secret', Math.floor(pk.it.price / 2)); } }
+    return r; };
+  const ag0 = SHOP.allGachaItems; SHOP.allGachaItems = cid => ag0(cid).concat(CX.charSS(cid).map(e => ({ kind: e.kind, it: e.it })), SHOP.ULTRAS2[cid] ? [{ kind: 'weapon', it: SHOP.ULTRAS2[cid] }] : [], SHOP.ULTRA_COS[cid] ? [{ kind: 'outfit', it: SHOP.ULTRA_COS[cid] }] : []);
+  const sc0 = GACHA_SCREEN.showcase; GACHA_SCREEN.showcase = function () { const out = sc0.call(this), cid = this.cid(); if (SHOP.ULTRA_COS[cid]) out.unshift({ kind: 'outfit', it: SHOP.ULTRA_COS[cid], tier: 'ultra' }); if (SHOP.ULTRAS2[cid]) out.unshift({ kind: 'weapon', it: SHOP.ULTRAS2[cid], tier: 'ultra' }); return out; };
+}
+CX.ultraOpts = cid => [['weapon', SHOP.ULTRA]].concat(SHOP.ULTRAS[cid] ? [['weapon', SHOP.ULTRAS[cid]]] : [], SHOP.ULTRAS2[cid] ? [['weapon', SHOP.ULTRAS2[cid]]] : [], SHOP.ULTRA_COS[cid] ? [['outfit', SHOP.ULTRA_COS[cid]]] : [], cid === 'denji' ? [['special', SHOP.SHARKRIDE]] : []);
+CX.charSS = cid => (SHOP.CHAR_COSTUMES[cid] || []).filter(c => c.secret && !c.ultra).map(it => ({ kind: 'outfit', it })).concat((SHOP.WEAPONS[cid] || []).filter(w => w.secret && w.excl && !w.ultra).map(it => ({ kind: 'weapon', it })));
+// kobeni's new utensils are longer than her little knife: give them their own grip->tip geometry
+WGEO.kobeniL = (o, hx, hy) => o.pose === 'atk' || o.pose === 'atk2' ? [hx + 1, hy, hx + 11, hy - 1.2] : o.pose === 'wind' ? [hx, hy, hx - 7, hy - 4] : [hx + 0.4, hy + 0.6, hx + 1.6, hy + 7.6];
+WLOOKS.kobeni = () => [[AL.kobeni, ws => swordFn(ws.style === 'uhellburger' ? 'kobeniB' : ws.kgeo ? 'kobeniL' : 'kobeni', ws.style)]];
+// declare items: costume (tier by price; SS = secret gacha) / weapon / ultra
+const XC = (cid, id, th, price, o) => { const it = Object.assign({ id, th, price, anim: true, excl: cid }, o); if (o.ss) { it.secret = true; it.price = 400; } (SHOP.CHAR_COSTUMES[cid] || (SHOP.CHAR_COSTUMES[cid] = [])).push(it); return it; };
+const XW = (cid, id, th, price, o) => { const it = Object.assign({ id, th, price, excl: cid }, o); if (o.ss) { it.secret = true; it.price = 400; } (SHOP.WEAPONS[cid] || (SHOP.WEAPONS[cid] = [])).push(it); return it; };
+const XU = (cid, id, th, o, mv, desc) => (SHOP.ULTRA_COS[cid] = Object.assign({ id, th, price: 1500, anim: true, ultra: true, secret: true, excl: cid, mv, cols: UPAL[cid] }, o, { desc: 'อัลตร้าซีเครท!!! (ชุดเฉพาะตัว · HP สูงสุด +1) ' + (o.desc || desc || '') }));
+const XU2 = (cid, id, th, o, mv, desc) => (SHOP.ULTRAS2[cid] = Object.assign(UL(cid, id, th, o, mv, desc), { u2: true, excl: cid }));
+
+// ---------------------------------------------------------------- shared projectile sprites
+Object.assign(XSHOT, {
+  flame(c, x, y, s) { const f = s.t % 6 < 3, k = s.life < 10 ? s.life / 10 : 1; c.save(); c.globalAlpha = k; ell(c, x, y - 3, 3.4, 4 + (f ? 1 : 0), '#ff5a1a'); ell(c, x, y - 2, 2.2, 2.6, '#ffb030'); R(c, x - 1, y - 2, 2, 2, '#fff4b0'); R(c, x + (f ? 1 : -2), y - 8, 1, 2, '#ffd040'); c.restore(); },
+  beam(c, x, y, s) { const d = sign(s.vx) || s.d || 1, L = 64, k = s.life < 8 ? s.life / 8 : Math.min(1, s.t / 4); c.save(); c.globalAlpha = k; const x0 = x - L / 2;
+    R(c, x0, y - 9, L, 8, '#ff5a1a'); R(c, x0, y - 7, L, 4, '#ffb030'); R(c, x0, y - 6, L, 2, '#fff4b0'); for (let i = 0; i < 10; i++) R(c, x0 + ((i * 13 + s.t * 5) % L), y - 10 + (i % 3) * 4, 3, 1, i % 2 ? '#ffffff' : '#ff2a1a'); c.restore(); },
+  shock(c, x, y, s) { const r = 3 + (s.t % 6), k = s.life < 8 ? s.life / 8 : 1; c.save(); c.globalAlpha = k; c.strokeStyle = '#ffe070'; c.lineWidth = 1; c.beginPath(); c.ellipse(x, y - 3, r + 2, 4, 0, Math.PI, 0); c.stroke(); c.strokeStyle = '#ffffff'; c.beginPath(); c.ellipse(x, y - 3, r, 3, 0, Math.PI, 0); c.stroke(); c.restore(); for (let i = 0; i < 3; i++) R(c, x - 6 + i * 6, y - 1 - ((s.t + i) % 3), 1, 1, '#c8a050'); },
+  meteor(c, x, y, s) { for (let i = 1; i < 6; i++) R(c, x - i * 0.6, y - i * 3, 3, 3, i < 3 ? '#ff6a1a' : '#ffd040'); ell(c, x, y, 4, 4, '#4a1a10'); ell(c, x - 1, y - 1, 2.2, 2.2, '#c4121a'); R(c, x - 1, y - 2, 1, 1, '#ffb030'); for (let i = 0; i < 6; i++) { const a = i * 1.05; R(c, x + Math.cos(a) * 5, y + Math.sin(a) * 5, 1, 1, '#ff3a1a'); } },
+  cat(c, x, y, s) { const d = sign(s.vx) || 1, k = s.life < 8 ? s.life / 8 : 0.85; c.save(); c.globalAlpha = k; ell(c, x, y - 3, 4, 2.6, '#ffd0e8'); ell(c, x + d * 4, y - 5, 2.4, 2.2, '#ffd0e8'); R(c, x + d * 3 - 1, y - 8, 1, 2, '#ffd0e8'); R(c, x + d * 5, y - 8, 1, 2, '#ffd0e8'); R(c, x + d * 5 - (d < 0 ? 1 : 0), y - 5, 1, 1, '#ff3a6a');
+    R(c, x - d * 4 - (d > 0 ? 1 : 0), y - 6, 1, 3, '#ffd0e8'); for (const lx of [-2, 2]) R(c, x + lx, y - 1 + (s.t % 8 < 4 ? 0 : -1), 1, 2, '#ffb0d0'); c.restore(); },
+  crescent(c, x, y, s) { const d = sign(s.vx) || 1, k = s.life < 8 ? s.life / 8 : 1; c.save(); c.globalAlpha = k; c.strokeStyle = '#cfe8ff'; c.lineWidth = 3; c.beginPath(); c.arc(x - d * 5, y - 6, 9, -1.2, 1.2, d < 0); c.stroke(); c.strokeStyle = '#ffffff'; c.lineWidth = 1; c.beginPath(); c.arc(x - d * 5, y - 6, 9, -1.1, 1.1, d < 0); c.stroke(); c.restore(); if (s.t % 4 < 2) R(c, x - d * 10, y - 6 + rand(-6, 6), 1, 1, '#ffffff'); },
+  wave(c, x, y, s) { const d = sign(s.vx) || 1, h = Math.min(14, s.t * 2), k = s.life < 8 ? s.life / 8 : 1; c.save(); c.globalAlpha = k; poly(c, [[x - d * 8, y], [x + d * 5, y], [x + d * 2, y - h], [x - d * 3, y - h * 0.7]], '#3a8ad8'); poly(c, [[x - d * 4, y], [x + d * 4, y], [x + d * 2, y - h + 2], [x, y - h * 0.6]], '#7ac8ff'); R(c, x + d, y - h, 2, 1, '#ffffff'); for (let i = 0; i < 3; i++) R(c, x - d * (6 + i * 3), y - 1 - (i % 2), 1, 1, '#cfefff'); c.restore(); },
+  nail(c, x, y, s) { const d = sign(s.vx) || 1; line(c, x - d * 7, y, x + d * 1, y, '#3a3a44'); R(c, x - d * 8 - (d > 0 ? 1 : 0), y - 1, 2, 3, '#6a6a7a'); R(c, x + d * 1, y, 1, 1, '#ffffff'); if (s.t % 4 < 2) R(c, x - d * 10, y - 1, 1, 1, '#9a4aff'); R(c, x - d * 4, y - 1, 1, 1, '#c070ff'); },
+  cursehand(c, x, y, s) { const k = Math.min(1, s.t / 10), sq = s.t > 12 ? Math.abs(Math.sin(s.t * 0.4)) * 2 : 0, yy = y + 30 * (1 - k); c.save(); c.globalAlpha = (s.life < 10 ? s.life / 10 : 1) * 0.85;
+    R(c, x - 6, yy - 6, 12, 26, '#2a0a3a'); for (const sd of [-1, 1]) { R(c, x + sd * (8 - sq) - 2, yy - 26, 4, 20, '#3a0a4a'); R(c, x + sd * (8 - sq) - 2 + sd * 2, yy - 28, 3, 4, '#3a0a4a'); }
+    for (let i = 0; i < 3; i++) R(c, x - 5 + i * 4, yy - 30 + sq, 3, 8, '#4a1a5a'); ell(c, x, yy - 8, 4, 3, '#9a4aff'); R(c, x - 1, yy - 9, 2, 2, '#ffd0ff'); c.restore(); },
+  sauce(c, x, y, s) { ell(c, x, y, 2.4, 2, '#d0101a'); R(c, x - 1, y - 1, 1, 1, '#ff8a8a'); const d = sign(s.vx) || 1; for (let i = 1; i < 4; i++) R(c, x - d * i * 2.4, y - s.vy * i * 0.6, 1, 1, '#a8080e'); },
+  soup(c, x, y, s) { ell(c, x, y, 2.2, 2.2, '#ff9a2a'); R(c, x - 1, y - 1, 1, 1, '#ffe0a0'); if (s.t % 4 < 2) R(c, x, y - 4, 1, 2, '#ffffff90'); },
+  egg(c, x, y, s) { const sp = s.t * 0.5, sq = Math.abs(Math.cos(sp)); ell(c, x, y, 5, 2.2 + sq * 1.4, '#f4f4f4'); ell(c, x + 0.5, y - 0.5, 2, 1.4 + sq * 0.6, '#ffc020'); R(c, x, y - 1, 1, 1, '#fff4b0'); if (s.t % 3 === 0) R(c, x - (sign(s.vx) || 1) * 7, y + rand(-2, 2), 2, 1, '#ff6a1a'); },
+  bigegg(c, x, y, s) { const k = Math.min(1, s.t / 6); ell(c, x, y, 16 * k, 7 * k, '#f8f8f8'); ell(c, x + 2, y - 1, 7 * k, 4.4 * k, '#ffb020'); ell(c, x + 1, y - 2, 3 * k, 1.6 * k, '#fff4b0');
+    for (let i = 0; i < 8; i++) { const a = i * 0.785 + s.t * 0.3; R(c, x + Math.cos(a) * 17 * k, y + Math.sin(a) * 8 * k - 2, 2, 3, i % 2 ? '#ff5a1a' : '#ffd040'); } for (let i = 0; i < 5; i++) R(c, x - 10 + i * 5, y - 14 - ((s.t * 2 + i * 5) % 12), 2, 4, i % 2 ? '#ff6a1a' : '#ffb030'); },
+  comet(c, x, y, s) { const a = s.t * 0.9, r = 5.5; for (let i = 1; i < 7; i++) { const tx = x - (s.vx || 0) * i * 1.4, ty = y - (s.vy || 0) * i * 1.4; R(c, tx - 1, ty - 1, 3 - (i > 3), 3 - (i > 3), i < 3 ? '#ffe070' : i < 5 ? '#ff8a1a' : '#c41a1a'); }
+    ell(c, x, y, r, r, '#3a3a44'); ell(c, x, y, r - 1.6, r - 1.6, '#c41a1a'); ell(c, x, y, 1.6, 1.6, '#ffe070'); for (let i = 0; i < 12; i++) { const q = a + i * 0.52; R(c, x + Math.cos(q) * (r + 1) - 0.5, y + Math.sin(q) * (r + 1) - 0.5, 1, 1, i % 2 ? '#ffffff' : '#ffb030'); } },
+  bspear(c, x, y, s) { c.save(); c.globalAlpha = 0.3; R(c, x - 2, y - 28, 5, 22, '#ff4a5a'); c.restore(); line(c, x, y - 24, x, y - 4, '#a8101e'); line(c, x + 1, y - 24, x + 1, y - 6, '#ff4a5a'); poly(c, [[x - 2.5, y - 6], [x + 3.5, y - 6], [x + 0.5, y + 2]], '#c4121a'); R(c, x, y - 1, 1, 1, '#ffd0d0'); R(c, x - 2, y - 25, 5, 1, '#6a0a10'); },
+  cannon(c, x, y, s) { ell(c, x, y, 3.2, 3.2, '#1a1a22'); R(c, x - 1, y - 2, 1, 1, '#6a6a7a'); if (s.t % 4 < 2) R(c, x - (sign(s.vx) || 1) * 4, y - 3, 1, 1, '#ffb030'); },
+  firepatch(c, x, y, s) { const k = s.life < 15 ? s.life / 15 : 1, f = (s.t + (s.ph || 0)) % 6 < 3; c.save(); c.globalAlpha = k; R(c, x - 5, y - 1, 10, 1, '#4a1a10'); for (let i = 0; i < 3; i++) { const h = 3 + ((i + (f ? 1 : 0)) % 3) * 2; R(c, x - 4 + i * 3, y - h, 2, h, i % 2 ? '#ff6a1a' : '#ffb030'); R(c, x - 4 + i * 3, y - h, 2, 1, '#fff4b0'); } c.restore(); },
+  disco(c, x, y, s) { const r = 6 + s.t * 2.4, k = s.life < 8 ? s.life / 8 : 1; c.save(); c.globalAlpha = k; for (let i = 0; i < 16; i++) { const a = i * 0.39; R(c, x + Math.cos(a) * r, y - 6 + Math.sin(a) * r * 0.5, 2, 2, `hsl(${(i * 40 + s.t * 20) % 360},100%,65%)`); } c.restore(); },
+  splash(c, x, y, s) { const r = 4 + s.t * 2.2, k = s.life < 8 ? s.life / 8 : 1; c.save(); c.globalAlpha = k; for (let i = 0; i < 10; i++) { const a = Math.PI + i * 0.35; R(c, x + Math.cos(a) * r, y + Math.sin(a) * r * 0.6, 2, 2, i % 2 ? '#9ad8ff' : '#ffffff'); } c.restore(); },
+  ring(c, x, y, s) { const r = 4 + s.t * 2.6, k = s.life < 8 ? s.life / 8 : 1; c.save(); c.globalAlpha = k; c.strokeStyle = s.col || '#ffd040'; c.lineWidth = 2; c.beginPath(); c.ellipse(x, y - 8, r, r * 0.7, 0, 0, 7); c.stroke(); c.restore(); },
+});
+// 2nd ultra weapons: their own big move by weapon id (the original ultras keep their per-character move)
+CX.U2 = {};
+{ const ua0 = UMECH.onAttack; UMECH.onAttack = function (p, g) { const w = this.of(p);
+    if (w && w.u2) { const [fx, fy] = ULTRA_FX.front(p), d = p.face, C = w.cols; p.uN = (p.uN || 0) + 1; const big = p.uN % 3 === 0;
+      this.ring(g, fx, fy, C, 28, 20); for (let i = 0; i < 8; i++) g.particle(p.cx - d * rand(4, 14), p.cy + rand(-10, 8), -d * rand(2, 4), 0, 8, C[i % C.length], 1, 0); g.shake(big ? 8 : 3); AU.sfx('slash'); AU.sfx('glint');
+      if (big) { g.flash = Math.max(g.flash || 0, 0.28); g.hitstop = Math.max(g.hitstop || 0, 3); g.popText(w.mv, p.cx, p.y - 16, C[0], 50, 1.4); AU.sfx('devilsaw'); this.fireworks(g, fx, fy, 24); CX.bubble(p, g, CX.line(w.id, 'big'), C[0], 90); }
+      if (CX.U2[w.id]) CX.U2[w.id](p, g, w, big, fx, fy, d, C); return; }
+    ua0.call(this, p, g); if (w && p.uN % 3 === 0) CX.bubble(p, g, CX.line(w.id, 'big'), (w.cols || ['#ff3a3a'])[0], 90); }; }
+
+// ---------------------------------------------------------------- DENJI: exclusive costumes / weapons / ultras
+Object.assign(XHATS, {
+  bakercap(P, E, f) { P(-4.6, -1.4, 9.2, 1.6, '#f4efe2'); P(-3.8, -4.6, 7.6, 3.4, '#ffffff'); P(-4.6, -6, 3.6, 2, '#f4f4f4'); P(0.6, -6.2, 4, 2.2, '#f4f4f4'); P(-2, -6.6, 3, 1.4, '#ffffff'); P(-3.4, -2.6, 6.6, 0.6, '#e0d8c4'); },
+  sweatband(P, E, f) { P(-5.2, 0.6, 10.6, 1.8, '#f4f4f4'); P(-5.2, 1.4, 10.6, 0.6, '#c41a1a'); P(3.4, 0.4, 1.6, 2.2, '#2a8a4a'); },
+  bikergog(P, E, f) { P(-5.2, 0.8, 10.4, 1, '#3a2a20'); P(-0.4, -1.4, 2.8, 2.4, '#3a2a20'); P(2.6, -1.4, 2.8, 2.4, '#3a2a20'); P(0, -1, 2, 1.6, '#ffb030'); P(3, -1, 2, 1.6, '#ffb030'); P(0.4 + (f % 2) * 0.6, -1, 1, 0.8, '#fff4b0'); },
+  discohat(P, E, f) { P(-6, -0.8, 12, 1.2, '#f4f4f8'); P(-4, -5, 8, 4.4, '#ffffff'); P(-3, -5.8, 6, 1, '#f4f4f8'); for (let i = 0; i < 4; i++) P(-4 + i * 2, -1.8, 2, 1, `hsl(${(i * 90 + f * 90) % 360},100%,60%)`); if (f === 0) P(3.4, -6.6, 1, 1, '#ffffff'); },
+  sawcrown(P, E, f) { P(-5, -2.6, 10, 2.8, '#3a3a44'); P(-5, -0.6, 10, 0.8, '#c41a1a'); for (let i = 0; i < 5; i++) { const x = -5 + i * 2.4, h = 3 + (i === 2 ? 2 : (i % 2)); P(x, -2.6 - h, 1.6, h, '#c8ccd4'); P(x + 0.4, -2.6 - h, 0.8, 1, '#ffffff'); }
+    P(-1, -2, 2, 1.4, (f % 2) ? '#ff6a1a' : '#ffd040'); P(-5.4 + f * 2.6, -4.6, 1, 1, '#fff4b0'); },
+});
+XC('denji', 'c_dj1', 'ชุดคนส่งขนมปัง', 180, { head: 'bakercap', desc: 'เสื้อขาวพับแขน ผ้ากันเปื้อนร้านขนม กระเป๋าขนมปังฝรั่งเสียบหลังส่ายดุ๊กดิ๊ก ไอร้อนลอยตลอด ● ทุก 15 วิ แอบกินขนมปังฟื้น HP +1 · กระโดด/ลงพื้นมีเศษขนมปังกระจาย',
+  icon: (P, f) => { ICON_SHIRT(P, '#f4efe2', '#d8cfb8'); P(4, 7, 7, 6, '#a8743a'); P(5, 4, 4, 3, '#a8743a'); P(11, -1 + (f % 2), 2, 7, '#d8a050'); P(12, -1 + (f % 2), 1, 1, '#f0c070'); if (f < 2) P(11, -3 - f, 1, 1, '#ffffffa0'); },
+  look: L => cosL({ shirt: '#f4efe2', shirt2: '#d8cfb8', sleeve: '#f4efe2', sleeve2: '#d8cfb8', rolled: true, thigh: '#3a4a6a', thigh2: '#2a3a56', shin: '#3a4a6a', shin2: '#2a3a56', sho: '#7a4a2a', sho2: '#5a3420',
+    cBack: H => { const ph = CPH(), w = [0, 0.6, 1, 0.6][ph]; H.r(-7.6, -19.4, 4.4, 6.8, '#a8743a'); H.r(-7.6, -19.4, 4.4, 1, '#c8945a'); H.l(-3.4, -21, -5.6, -19.4, '#6a4420');
+      for (const [bx, ln] of [[-6.8, -0.7], [-4.9, 0.5]]) { H.t([bx, -18.8], [bx + ln * (1 + w) - 0.4, -26 - w * 0.4], 1.3, '#d8a050'); H.px(bx + ln * (1 + w) - 0.4, -26.2 - w * 0.4, '#f0c070'); }
+      for (let i = 0; i < 2; i++) { const k = (ph + i * 2) % 4; H.px(-6.2 + i * 1.8 + (k % 2 ? 0.5 : -0.3), -27.6 - k * 1.4, k < 3 ? '#ffffffb0' : '#ffffff50'); } },
+    cMid: H => { H.p([[-3.4, -13.4], [3.6, -13.4], [4.2, -6], [-4, -6]], '#a8743a'); H.r(-1.6, -19.6, 4, 6.4, '#a8743a'); H.l(-1.6, -19.4, -3.2, -21.6, '#6a4420'); H.l(2.4, -19.4, 3.4, -21.6, '#6a4420'); H.r(-0.6, -11, 2.4, 1.6, '#c8945a'); H.px(0.4, -17.2, '#f4efe2'); H.px(1.2, -16.4, '#f4efe2'); } }),
+  mech: { tick(p, g, S) { if (S.t % 900 === 0) CX.heal(p, g, 1, 'ง่ำ! ขนมปัง +1', '#ffd08a'); },
+    jump(p, g) { CX.burst(g, p.cx, p.y + p.h, ['#d8a050', '#f0c070', '#8a5a2a'], 6, 1.5); }, land(p, g, S, air) { if (air > 8) CX.burst(g, p.cx, p.y + p.h - 1, ['#d8a050', '#f0c070'], 8, 1.8); } } });
+XC('denji', 'c_dj2', 'ชุดวอร์มนักล่าฝึกหัด', 300, { head: 'sweatband', desc: 'ชุดวอร์มเขียวแถบขาว ผ้าคาดหัว เหงื่อหยดติ๋งๆ (ซ้อมทุกวันจริงนะ) ● พุ่ง (Dash) คูลดาวน์เร็วขึ้น 40% + ทิ้งเส้นความเร็วสีเขียว',
+  icon: (P, f) => { ICON_SHIRT(P, '#2a8a4a', '#1e6a38'); P(6, 3, 1, 9, '#f4f4f4'); P(2, 5, 1, 7, '#f4f4f4'); P(11, 5, 1, 7, '#f4f4f4'); P(10, 1 + f, 1, 2, '#8ad8ff'); },
+  look: L => cosL({ shirt: '#2a8a4a', shirt2: '#1e6a38', sleeve: '#2a8a4a', sleeve2: '#1e6a38', thigh: '#2a8a4a', thigh2: '#1e6a38', shin: '#2a8a4a', shin2: '#1e6a38', sho: '#f4f4f4', sho2: '#d6d6de', sole: '#c43030', wristCuff: '#f4f4f4',
+    cMid: H => { H.l(0.6, -21.4, 0.6, -13, '#d8d8e0'); H.px(0.6, -19.6, '#c8ccd4'); H.l(-3.8, -21, -3.8, -12.8, '#f4f4f4'); H.l(3.6, -21, 3.6, -12.8, '#f4f4f4'); H.r(-1.8, -22.4, 4.8, 1.2, '#1e6a38'); H.r(-3.8, -13.4, 7.6, 0.8, '#1e6a38'); },
+    cFace: H => { const ph = CPH(); H.px(5.4, -30.4 + ph * 1.2, '#8ad8ff'); if (ph < 3) H.px(5.4, -31.4 + ph * 1.2, '#cfefff'); } }),
+  mech: { dash(p, g) { p.dashCD = Math.round(p.dashCD * 0.6); for (let i = 0; i < 6; i++) g.particle(p.cx - p.face * rand(4, 16), p.y + rand(2, p.h - 2), -p.face * rand(1.5, 3), 0, 12, i % 2 ? '#7aff8a' : '#ffffff', 1, 0); g.popText('ฟิ้ว!', p.cx, p.y - 6, '#7aff8a', 24, 0.7); },
+    tick(p, g) { if (p.dashT > 0 && g.t % 2 === 0) g.particle(p.cx - p.face * 8, p.y + rand(3, p.h - 3), -p.face * 2, 0, 10, '#7aff8a', 1, 0); } } });
+XC('denji', 'c_dj3', 'แจ็กเก็ตนักบิดเลื่อยยนต์', 480, { head: 'bikergog', desc: 'แจ็กเก็ตหนังดำหมุดเงิน ปักเลื่อยยนต์ส้มที่อก โซ่ห้อยเอว ท่อไอเสียหลังพ่นไฟเป็นจังหวะ ● พุ่งแล้วทิ้งรอยไฟบนพื้น เผาศัตรูที่เดินผ่าน',
+  icon: (P, f) => { ICON_SHIRT(P, '#1e1a1c', '#121012'); P(5, 4, 4, 8, '#c41a1a'); P(9, 5, 3, 2, '#ff8a1a'); P(3, 6, 1, 1, '#c8ccd4'); P(3, 9, 1, 1, '#c8ccd4'); P(0, 8 - f, 2, 2, f % 2 ? '#ff6a1a' : '#ffd040'); },
+  look: L => cosL({ top: 'jacket', jacket: '#1e1a1c', jacket2: '#121012', jacket3: '#3a3438', shirt: '#c41a1a', shirt2: '#8a1010', sleeve: '#1e1a1c', sleeve2: '#121012', thigh: '#2a2a30', thigh2: '#1e1e24', shin: '#2a2a30', shin2: '#1e1e24', sho: '#3a2a20', sho2: '#2a1a14', belt: '#5a5a66', buckle: '#c8ccd4',
+    cBack: H => { const ph = CPH(); H.r(-6.6, -15.6, 2.4, 1.6, '#6a6a76'); H.r(-8, -15.4, 1.6, 1.2, '#4a4a56'); const fl = [2, 3.4, 1.4, 2.6][ph]; H.r(-8 - fl, -15.2, fl, 0.9, '#ff6a1a'); H.px(-8.4 - fl, -15.2, '#ffd040'); if (ph % 2 === 0) H.px(-9.6 - fl, -16.4, '#5a5a66'); },
+    cMid: H => { H.r(-1.2, -19.6, 3.2, 2.6, '#ff8a1a'); H.l(-0.8, -18.4, 1.6, -18.4, '#2a2a30'); H.px(1.8, -19.4, '#c8ccd4'); for (const [x, y] of [[-3.4, -20], [-3.4, -16.8], [3.4, -20], [3.4, -16.6]]) H.px(x, y, '#c8ccd4'); const ph = CPH(); H.l(2.2, -12.4, 3.6 + (ph % 2) * 0.4, -9.6, '#c8ccd4'); H.l(3.6 + (ph % 2) * 0.4, -9.6, 1.6, -9, '#9aa0ac'); } }),
+  mech: { dash(p, g, S) { for (let i = 0; i < 4; i++) CX.shot(g, p, { x: p.cx - p.face * i * 9, y: p.y + p.h, vx: 0, life: 70 + i * 4, delay: i * 2, dmg: 1, box: [10, 12], draw: XSHOT.firepatch, ph: i, tick: (gg, s) => { if (s.t % 30 === 0) s.hit.clear(); if (gg.t % 4 === 0) gg.particle(s.x + rand(-4, 4), s.y - 2, 0, -0.8, 12, gg.t % 8 ? '#ff6a1a' : '#ffd040', 1, 0); } }); AU.sfx('rev'); g.popText('เบิร์นเอาต์!', p.cx, p.y - 8, '#ff8a1a', 30, 0.8); },
+    tick(p, g) { if (Math.abs(p.vx) > 1 && g.t % 9 === 0) g.particle(p.cx - p.face * 6, p.y + 10, -p.face * 0.6, -0.4, 20, '#5a5a66', 2, 0); } } });
+XC('denji', 'c_dj4', 'ชุดราชาดิสโก้', 0, { ss: true, head: 'discohat', desc: 'ซีเครท! สูทขาวขาบานเลื่อมสายรุ้ง สร้อยทอง ลูกบอลดิสโก้ลอยหมุนเหนือหัว ฉายแสงไปทั่ว ● ลงพื้นปล่อยวงแสงดิสโก้ ศัตรูรอบตัวมึนเต้นตาม',
+  icon: (P, f) => { ICON_SHIRT(P, '#f4f4f8', '#c8c8d8'); P(5, 3, 4, 3, '#2a2a30'); P(6, 6, 2, 1, '#ffc020'); for (let i = 0; i < 4; i++) P(2 + i * 3, 8 + (i % 2), 1, 1, `hsl(${(i * 90 + f * 90) % 360},100%,60%)`); P(10, -1, 3, 3, '#c8ccd4'); P(10 + (f % 2), -1, 1, 1, '#ffffff'); },
+  look: L => cosL({ top: 'suit', jacket: '#f4f4f8', jacket2: '#d0d0dc', jacket3: '#ffffff', shirt: '#2a2a30', shirt2: '#1a1a20', sleeve: '#f4f4f8', sleeve2: '#d0d0dc', thigh: '#f4f4f8', thigh2: '#d0d0dc', shin: '#f4f4f8', shin2: '#d0d0dc', sho: '#c8a020', sho2: '#a8801a', wristCuff: '#ffc020',
+    cBack: H => { const ph = CPH(), bx = -12, by = -31; H.l(bx, by - 4, bx, by - 9, '#9aa0ac'); H.e(bx, by, 3, 3, '#9aa0ac'); for (let i = 0; i < 6; i++) { const a = i * 1.05 + ph * 0.5; H.px(bx + Math.cos(a) * 1.8, by + Math.sin(a) * 1.8, i % 2 ? '#ffffff' : '#c8ccd4'); }
+      for (let i = 0; i < 3; i++) { const a = 0.6 + i * 0.9 + ph * 0.4, r = 5 + ((ph + i) % 2) * 2; H.px(bx + Math.cos(a) * r, by + Math.sin(a) * r, `hsl(${(i * 120 + ph * 90) % 360},100%,65%)`); } },
+    cMid: H => { const ph = CPH(); H.p([[-0.4, -21.6], [2.6, -21.6], [1.2, -18.6]], L.sk); H.l(-0.6, -20.6, 1.2, -17.6, '#ffc020'); H.l(2.8, -20.6, 1.2, -17.6, '#ffc020');
+      for (let i = 0; i < 7; i++) H.px(-3.4 + ((i * 1.7) % 7), -20 + i * 1.1, `hsl(${(i * 52 + ph * 90) % 360},100%,62%)`); for (let i = 0; i < 4; i++) H.px(-2.6 + i * 1.6, -2.2 + (i % 2), `hsl(${(i * 90 + ph * 90 + 45) % 360},100%,62%)`); } }),
+  mech: { land(p, g, S, air) { if (air < 10) return; CX.shot(g, p, { x: p.cx, y: p.y + p.h, vx: 0, life: 18, noHit: true, draw: XSHOT.disco }); let n = 0; for (const e of CX.near(g, p.cx, p.cy, 56)) { CX.stun(e, 55, 'dizzy'); n++; } if (n) g.popText('ดิสโก้!!', p.cx, p.y - 10, `hsl(${(g.t * 9) % 360},100%,65%)`, 34, 1); AU.sfx('glint'); },
+    tick(p, g) { if (Math.abs(p.vx) > 0.8 && g.t % 4 === 0) g.particle(p.cx + rand(-5, 5), p.y + p.h - 2, 0, -0.6, 16, `hsl(${(g.t * 12) % 360},100%,66%)`, 1, 0); } } });
+// ---- weapons (held in the right hand: swordFn('denji') geometry) ----
+Object.assign(WSTYLE, {
+  xwrench: (H, x0, y0, x1, y1) => { const g = WFX.geo(x0, y0, x1, y1); H.t([x0 - g.ux * 2.2, y0 - g.uy * 2.2], [x0 + g.dx * 0.25, y0 + g.dy * 0.25], 1.6, '#c41a1a'); H.t([x0 + g.dx * 0.25, y0 + g.dy * 0.25], [x1 - g.ux * 2, y1 - g.uy * 2], 1.2, '#9aa0ac'); H.l(x0 + g.dx * 0.3 + g.nx * 0.5, y0 + g.dy * 0.3 + g.ny * 0.5, x1 - g.ux * 2 + g.nx * 0.5, y1 - g.uy * 2 + g.ny * 0.5, '#d8dde4');
+    const hx = x1, hy = y1; H.e(hx, hy, 2.8, 2.8, '#8a909c'); H.e(hx + g.ux * 1.2, hy + g.uy * 1.2, 1.4, 1.4, '#00000000'); H.t([hx + g.nx * 2.2, hy + g.ny * 2.2], [hx + g.nx * 2.2 + g.ux * 2.4, hy + g.ny * 2.2 + g.uy * 2.4], 1.2, '#8a909c'); H.t([hx - g.nx * 2.2, hy - g.ny * 2.2], [hx - g.nx * 2.2 + g.ux * 2.4, hy - g.ny * 2.2 + g.uy * 2.4], 1.2, '#8a909c'); H.px(hx + g.nx * 2.6, hy + g.ny * 2.6, '#ffffff'); },
+  xpipe: (H, x0, y0, x1, y1) => { const g = WFX.geo(x0, y0, x1, y1), ph = WFX.ph; H.t([x0 - g.ux * 2, y0 - g.uy * 2], [x0, y0], 1.4, '#2a2a30'); H.t([x0, y0], [x1, y1], 1.9, '#6a6a76'); H.l(x0 + g.nx * 0.7, y0 + g.ny * 0.7, x1 + g.nx * 0.7, y1 + g.ny * 0.7, '#b8bec8');
+    for (const k of [0.35, 0.65]) { const [a, b] = g.at(k); H.l(a - g.nx * 1.2, b - g.ny * 1.2, a + g.nx * 1.2, b + g.ny * 1.2, '#3a3a44'); } H.e(x1, y1, 1.6, 1.6, '#2a2a30'); H.px(x1 + g.ux, y1 + g.uy, ph % 2 ? '#ff6a1a' : '#ffd040'); },
+  xtwinsaw: (H, x0, y0, x1, y1) => { const g = WFX.geo(x0, y0, x1, y1), ph = WFX.ph; H.t([x0 - g.ux * 2, y0 - g.uy * 2], [x0, y0], 1.4, '#2a2a30'); H.r(x0 - 1.4, y0 - 2.2, 3.4, 2.4, '#ff8a1a'); H.px(x0, y0 - 2, '#ffd040');
+    for (const sd of [-1, 1]) { const o = sd * 1.3; H.t([x0 + g.nx * o, y0 + g.ny * o], [x1 + g.nx * o, y1 + g.ny * o], 1, '#c8ccd4'); for (let i = 0; i < 6; i++) { const [a, b] = g.at(0.2 + i * 0.14); H.px(a + g.nx * (o + sd * 0.9), b + g.ny * (o + sd * 0.9), (i + ph) % 2 ? '#ffffff' : '#5a5e66'); } } },
+  xdragon: (H, x0, y0, x1, y1) => { const g = WFX.geo(x0, y0, x1, y1), ph = WFX.ph; H.t([x0 - g.ux * 2, y0 - g.uy * 2], [x0, y0], 1.4, '#2a0a10'); H.t([x0, y0], [x1 - g.ux * 3, y1 - g.uy * 3], 1.7, '#1a6a3a');
+    for (let i = 0; i < 6; i++) { const [a, b] = g.at(0.12 + i * 0.13); H.px(a + g.nx * 1.3, b + g.ny * 1.3, (i + ph) % 2 ? '#ffd040' : '#3aa85a'); H.px(a - g.nx * 0.9, b - g.ny * 0.9, '#0e3a20'); }
+    const hx = x1, hy = y1; H.e(hx, hy, 2.6, 2, '#1a6a3a'); H.p([[hx + g.nx * 1.6, hy + g.ny * 1.6], [hx + g.nx * 3.6 - g.ux * 2, hy + g.ny * 3.6 - g.uy * 2], [hx - g.ux, hy - g.uy]], '#0e3a20'); H.px(hx + g.nx * 0.8, hy + g.ny * 0.8, ph % 2 ? '#ff2a1a' : '#ffd040');
+    H.l(hx + g.ux * 1.6, hy + g.uy * 1.6, hx + g.ux * 3.4 - g.nx * 0.8, hy + g.uy * 3.4 - g.ny * 0.8, '#ffffff'); if (ph === 1 || ph === 2) H.px(hx + g.ux * 4, hy + g.uy * 4, '#ff8a1a'); },
+  ucomet: (H, x0, y0, x1, y1) => { const g = WFX.geo(x0, y0, x1, y1), ph = WFX.ph; H.t([x0 - g.ux * 2.4, y0 - g.uy * 2.4], [x0, y0], 1.5, '#1a1a22'); H.r(x0 - 1.8, y0 - 2.6, 4, 2.8, '#c41a1a'); H.px(x0 - 1, y0 - 2.2, '#ffd040');
+    H.t([x0, y0], [x1, y1], 1.7, '#3a3a44'); H.l(x0 + g.nx * 0.9, y0 + g.ny * 0.9, x1 + g.nx * 0.9, y1 + g.ny * 0.9, '#ffb030'); for (let i = 0; i < 8; i++) { const [a, b] = g.at(0.1 + i * 0.11); H.px(a + g.nx * 1.7, b + g.ny * 1.7, (i + ph) % 2 ? '#ffffff' : '#ff3a2a'); H.px(a - g.nx * 1.5, b - g.ny * 1.5, (i + ph) % 2 ? '#ff6a1a' : '#5a5e66'); }
+    for (let i = 0; i < 3; i++) { const [a, b] = g.at(0.4 + i * 0.25); H.px(a - g.ux * 2 - g.nx * (2.4 + i * 0.4), b - g.uy * 2 - g.ny * (2.4 + i * 0.4) + ph * 0.3, i ? '#ffb030' : '#ffe070'); } },
+});
+Object.assign(WFX.BY, {
+  xwrench: (H, g) => { WFX.glint(H, g, '#ffffff'); WFX.bolt(H, WFX.geo(g.x1 - g.ux * 2, g.y1 - g.uy * 2, g.x1 + g.ux * 3, g.y1 + g.uy * 3), '#7af0ff'); },
+  xpipe: (H, g) => { WFX.smoke(H, WFX.geo(g.x1 - g.ux * 3, g.y1 - g.uy * 3, g.x1 + g.ux * 2, g.y1 + g.uy * 2), ['#5a5a66', '#3a3a44', '#7a7a86']); WFX.ember(H, g, ['#ff6a1a', '#ffd040']); },
+  xtwinsaw: (H, g) => { WFX.glint(H, g, '#ffffff'); WFX.ember(H, g, ['#ffd040', '#ffffff', '#ff8a1a']); WFX.motes(H, g, '#ffb030'); },
+  xdragon: (H, g) => { WFX.flame(H, WFX.geo(g.x1 - g.ux * 2, g.y1 - g.uy * 2, g.x1 + g.ux * 6, g.y1 + g.uy * 6), ['#ff5a1a', '#ffb030', '#ffe070']); WFX.wisp(H, g, '#3aa85a'); WFX.motes(H, g, '#ffd040'); },
+  ucomet: (H, g) => { WFX.glow(H, g, '#ffb030'); WFX.flame(H, g, ['#ff3a1a', '#ff8a1a', '#ffe070']); WFX.ember(H, g, ['#ffffff', '#ffd040', '#ff3a2a']); WFX.prism(H, g); },
+});
+XW('denji', 'w_dj1', 'ประแจยักษ์ช่างซ่อม', 190, { style: 'xwrench', desc: 'ประแจเหล็กด้ามยางแดง ประกายไฟฟ้าแลบที่ปาก ● ตีโดนครบ 4 ครั้ง "ซ่อมเครื่อง!" เกจแปลงร่าง +12',
+  sig: { hit(p, g, x, y, t, S) { if (S.h % 4) return; p.addGauge(12); g.popText('ซ่อมเครื่อง! +12', p.cx, p.y - 10, '#7af0ff', 40, 0.8); CX.burst(g, x, y, ['#7af0ff', '#ffffff', '#c8ccd4'], 12, 3); AU.sfx('glint'); } } });
+XW('denji', 'w_dj2', 'ท่อไอเสียเพลิง', 320, { style: 'xpipe', desc: 'ท่อไอเสียรถมอเตอร์ไซค์ทำเป็นกระบอง ควันพวยพุ่ง ● ทุก 3 ครั้ง "BACKFIRE!" พ่นไฟเป็นกรวยไปข้างหน้า',
+  sig: { attack(p, g, S, fx, fy, d) { if (S.n % 3) return; for (let i = -1; i <= 1; i++) CX.shot(g, p, { x: fx, y: fy + 2, vx: d * (3 + Math.abs(i) * 0.4), vy: i * 0.7, life: 18, dmg: 1, box: [10, 10], draw: XSHOT.flame }); g.popText('BACKFIRE!', fx, fy - 10, '#ff8a1a', 30, 0.9); g.shake(3); AU.sfx('explode'); } } });
+XW('denji', 'w_dj3', 'เลื่อยยนต์ฝาแฝด', 520, { style: 'xtwinsaw', desc: 'ของตำนาน! ใบเลื่อยสองแถวเครื่องส้ม ● ฟันโดนแล้วเลื่อยบดต่ออีก 3 จังหวะ (ศัตรูรับดาเมจรัว)',
+  sig: { hit(p, g, x, y, t) { if (t && !t.hurtbox && !t.dead) { const L = g.cxGrind || (g.cxGrind = []); const o = L.find(s => s.e === t); if (o) o.n = 3; else L.push({ e: t, n: 3, t: 0, d: p.face }); } else if (t && t.hurtbox && Math.random() < 0.3) { CX.hitBoss(g, t, 1, p.cx); g.popText('GRIND!', x, y - 10, '#ffd040', 26, 0.8); } } } });
+XW('denji', 'w_dj4', 'เลื่อยหัวมังกร', 0, { ss: true, style: 'xdragon', desc: 'ซีเครท! เลื่อยยนต์เกล็ดมังกรเขียว ปลายเป็นหัวมังกรตาแดง ● ทุก 5 ครั้งมังกรพ่นลำไฟยาวทะลุทุกอย่าง',
+  sig: { attack(p, g, S, fx, fy, d) { if (S.n % 5) return; CX.shot(g, p, { x: fx + d * 34, y: fy + 5, vx: 0, d, life: 22, dmg: 2, box: [64, 12], draw: XSHOT.beam }); g.popText('DRAGON BREATH!!', fx, fy - 12, '#ffb030', 40, 1.1); g.shake(6); AU.sfx('roar'); AU.sfx('explode'); } } });
+// ---- ULTRA: costume + 2nd weapon ----
+XU('denji', 'u_dj_cos', 'เกราะราชันย์เลื่อย', { head: 'sawcrown', mv: 'SAW KING!!', desc: 'เกราะเหล็กดำหัวใจเครื่องยนต์เรืองไฟ บ่าเลื่อยหมุน ท่อไอเสียคู่พ่นไฟ มงกุฎเลื่อย ● พุ่งแล้วเลื่อยวงโคจรหมุนรอบตัวบดศัตรู · กระโดดไอพ่นไฟ · ออร่าเต็มตัว',
+  icon: (P, f) => { ICON_SHIRT(P, '#3a3a44', '#24242c'); P(5, 6, 4, 4, '#ff6a1a'); P(6, 7, 2, 2, f % 2 ? '#ffe070' : '#ffb030'); P(10, 3, 3, 3, '#c8ccd4'); P(10 + (f % 2), 3, 1, 1, '#ffffff'); P(0, 6 - f % 2, 1, 3, '#ff6a1a'); },
+  look: L => cosL({ shirt: '#3a3a44', shirt2: '#24242c', sleeve: '#4a4a56', sleeve2: '#2e2e38', thigh: '#3a3a44', thigh2: '#24242c', shin: '#5a5a66', shin2: '#3a3a44', sho: '#24242c', sho2: '#16161c', belt: '#c41a1a', buckle: '#ffd040', wristCuff: '#ffb030',
+    cBack: H => { const ph = CPH(); for (const [px, py] of [[-6.4, -20], [-6.4, -16.6]]) { H.r(px - 1.4, py, 2.4, 1.4, '#6a6a76'); const fl = [2.6, 4, 1.8, 3.2][(ph + (py > -18 ? 2 : 0)) % 4]; H.r(px - 1.4 - fl, py + 0.2, fl, 1, '#ff6a1a'); H.px(px - 1.8 - fl, py + 0.2, '#ffe070'); } },
+    cMid: H => { const ph = CPH(); H.r(-2.6, -20.4, 5.8, 6.6, '#24242c'); H.e(0.4, -17.2, 2, 2, '#ff6a1a'); H.e(0.4, -17.2, ph % 2 ? 1.2 : 0.8, ph % 2 ? 1.2 : 0.8, '#ffe070'); for (const [x, y] of [[-2.2, -20], [2.8, -20], [-2.2, -14.4], [2.8, -14.4]]) H.px(x, y, '#c8ccd4'); H.l(-3.6, -13, 3.6, -13, '#c41a1a'); },
+    cFront: H => { const ph = CPH(), cx = 2.8, cy = -20.6; H.e(cx, cy, 2.6, 2.6, '#5a5e66'); H.e(cx, cy, 1, 1, '#c41a1a'); for (let i = 0; i < 8; i++) { const a = i * 0.785 + ph * 0.39; H.px(cx + Math.cos(a) * 3, cy + Math.sin(a) * 3, i % 2 ? '#ffffff' : '#c8ccd4'); } } }),
+  mech: { dash(p, g) { for (let i = 0; i < 2; i++) CX.shot(g, p, { x: p.cx, y: p.cy, vx: 0, life: 70, dmg: 2, box: [12, 12], k0: i * 3.14, draw: USHOT.sawdisc, tick: (gg, s) => { const a = s.k0 + s.t * 0.22; s.x = p.cx + Math.cos(a) * 18; s.y = p.cy + Math.sin(a) * 12 + 6; s.vx = 0; if (s.t % 18 === 0) s.hit.clear(); if (gg.t % 2 === 0) gg.particle(s.x, s.y, 0, 0, 8, gg.t % 4 ? '#ffd040' : '#ff3a1a', 1, 0); } }); AU.sfx('devilsaw'); g.popText('SAW STORM!', p.cx, p.y - 10, '#ffb030', 34, 1); },
+    jump(p, g) { for (let i = 0; i < 10; i++) g.particle(p.cx + rand(-4, 4), p.y + p.h, rand(-0.6, 0.6), rand(1, 2.6), 14, i % 2 ? '#ff6a1a' : '#ffe070', 2, 0); AU.sfx('rev'); } } });
+XU2('denji', 'u2_denji', 'เลื่อยคู่ดาวหาง', { style: 'ucomet' }, 'COMET REV!!', 'เลื่อยยนต์ดำส้มไฟลุกเป็นหางดาวหาง ● ทุกการฟันขว้างเลื่อยบูมเมอแรงเพลิงพุ่งไปแล้ววนกลับ · ทุก 3 ครั้งเลื่อยดาวหาง 4 ใบไขว้กันเต็มจอ');
+CX.U2.u2_denji = (p, g, w, big, fx, fy, d) => { const n = big ? 4 : 1;
+  for (let i = 0; i < n; i++) { const up = big ? (i % 2 ? 1 : -1) * (1 + (i >> 1) * 0.6) : 0;
+    CX.shot(g, p, { x: fx, y: fy, vx: d * 5.2, vy: up * 1.4, life: 62, dmg: 2, box: [14, 14], delay: i * 3, draw: XSHOT.comet, tick: (gg, s) => { s.vx -= d * 0.17; s.vy -= up * 0.05; if (s.t === 30) s.hit.clear(); if (s.t > 30 && Math.abs(s.x - p.cx) < 8 && Math.abs(s.y - p.cy) < 14) s.life = 0;
+      if (gg.t % 2 === 0) gg.particle(s.x, s.y, -s.vx * 0.2, -s.vy * 0.2, 14, gg.t % 4 ? '#ff6a1a' : '#ffe070', 1, 0); }, onHit: (gg, s) => { gg.sparks && gg.sparks(s.x, s.y, 4); } }); }
+  AU.sfx('saw'); if (big) { AU.sfx('revfull'); g.shake(10); } };
+ULINES.u2_denji = { big: ['COMET REV!! บินไปเลยยย!', 'เลื่อยสี่ใบ! ขนมปังสี่แผ่น!!', 'วรื้มมม!! ไขว้กันให้ยับ!'], cut: ['ขนมปังแยมสิบแผ่นรอข้าอยู่!!', 'วรื้มมม!! หลบไปให้หมด!'], equip: ['เลื่อยดาวหาง… เท่กว่าเลื่อยปกติอีก! ขนมปังแยมสิบแผ่นรอข้าอยู่!!'], first: ['ด่านนี้ข้าจัดการเอง! วรื้มม!'] };
+ULINES.u_dj_cos = { cut: ['ขนมปังแยมสิบแผ่นรอข้าอยู่!!', 'ราชันย์เลื่อยมาแล้วโว้ย!'], equip: ['ขนมปังแยมสิบแผ่นรอข้าอยู่!! เกราะนี้เท่ชะมัด!'], first: ['ราชันย์เลื่อยเสด็จ! ขนมปังแยมสิบแผ่นรอข้าอยู่!!'] };
+ULINES.u_denji = { big: ['HELL VRRRM!! โซ่เลื่อยมาแล้ว!'], cut: ['HELL VRRRM!! ใครขวางโดนหั่น!'], first: ['โซ่เลื่อยวีรบุรุษ… ฟังดูเท่ดีนี่!'] };
+Object.assign(SHOP_ITEM_LINES, { c_dj1: 'ส่งขนมปัง… แอบกินระหว่างทางได้ปะ?', c_dj2: 'ชุดวอร์ม! ซ้อมวิ่งหนีปีศาจทุกเช้า', c_dj3: 'แจ็กเก็ตหนัง! ข้าดูเป็นแบดบอยยัง?', c_dj4: 'ดิสโก้!! ใครอยากเต้นกับข้ามั่ง!',
+  w_dj1: 'ประแจ… ซ่อมอะไรไม่เป็นแต่ตีเจ็บ', w_dj2: 'ท่อไอเสีย! ปู้นๆ ไฟออกด้วย!', w_dj3: 'เลื่อยสองแถว! เร็วกว่าเดิมสองเท่า!', w_dj4: 'มังกรพ่นไฟ!! ข้าคือนักล่ามังกร!', u_dj_cos: ULINES.u_dj_cos.equip[0], u2_denji: ULINES.u2_denji.equip[0] });
+
+// ---------------------------------------------------------------- POWER: exclusive costumes / weapons / ultras (modest designs)
+Object.assign(XHATS, {
+  cathood(P, E, f) { E(0.5, 0.6, 6.6, 3.6, '#f4c8d8'); P(-6, 0.6, 2.6, 5.6, '#f4c8d8'); P(-6, 0.6, 1.2, 5.6, '#d8a0b8'); for (const sx of [-4.4, 2.2]) { P(sx, -4, 2.6, 3, '#f4c8d8'); P(sx + 0.6, -5.4, 1.4, 1.6, '#f4c8d8'); P(sx + 0.7, -3.4, 1.2, 2, '#ff9ab8'); } if (f === 1) P(2.6, -5.8, 1, 1, '#ffffff'); },
+  champband(P, E, f) { P(-5.2, 0.4, 10.6, 2, '#c41a2a'); P(-5.2, 0.4, 10.6, 0.6, '#ff4a5a'); P(1.2, 0.2, 2.4, 2.4, '#ffd040'); P(1.8, 0.8, 1.2, 1.2, '#c41a2a'); const w = [0, 1, 0, -1][f]; P(-7.6, 1 + w * 0.4, 2.6, 1, '#c41a2a'); P(-9.4, 1.6 + w, 2, 1, '#a8101e'); },
+  tiara(P, E, f) { P(-4, -0.6, 8, 1, '#ffd040'); for (const [dx, h] of [[-3.4, 2], [-1, 3], [1.4, 2]]) P(dx, -0.6 - h, 1.2, h, '#ffd040'); P(-0.8, -3.2, 1, 1, '#ff2a4a'); P(-3.2, -2.2, 1, 1, '#ff9ab8'); P(1.6, -2.2, 1, 1, '#ff9ab8'); if (f === 2) P(-0.6, -4.6, 1, 1, '#ffffff'); },
+  pirhat(P, E, f) { P(-6.4, -1.4, 12.8, 1.6, '#1a1028'); P(-4.6, -5, 9.2, 3.8, '#2a1a3a'); P(-6.4, -2.4, 2, 1.4, '#2a1a3a'); P(4.4, -2.4, 2, 1.4, '#2a1a3a'); P(-4.6, -1.6, 9.2, 0.6, '#c8a020');
+    P(-1, -4.4, 2.4, 2, '#f4f4f4'); P(-0.6, -3.8, 0.6, 0.6, '#1a1028'); P(0.6, -3.8, 0.6, 0.6, '#1a1028'); P(-1.6, -2.2, 3.6, 0.5, '#f4f4f4'); const w = [0, 0.6, 1, 0.6][f]; P(-5.6 - w, -6.2, 2, 2.4, '#ff3a4a'); },
+  horncrown(P, E, f) { P(-5, -2, 10, 2.2, '#ffc020'); P(-5, -0.4, 10, 0.6, '#c88a10'); for (const dx of [-3.6, -0.6, 2.4]) { P(dx, -4.4, 1.4, 2.4, '#ffc020'); P(dx + 0.2, -4.8, 1, 0.6, '#fff0a0'); }
+    for (const sd of [-1, 1]) { P(sd * 4.6 - 0.6, -4.6, 1.4, 2.6, '#a8101e'); P(sd * 5.4 - 0.4, -7, 1, 2.6, '#c4121a'); P(sd * 5.8 - 0.3, -8.4, 0.8, 1.6, '#ff3a4a'); } P(-0.6, -1.6, 1.4, 1.2, f % 2 ? '#ff2a4a' : '#ff8a9a'); },
+});
+XC('power', 'c_pw1', 'ฮู้ดแมวเมี๊ยว', 170, { head: 'cathood', desc: 'ฮู้ดดี้ชมพูหูแมว กระเป๋าหน้าท้อง ลายอุ้งเท้า หางแมวส่ายไปมา + เลกกิ้งอุ่นๆ ● กระโดดสูงขึ้น 12% ลงพื้นทิ้งรอยอุ้งเท้า "เมี๊ยว!"',
+  icon: (P, f) => { ICON_SHIRT(P, '#f4c8d8', '#d8a0b8'); P(3, 0, 2, 2, '#f4c8d8'); P(9, 0, 2, 2, '#f4c8d8'); P(5, 8, 4, 2, '#d8a0b8'); P(6, 5, 2, 2, '#ff6a9a'); P(0, 9 - (f % 2), 1, 3, '#f4c8d8'); },
+  look: L => cosL({ shirt: '#f4c8d8', shirt2: '#d8a0b8', sleeve: '#f4c8d8', sleeve2: '#d8a0b8', top: null, thigh: '#3a3040', thigh2: '#2a2230', shin: '#3a3040', shin2: '#2a2230', sho: '#f4f4f4', sho2: '#d6d6de', wristCuff: '#d8a0b8',
+    cBack: H => { const ph = CPH(), w = [0, 1, 1.6, 1][ph]; H.t([-3.6, -12.6], [-7, -14 - w], 1.2, '#f4c8d8'); H.t([-7, -14 - w], [-8.6 + w * 0.4, -18 - w * 0.6], 1.1, '#f4c8d8'); H.px(-8.6 + w * 0.4, -18.4 - w * 0.6, '#ff9ab8'); },
+    cMid: H => { H.r(-2.6, -15.6, 5.6, 2.8, '#d8a0b8'); H.l(-2.6, -15.6, 3, -15.6, '#c088a0'); H.e(0.4, -19, 1.2, 1, '#ff6a9a'); for (const [x, y] of [[-0.8, -20.2], [0.4, -20.6], [1.6, -20.2]]) H.px(x, y, '#ff6a9a'); H.l(-0.6, -21.6, -0.8, -19.6, '#f4f4f4'); H.l(1.6, -21.6, 1.8, -19.6, '#f4f4f4'); H.r(-3.8, -13.2, 7.6, 1, '#d8a0b8'); } }),
+  mech: { jump(p, g) { p.vy *= 1.12; for (let i = 0; i < 4; i++) g.particle(p.cx + rand(-4, 4), p.y + p.h, rand(-1, 1), rand(0.2, 1), 14, '#ff9ab8', 1, 0); if (Math.random() < 0.3) { g.popText('เมี๊ยว!', p.cx, p.y - 6, '#ff9ab8', 26, 0.7); AU.sfx('meow'); } },
+    land(p, g, S, air) { if (air < 8) return; for (const dx of [-3, 3]) { g.particle(p.cx + dx, p.y + p.h - 1, 0, 0, 40, '#ff6a9a', 2, 0); g.particle(p.cx + dx - 1.5, p.y + p.h - 3, 0, 0, 40, '#ff6a9a', 1, 0); g.particle(p.cx + dx + 1.5, p.y + p.h - 3, 0, 0, 40, '#ff6a9a', 1, 0); } } } });
+XC('power', 'c_pw2', 'เสื้อคลุมแชมป์มวยเลือด', 290, { head: 'champband', desc: 'เสื้อคลุมนักมวยแดงยาวคลุมเข่า ขอบทอง เข็มขัดแชมป์ทองคำ ผ้าคาดหัวพลิ้ว ● 25% ไม่รับดาเมจ "ไม่เจ็บ!! ข้าคือแชมป์!" (พักอย่างน้อย 3 วิ)',
+  icon: (P, f) => { ICON_SHIRT(P, '#c41a2a', '#8a0e1a'); P(1, 8, 12, 2, '#ffd040'); P(6, 8, 2, 2, '#fff0a0'); P(4, 2, 1, 6, '#ffd040'); P(9, 2, 1, 6, '#ffd040'); if (f === 0) P(12, 1, 1, 1, '#ffffff'); },
+  look: L => cosL({ shirt: '#c41a2a', shirt2: '#8a0e1a', sleeve: '#c41a2a', sleeve2: '#8a0e1a', wristCuff: '#ffd040', thigh: '#2a1a20', thigh2: '#1e1218', shin: '#2a1a20', shin2: '#1e1218', sho: '#f4f4f4', sho2: '#d6d6de', sole: '#c41a2a',
+    cBack: H => { const w = [0, 0.6, 1, 0.6][CPH()]; H.p([[-3.8, -20], [-1, -20], [-1.8, -6.4], [-5.6 - w, -6]], '#a8101e'); H.l(-4, -19, -5.4 - w, -6.4, '#ffd040'); },
+    cMid: H => { const ph = CPH(); H.p([[-3.8, -13], [3.8, -13], [4.6, -6.6], [-4.6, -6.6]], '#c41a2a'); H.p([[-3.8, -13], [-2.2, -13], [-2.6, -6.6], [-4.6, -6.6]], '#8a0e1a'); H.l(-4.4, -6.8, 4.4, -6.8, '#ffd040');
+      H.l(0.2, -21.4, -1.6, -13, '#ffd040'); H.l(2.6, -21.4, 3.4, -13, '#ffd040'); H.r(-4.2, -14.2, 8.6, 2, '#ffc020'); H.r(-0.6, -14.6, 2.6, 2.8, '#fff0a0'); H.px(0.6, -13.4, '#c41a2a'); const gx = -3.6 + ph * 2.2; H.px(gx, -14, '#ffffff'); } }),
+  mech: { block(p, g, S) { if (g.t - S.last < 180 || Math.random() > 0.25) return false; S.last = g.t; p.inv = Math.max(p.inv, 40); g.popText('ไม่เจ็บ!! ข้าคือแชมป์!', p.cx, p.y - 10, '#ffd040', 50, 0.9); UMECH.ring(g, p.cx, p.cy, ['#ffd040', '#fff0a0', '#ffffff'], 30, 18); AU.sfx('glint'); g.shake(3); return true; } } });
+XC('power', 'c_pw3', 'ชุดเจ้าหญิงเลือด', 460, { head: 'tiara', desc: 'ของตำนาน! ชุดราตรีแดงเข้มยาวถึงข้อเท้า แขนยาว ระบายลูกไม้ขาว กุหลาบเลือดลอยรอบตัว มงกุฎเล็กประดับทับทิม ● ลงพื้นแรงๆ กุหลาบเลือดระเบิดรอบตัว',
+  icon: (P, f) => { P(4, 2, 6, 3, '#a8101e'); P(3, 5, 8, 4, '#a8101e'); P(2, 9, 10, 4, '#a8101e'); P(2, 12, 10, 1, '#f4e0e0'); P(6, 6, 2, 2, '#ff4a6a'); P(11 - (f % 2), 1 + f, 1, 1, '#ff4a6a'); P(5, 0, 4, 1, '#ffd040'); },
+  look: L => cosL({ shirt: '#a8101e', shirt2: '#7a0a14', sleeve: '#a8101e', sleeve2: '#7a0a14', wristCuff: '#f4e0e0', thigh: '#7a0a14', thigh2: '#5a0610', shin: '#7a0a14', shin2: '#5a0610', sho: '#3a0a10', sho2: '#2a060a',
+    cBack: H => { const ph = CPH(); for (let i = 0; i < 3; i++) { const k = (ph + i) % 4, x = [-9, 8, -11][i] + (k % 2 ? 0.5 : -0.4), y = [-24, -18, -12][i] - k * 1.6; H.e(x, y, 1.1, 1, '#d01a3a'); H.px(x, y - 0.4, '#ff6a8a'); H.px(x + 0.8, y + 0.8, '#3a8a3a'); } },
+    cMid: H => { const ph = CPH(); H.p([[-3.8, -13.4], [3.8, -13.4], [5.4, -2], [-5.4, -2]], '#a8101e'); H.p([[-3.8, -13.4], [-2, -13.4], [-2.8, -2], [-5.4, -2]], '#7a0a14');
+      for (let i = 0; i < 6; i++) H.e(-4.6 + i * 1.9, -2.2, 1, 0.7, '#f4e0e0'); H.r(-3.8, -13.6, 7.6, 1, '#5a0610'); H.e(2.6, -13.2, 1.3, 1.2, '#ff2a4a'); H.px(2.4, -13.6, '#ff9aaa'); H.l(-1.8, -21.8, 2.8, -21.8, '#f4e0e0');
+      const gx = -4 + ph * 2.6; H.l(gx, -11, gx + 1, -4, '#ff6a8a60'); } }),
+  mech: { land(p, g, S, air) { if (air < 12) return; CX.blast(g, p, p.cx, p.y + p.h - 6, 22, 1, '#c4121a'); for (let i = 0; i < 14; i++) { const a = i / 14 * 6.28; g.particle(p.cx + Math.cos(a) * 8, p.y + p.h - 4, Math.cos(a) * 2, -rand(1, 2.5), 26, i % 3 ? '#d01a3a' : '#3a8a3a', 2, 0.12); } g.popText('กุหลาบเลือด!', p.cx, p.y - 8, '#ff4a6a', 30, 0.8); } } });
+XC('power', 'c_pw4', 'ชุดกัปตันโจรสลัดเลือด', 0, { ss: true, head: 'pirhat', desc: 'ซีเครท! โค้ทกัปตันยาวสีม่วงเข้มขอบทอง เสื้อระบาย สายคาดแดง หมวกสามเหลี่ยมหัวกะโหลก ขนนกแดงไหว ● ทุก 4 การโจมตียิงปืนใหญ่ลูกเหล็กโค้งไประเบิดตูม!',
+  icon: (P, f) => { ICON_SHIRT(P, '#2a1a3a', '#1a1028'); P(5, 3, 4, 9, '#f4f0e8'); P(2, 4, 1, 8, '#c8a020'); P(11, 4, 1, 8, '#c8a020'); P(1, 9, 12, 1, '#c41a2a'); P(4, -1, 6, 3, '#1a1028'); P(6, 0, 2, 1, '#f4f4f4'); },
+  look: L => cosL({ top: 'jacket', jacket: '#2a1a3a', jacket2: '#1a1028', jacket3: '#c8a020', shirt: '#f4f0e8', shirt2: '#d8d0c0', sleeve: '#2a1a3a', sleeve2: '#1a1028', wristCuff: '#f4f0e8', thigh: '#3a2a20', thigh2: '#2a1e16', shin: '#1a1418', shin2: '#120e10', sho: '#1a1418', sho2: '#120e10',
+    cBack: H => { const w = [0, 0.6, 1, 0.6][CPH()]; H.p([[-3.8, -13], [-1.4, -13], [-2, -4.6], [-5.2 - w, -4.4]], '#2a1a3a'); H.l(-5 - w, -4.6, -2, -4.8, '#c8a020'); },
+    cMid: H => { H.p([[2.4, -13], [4, -13], [4.8, -5], [3, -5]], '#2a1a3a'); H.l(4.6, -5.2, 3, -5.2, '#c8a020'); for (const y of [-19.6, -17.4, -15.2]) { H.px(-1.4, y, '#ffd040'); H.px(2.4, y, '#ffd040'); }
+      for (const y of [-21, -20, -19]) H.e(0.6, y, 1.4, 0.5, '#ffffff'); H.r(-3.8, -13.8, 7.6, 1.4, '#c41a2a'); H.l(3.4, -13, 4.6, -10.6, '#c41a2a'); } }),
+  mech: { attack(p, g, S, fx, fy, d) { if (S.an % 4) return; CX.shot(g, p, { x: fx, y: fy - 2, vx: d * 3.2, vy: -2.2, life: 60, pierce: false, dmg: 1, draw: XSHOT.cannon, tick: (gg, s) => { s.vy += 0.13; if (!s.done && (s.y >= FLOOR - 3 || s.life <= 1)) { s.done = true; s.life = 0; CX.blast(gg, p, s.x, s.y, 18, 2, '#ffb030'); } if (gg.t % 2 === 0) gg.particle(s.x, s.y, 0, -0.3, 10, '#8a8a96', 1, 0); }, onHit: (gg, s) => { if (!s.done) { s.done = true; CX.blast(gg, p, s.x, s.y, 18, 2, '#ffb030'); } } });
+    g.popText('ยิงปืนใหญ่!!', fx, fy - 12, '#ffd040', 32, 0.9); AU.sfx('explode'); g.shake(3); } } });
+// ---- weapons: hammers (HSTYLE, canvas space) + a spear for the 2nd ultra ----
+Object.assign(HSTYLE, {
+  xmeat: (c, gx, gy, hx, hy, s, ang) => { thick(c, [gx, gy], [hx, hy], 1.6 * Math.max(0.7, s), '#6a3a1e'); const ux = Math.cos(ang), uy = Math.sin(ang), nx = -uy, ny = ux, hw = 3.4 * s, hh = 5 * s;
+    const Q = (a, b) => [hx + ux * a + nx * b, hy + uy * a + ny * b]; poly(c, [Q(-hw, -hh), Q(hw, -hh), Q(hw, hh), Q(-hw, hh)], '#b8bec8'); line(c, ...Q(-hw, -hh), ...Q(-hw, hh), '#e8ecf2');
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const [x, y] = Q(hw + 0.6 * s, i * 2.6 * s + j * 0.6 * s); R(c, x - 0.5, y - 0.5, Math.max(1, s), Math.max(1, s), '#ffffff'); } const [ax, ay] = Q(0, 0); R(c, ax - 1, ay - 1, 2, 2, '#ff8a6a'); },
+  xcymbal: (c, gx, gy, hx, hy, s, ang) => { thick(c, [gx, gy], [hx, hy], 1.6 * Math.max(0.7, s), '#2a1a14'); const ux = Math.cos(ang), uy = Math.sin(ang), nx = -uy, ny = ux, r = 6 * s, ph = WFX.ph;
+    for (const sd of [-1, 1]) { const cx = hx + ux * sd * 1.2 * s, cy = hy + uy * sd * 1.2 * s; poly(c, [[cx + nx * r, cy + ny * r], [cx + ux * sd * 1.6 * s, cy + uy * sd * 1.6 * s], [cx - nx * r, cy - ny * r]], sd > 0 ? '#ffd040' : '#c89a20'); }
+    R(c, hx - 1, hy - 1, 2, 2, '#fff4b0'); if (ph % 2 === 0) { R(c, hx + nx * (r + 1) - 0.5, hy + ny * (r + 1) - 0.5, 1, 1, '#ffffff'); R(c, hx - nx * (r + 1) - 0.5, hy - ny * (r + 1) - 0.5, 1, 1, '#ffffff'); } },
+  xmeteor: (c, gx, gy, hx, hy, s, ang) => { thick(c, [gx, gy], [gx + (hx - gx) * 0.45, gy + (hy - gy) * 0.45], 1.6 * Math.max(0.7, s), '#3a2a20'); const ph = WFX.ph; for (let i = 0; i < 5; i++) { const k = 0.45 + i * 0.1; R(c, gx + (hx - gx) * k - 0.5, gy + (hy - gy) * k - 0.5 + (i % 2), 1.4, 1.4, i % 2 ? '#8a8a96' : '#c8ccd4'); }
+    ell(c, hx, hy, 4.4 * s, 4.4 * s, '#4a1a10'); ell(c, hx - s, hy - s, 2.6 * s, 2.6 * s, '#8a1a14'); R(c, hx - 1.5 * s, hy - 2 * s, Math.max(1, s), Math.max(1, s), '#ff8a1a');
+    for (let i = 0; i < 8; i++) { const a = i * 0.785 + ph * 0.2; poly(c, [[hx + Math.cos(a) * 4 * s, hy + Math.sin(a) * 4 * s], [hx + Math.cos(a) * 6.6 * s, hy + Math.sin(a) * 6.6 * s], [hx + Math.cos(a + 0.3) * 4 * s, hy + Math.sin(a + 0.3) * 4 * s]], '#c8ccd4'); } },
+  xcatking: (c, gx, gy, hx, hy, s, ang) => { thick(c, [gx, gy], [hx, hy], 1.6 * Math.max(0.7, s), '#ffd040'); const ph = WFX.ph, r = 5 * s; ell(c, hx, hy, r, r * 0.9, '#f4f0f4');
+    for (const sd of [-1, 1]) poly(c, [[hx + sd * r * 0.9, hy - r * 0.2], [hx + sd * r * 0.9, hy - r * 1.3], [hx + sd * r * 0.2, hy - r * 0.7]], '#f4f0f4'); for (const sd of [-1, 1]) R(c, hx + sd * r * 0.65 - 0.5, hy - r * 0.95, Math.max(1, s * 0.8), Math.max(1, s), '#ff9ab8');
+    const bl = ph === 3; for (const sd of [-1, 1]) R(c, hx + sd * r * 0.38 - 0.5, hy - r * 0.15, Math.max(1, s), bl ? 1 : Math.max(1, s * 1.4), bl ? '#1a1a20' : '#3ac87a'); R(c, hx - 0.5, hy + r * 0.25, Math.max(1, s), 1, '#ff6a9a');
+    poly(c, [[hx - r * 0.7, hy - r * 1.1], [hx - r * 0.4, hy - r * 1.7], [hx, hy - r * 1.2], [hx + r * 0.4, hy - r * 1.7], [hx + r * 0.7, hy - r * 1.1]], '#ffc020'); R(c, hx - 0.5, hy - r * 1.35, 1, 1, '#ff2a4a'); },
+});
+{ const h2 = WFX.hammer; WFX.hammer = function (kind, c, gx, gy, hx, hy, s, ang) { h2.call(WFX, kind, c, gx, gy, hx, hy, s, ang); if (kind[0] !== 'x') return; const H = animeH(c, 1, 0, 0), ux = Math.cos(ang), uy = Math.sin(ang), g = WFX.geo(gx, gy, hx + ux * 4 * s, hy + uy * 4 * s), top = WFX.geo(hx - 4 * s, hy, hx + 4 * s, hy - 3 * s);
+  if (kind === 'xmeat') { WFX.drip(H, WFX.geo(hx - 5 * s, hy, hx + 5 * s, hy), '#c4121a'); WFX.glint(H, g, '#ffffff'); }
+  else if (kind === 'xcymbal') { WFX.star(H, top, '#ffe070'); WFX.motes(H, g, '#fff4b0'); }
+  else if (kind === 'xmeteor') { WFX.flame(H, top, ['#ff5a1a', '#ffb030', '#ffe070']); WFX.ember(H, g, ['#ff3a1a', '#ffd040']); }
+  else if (kind === 'xcatking') { WFX.heart(H, top, '#ff6a9a'); WFX.motes(H, g, '#ffd0e8'); WFX.star(H, top, '#ffd040'); } }; }
+WSTYLE.ubloodlance = NWS({ grip: '#3a0a10', gripL: 3, guard: '#ffc020', gw: 2.2, pommel: '#ff2a3a', blade: '#8a0a18', edge: '#ff4a5a', w: 1.3, deco: (H, g) => { const ph = g.ph;
+  for (let i = 0; i < 4; i++) { const [x, y] = g.at(0.25 + i * 0.18); H.px(x + g.nx * 1.4 * (i % 2 ? 1 : -1), y + g.ny * 1.4 * (i % 2 ? 1 : -1), (i + ph) % 2 ? '#ff2a3a' : '#ffd040'); }
+  const cx = g.x1, cy = g.y1; H.p([[cx + g.nx * 2.4, cy + g.ny * 2.4], [cx + g.ux * 7, cy + g.uy * 7], [cx - g.nx * 2.4, cy - g.ny * 2.4]], '#c4121a'); H.l(cx, cy, cx + g.ux * 6, cy + g.uy * 6, '#ffb0b8');
+  for (const sd of [-1, 1]) H.p([[cx + g.nx * sd * 2.2, cy + g.ny * sd * 2.2], [cx + g.nx * sd * 4.4 - g.ux * 2, cy + g.ny * sd * 4.4 - g.uy * 2], [cx - g.ux * 1.4, cy - g.uy * 1.4]], '#8a0a18'); } });
+WFX.BY.ubloodlance = (H, g) => { WFX.drip(H, g, '#c4121a'); WFX.wisp(H, g, '#ff4a5a'); WFX.ember(H, g, ['#ff2a3a', '#ffd040', '#ffffff']); WFX.prism(H, g); };
+XW('power', 'w_pw1', 'ค้อนทุบเนื้อสเต๊ก', 200, { hammer: 'xmeat', desc: 'ค้อนทุบเนื้อหน้าหนามเงิน เลือดหยดติ๋ง (พาวเวอร์ชอบเนื้อ!) ● ตีโดนแล้ว "นุ่มแล้ว!" ศัตรูตัวนั้นโดนดาเมจ +1 จากการโจมตีครั้งถัดไป 3 ครั้ง',
+  sig: { hit(p, g, x, y, t) { if (!t || t.hurtbox || t.dead) return; if (t.cxTender > 0) { t.cxTender--; t.hit(g, 1, p.cx, false); g.popText('+1', x + rand(-4, 4), y - 14, '#ff8a6a', 24, 0.7); } else { t.cxTender = 3; g.popText('นุ่มแล้ว!', x, y - 12, '#ff8a6a', 30, 0.8); } CX.burst(g, x, y, ['#ff8a6a', '#c4121a', '#ffd0b0'], 8, 2.4); } } });
+XW('power', 'w_pw2', 'ค้อนฉาบปีศาจ', 330, { hammer: 'xcymbal', desc: 'ค้อนหัวฉาบทองคู่ ตีทีดังเคร้ง! ● ทุกการทุบปล่อยคลื่นกระแทกวิ่งเลียบพื้นไปข้างหน้า',
+  sig: { attack(p, g, S, fx, fy, d) { CX.shot(g, p, { x: fx, y: p.y + p.h, vx: d * 3.6, life: 26, dmg: 1, box: [12, 10], draw: XSHOT.shock }); AU.sfx('glint'); if (S.n % 3 === 0) g.popText('เคร้ง!!', fx, fy - 10, '#ffe070', 26, 0.8); } } });
+XW('power', 'w_pw3', 'ค้อนลูกตุ้มดาวตก', 540, { hammer: 'xmeteor', desc: 'ของตำนาน! ลูกตุ้มหนามติดโซ่ไฟลุก ● ทุก 3 ครั้ง ดาวตกเพลิงร่วงจากฟ้าใส่ข้างหน้า ระเบิดตูม',
+  sig: { attack(p, g, S, fx, fy, d) { if (S.n % 3) return; const tx = p.cx + d * 46; CX.shot(g, p, { x: tx - d * 30, y: p.y - 90, vx: d * 1.6, vy: 5.2, life: 40, pierce: false, dmg: 2, box: [12, 12], draw: XSHOT.meteor, tick: (gg, s) => { if (gg.t % 2 === 0) gg.particle(s.x, s.y - 4, 0, -0.6, 14, gg.t % 4 ? '#ff6a1a' : '#ffd040', 2, 0); if (!s.done && s.y >= FLOOR - 4) { s.done = true; s.life = 0; CX.blast(gg, p, s.x, FLOOR - 6, 22, 2, '#ff6a1a'); gg.shake(6); } }, onHit: (gg, s) => { if (!s.done) { s.done = true; CX.blast(gg, p, s.x, s.y, 22, 2, '#ff6a1a'); } } }); AU.sfx('explode'); } } });
+XW('power', 'w_pw4', 'ค้อนราชาเหมียว', 0, { ss: true, hammer: 'xcatking', desc: 'ซีเครท! ค้อนหัวแมวขาวสวมมงกุฎทอง ตากะพริบ (แด่เมี๊ยวกี้ที่รัก) ● ตีโดน 35% เรียกแมววิญญาณกระโจนตะปบศัตรูข้างหน้า 2 ตัว',
+  sig: { hit(p, g, x, y, t) { if (Math.random() > 0.35) return; for (let i = 0; i < 2; i++) CX.shot(g, p, { x: p.cx - p.face * 6, y: p.y + p.h - 2, vx: p.face * (2.6 + i * 0.6), vy: -3.2, delay: i * 6, life: 46, dmg: 1, box: [10, 8], draw: XSHOT.cat, tick: (gg, s) => { s.vy += 0.2; if (s.y >= FLOOR - 1 && s.vy > 0) { s.vy = -2.6; s.y = FLOOR - 1; } } }); g.popText('เมี๊ยววว!', x, y - 14, '#ff9ab8', 30, 0.9); AU.sfx('meow'); } } });
+// ---- ULTRA ----
+XU('power', 'u_pw_cos', 'ชุดคลุมจักรพรรดินีโลหิต', { head: 'horncrown', mv: 'BLOOD EMPRESS!!', desc: 'ชุดจักรพรรดินีแดงเข้มยาวถึงพื้น ปักทอง ผ้าคลุมหลังขอบขนขาวปลิว มงกุฎทองเขาปีศาจ (ใส่ได้ทั้งร่างปกติและร่างปีศาจ) ● ทุกก้าวทิ้งแอ่งเลือด ศัตรูเหยียบแล้วเดินช้าลื่นไถล · ออร่าเลือดเต็มตัว',
+  icon: (P, f) => { P(4, 2, 6, 3, '#6a0a14'); P(3, 5, 8, 4, '#6a0a14'); P(1, 9, 12, 4, '#6a0a14'); P(1, 12, 12, 1, '#ffd040'); P(6, 5, 2, 7, '#ffd040'); P(4, -1, 6, 2, '#ffc020'); P(3, -3, 1, 2, '#c4121a'); P(10, -3, 1, 2, '#c4121a'); P(12, 3 + f, 1, 1, '#ff2a3a'); },
+  look: L => cosL({ shirt: '#6a0a14', shirt2: '#4a0610', sleeve: '#6a0a14', sleeve2: '#4a0610', wristCuff: '#ffd040', thigh: '#4a0610', thigh2: '#3a040c', shin: '#4a0610', shin2: '#3a040c', sho: '#2a0408', sho2: '#1a0206',
+    cBack: H => { const ph = CPH(), w = [0, 0.8, 1.4, 0.8][ph]; H.p([[-3.8, -21.2], [-0.6, -21.2], [-1.6, -0.6], [-7.4 - w, -0.2], [-8 - w * 0.6, -10]], '#8a0a18'); H.l(-4.2, -20.6, -7.2 - w, -0.8, '#ffd040');
+      for (let i = 0; i < 4; i++) H.e(-7.6 - w + i * 1.6, -0.6, 1, 0.7, '#f4f0f0'); for (let i = 0; i < 3; i++) { const a = ph * 1.57 + i * 2.09; H.px(Math.cos(a) * 9, -16 + Math.sin(a) * 9, '#ff2a3a'); } },
+    cMid: H => { const ph = CPH(); H.p([[-3.8, -13.6], [3.8, -13.6], [5.8, -0.8], [-5.8, -0.8]], '#6a0a14'); H.p([[-3.8, -13.6], [-2, -13.6], [-3, -0.8], [-5.8, -0.8]], '#4a0610'); H.l(-5.6, -1.2, 5.6, -1.2, '#ffd040');
+      H.l(0.2, -13, 0.6, -1.4, '#ffd040'); for (let i = 0; i < 4; i++) { H.px(-0.6, -11 + i * 2.6, '#ffd040'); H.px(1.4, -10 + i * 2.6, '#ffd040'); } H.r(-3.8, -14, 7.6, 1.2, '#ffc020'); H.e(0.4, -18.4, 1.4, 1.4, '#ffd040'); H.e(0.4, -18.4, 0.8, 0.8, ph % 2 ? '#ff2a3a' : '#ff8a9a');
+      H.l(-1.6, -21.8, 2.6, -21.8, '#ffd040'); const gx = -5 + ph * 3; H.l(gx, -10, gx + 1.4, -2, '#ffd04070'); } }),
+  mech: { tick(p, g, S) { if (Math.abs(p.vx) > 0.6 && p.onGround && S.t % 18 === 0) { (g.cxPud || (g.cxPud = [])).push({ x: p.cx - p.face * 4, y: p.y + p.h, r: 9, life: 200, col: '#8a0a10' }); if (g.cxPud.length > 14) g.cxPud.shift(); } },
+    transform(p, g) { for (let i = 0; i < 4; i++) (g.cxPud || (g.cxPud = [])).push({ x: p.cx + (i - 1.5) * 16, y: p.y + p.h, r: 10, life: 260, col: '#8a0a10' }); g.popText('ก้มหัวให้ข้า!!', p.cx, p.y - 12, '#ff2a3a', 50, 1.1); } } });
+XU2('power', 'u2_power', 'หอกพันโลหิต', { style: 'ubloodlance' }, 'BLOOD RAIN!!', 'หอกเลือดยาวด้ามทอง ปลายผลึกเลือดสามแฉก ● ทุกการโจมตี ฝนหอกเลือดตกเรียงแถวไปข้างหน้า · ทุก 3 ครั้งฝนหอก 9 เล่ม + แอ่งเลือดทำศัตรูลื่น');
+CX.U2.u2_power = (p, g, w, big, fx, fy, d) => { const n = big ? 9 : 4;
+  for (let i = 0; i < n; i++) CX.shot(g, p, { x: p.cx + d * (20 + i * (big ? 12 : 16)), y: FLOOR - 96, vx: 0, vy: 7, delay: i * 3, life: 30, dmg: 2, box: [8, 22], draw: XSHOT.bspear, tick: (gg, s) => { if (!s.done && s.y >= FLOOR - 4) { s.done = true; s.vy = 0; s.y = FLOOR - 2; s.life = Math.min(s.life, 10); gg.pshot({ kind: 'blast', x: s.x, y: FLOOR - 6, life: 6, dmg: 1, r: 10, col: '#c4121a', owner: p }); for (let k = 0; k < 6; k++) gg.particle(s.x, FLOOR - 3, rand(-1.6, 1.6), -rand(1, 3), 18, '#c4121a', 2, 0.15); } } });
+  if (big) for (let i = 0; i < 4; i++) (g.cxPud || (g.cxPud = [])).push({ x: p.cx + d * (30 + i * 22), y: FLOOR, r: 10, life: 220, col: '#8a0a10' }); AU.sfx('spear'); if (big) g.shake(8); };
+ULINES.u2_power = { big: ['BLOOD RAIN!! ก้มหัวให้ข้า!', 'ฝนเลือดของข้าเอง! สวยใช่มั้ยล่ะ!', 'ข้าคือที่หนึ่ง!! ฮ่าฮ่าฮ่า!'], cut: ['ข้าคือที่หนึ่ง!! ทุกคนจงคุกเข่า!', 'ก้มหัวให้ข้า! ข้าคือจักรพรรดินี!'], equip: ['หอกพันโลหิต! คู่ควรกับข้าผู้ยิ่งใหญ่ที่สุด!'], first: ['พาวเวอร์มาแล้ว! ปีศาจทั้งหลายจงสั่นกลัว!'] };
+ULINES.u_pw_cos = { cut: ['ก้มหัวให้ข้า! ข้าคือที่หนึ่ง!!', 'จักรพรรดินีโลหิตเสด็จ!!'], equip: ['ก้มหัวให้ข้า! ข้าคือที่หนึ่ง!! ชุดนี้สวยสมกับข้าที่สุด'], first: ['จักรพรรดินีเสด็จ!! หลีกทางให้ข้า!'] };
+ULINES.u_power = { big: ['BLOOD KING!! ข้าคือราชา!'], cut: ['BLOOD KING!! บดขยี้ให้แบน!'], first: ['ค้อนราชันย์… ข้าเกิดมาเพื่อถือมัน!'] };
+Object.assign(SHOP_ITEM_LINES, { c_pw1: 'ฮู้ดแมว! เมี๊ยวกี้ต้องชอบแน่ เมี๊ยว!', c_pw2: 'แชมป์มวย! ข้าชนะทุกคนอยู่แล้ว!', c_pw3: 'ชุดเจ้าหญิง… ข้าสวยที่สุดในโลก!', c_pw4: 'โจรสลัด! ของทุกอย่างในร้านเป็นของข้า!',
+  w_pw1: 'ทุบเนื้อ! ทุบเสร็จแล้วข้ากินนะ', w_pw2: 'เคร้ง! ดังดี ข้าชอบ!', w_pw3: 'ดาวตก! ข้าเรียกดาวตกได้ด้วย!', w_pw4: 'ค้อนเหมียว!! เมี๊ยวกี้~!', u_pw_cos: ULINES.u_pw_cos.equip[0], u2_power: ULINES.u2_power.equip[0] });
+
+// ---------------------------------------------------------------- AKI: exclusive costumes / weapons / ultras
+Object.assign(XHATS, {
+  eboshi(P, E, f) { P(-3.4, -7, 6.4, 7.4, '#1a1a20'); P(-3, -8, 4.4, 1.4, '#1a1a20'); P(-3.4, -1.6, 6.4, 0.8, '#3a3a44'); P(-2.6, -6.4, 1, 4, '#2e2e38'); if (f === 1) P(1.6, -6.6, 1, 1, '#5a5a66'); },
+  fedora(P, E, f) { const Y = 2; P(-6.4, -0.6 + Y, 12.8, 1.4, '#3a3428'); P(-4.2, -4.6 + Y, 8.4, 4.2, '#4a4234'); P(-4.2, -1.8 + Y, 8.4, 1, '#1a1a20'); P(-2, -5.2 + Y, 4, 1, '#4a4234'); P(-0.6, -4.8 + Y, 1.2, 1, '#3a3428'); const d = f % 2; P(4.6, 0.8 + d + Y, 0.6, 1, '#8ab4ff'); },
+  moonpin(P, E, f) { E(3.4, -1.6, 2.2, 2.2, '#f4f0c8'); E(4.4, -2.2, 1.8, 1.8, '#00000000'); P(4.2, -2.8, 2, 2.6, '#1a1a22'); P(1.6, -0.6, 1.6, 0.8, '#c8a020'); if (f === 0 || f === 2) P(5.6, -3.8 - f * 0.3, 1, 1, '#ffffff'); },
+  foxkabuto(P, E, f) { P(-5.4, -2.4, 10.8, 3, '#2a1a1e'); P(-5.4, -0.2, 10.8, 0.8, '#c41a1a'); P(-6.4, 0.4, 2.2, 2.6, '#2a1a1e'); P(4.2, 0.4, 2.2, 2.6, '#2a1a1e');
+    for (const sd of [-1, 1]) { P(sd * 3.4 - 1, -6.6, 2, 4.4, '#ff8a2a'); P(sd * 3.4 - 0.6, -7.4, 1.2, 1, '#ff8a2a'); P(sd * 3.4 - 0.5, -5.6, 1, 2.6, '#fff0d8'); }
+    P(-2, -4.2, 4, 2, '#ffc040'); P(-1.4, -5.4, 2.8, 1.2, '#ffc040'); P(-0.5, -3.8, 1, 1, f % 2 ? '#ff3a1a' : '#ffe070'); },
+});
+XC('aki', 'c_ak1', 'ยูกาตะฤดูร้อน', 170, { head: null, desc: 'ยูกาตะผ้าฝ้ายกรมท่าลายคลื่น คาดโอบิเทา ถือพัดกระดาษพัดเบาๆ ● พุ่งแล้วพัดลมกระโชกผลักศัตรูข้างหน้ากระเด็น',
+  icon: (P, f) => { ICON_SHIRT(P, '#2a3a6a', '#1e2a50'); P(4, 2, 3, 7, '#f4f0e8'); P(1, 8, 12, 2, '#9aa0ac'); P(3, 5, 2, 1, '#8ab4ff'); P(9, 5, 2, 1, '#8ab4ff'); P(10, 0 + (f % 2), 4, 3, '#f4e0b0'); P(10, 0 + (f % 2), 4, 1, '#c41a1a'); },
+  look: L => cosL({ shirt: '#2a3a6a', shirt2: '#1e2a50', sleeve: '#2a3a6a', sleeve2: '#1e2a50', wristCuff: '#2a3a6a', thigh: '#2a3a6a', thigh2: '#1e2a50', shin: '#2a3a6a', shin2: '#1e2a50', sho: '#c8a070', sho2: '#8a6a40', sole: '#5a3a1a',
+    cMid: H => { const ph = CPH(); H.p([[-0.6, -21.6], [2.4, -21.6], [0.4, -14]], '#f4f0e8'); H.l(-0.4, -21.4, 1.8, -14.4, '#1e2a50'); H.r(-3.8, -14.4, 7.6, 2, '#9aa0ac'); H.r(-3.8, -13.2, 7.6, 0.6, '#6a7080'); H.r(-5, -14.2, 1.6, 2.6, '#9aa0ac');
+      H.p([[-3.8, -12.4], [3.8, -12.4], [3.6, -3], [-3.6, -3]], '#2a3a6a'); H.l(1.4, -12.4, 0.6, -3, '#1e2a50'); for (const [x, y] of [[-2.6, -19], [2.6, -17], [-2.2, -9], [2.2, -6]]) { H.px(x, y, '#8ab4ff'); H.px(x + 1, y - 0.6, '#8ab4ff'); H.px(x + 2, y, '#8ab4ff'); } },
+    cFront: H => { const ph = CPH(), a = [-0.5, -0.2, 0.1, -0.2][ph], cx = 5.6, cy = -16; for (let i = 0; i < 5; i++) { const q = a + (i - 2) * 0.28; H.l(cx, cy, cx + Math.cos(q - 1.57) * 5, cy + Math.sin(q - 1.57) * 5, i % 2 ? '#f4e0b0' : '#e8d098'); } H.l(cx + Math.cos(a - 2.1) * 5, cy + Math.sin(a - 2.1) * 5, cx + Math.cos(a - 1.0) * 5, cy + Math.sin(a - 1.0) * 5, '#c41a1a'); H.px(cx, cy, '#5a3a1a'); } }),
+  mech: { dash(p, g) { const d = p.face; let n = 0; for (const e of CX.near(g, p.cx + d * 22, p.cy, 34)) { e.x += d * 14; e.vx = d * 1.5; CX.stun(e, 20, 'dizzy'); n++; }
+    for (let i = 0; i < 10; i++) g.particle(p.cx + d * rand(4, 20), p.y + rand(2, p.h), d * rand(2, 4), rand(-0.6, 0.6), 14, i % 2 ? '#cfefff' : '#ffffff', 1, 0); if (n) g.popText('ลมกระโชก!', p.cx + d * 16, p.y - 6, '#cfefff', 28, 0.8); } } });
+XC('aki', 'c_ak2', 'ชุดนักบวชศาลเจ้า', 300, { head: 'eboshi', desc: 'ชุดนักบวชขาวแขนกว้าง ฮากามะม่วงจีบ หมวกเอโบชิดำ ยันต์กระดาษลอยวนรอบตัว ● โดนตีแล้วยันต์ปล่อยวงอาคมระเบิดผลักศัตรูรอบตัว',
+  icon: (P, f) => { ICON_SHIRT(P, '#f4f4f4', '#d6d6de'); P(2, 8, 10, 5, '#6a3a8a'); P(5, 8, 1, 5, '#4a2a6a'); P(8, 8, 1, 5, '#4a2a6a'); P(11 - (f % 2), 1, 2, 3, '#f4e0b0'); P(11 - (f % 2), 2, 2, 1, '#c41a1a'); },
+  look: L => cosL({ shirt: '#f4f4f4', shirt2: '#d6d6de', sleeve: '#f4f4f4', sleeve2: '#d6d6de', wristCuff: '#f4f4f4', thigh: '#6a3a8a', thigh2: '#4a2a6a', shin: '#6a3a8a', shin2: '#4a2a6a', sho: '#f4f4f4', sho2: '#c8c8d0', sole: '#3a2a20',
+    cBack: H => { const ph = CPH(); for (let i = 0; i < 3; i++) { const a = ph * 1.57 + i * 2.09, x = Math.cos(a) * 9, y = -17 + Math.sin(a) * 6; H.r(x - 0.8, y - 1.4, 1.6, 2.8, '#f4e0b0'); H.px(x, y - 0.6, '#c41a1a'); H.px(x, y + 0.6, '#c41a1a'); } },
+    cMid: H => { H.p([[-0.6, -21.6], [2.4, -21.6], [0.4, -15]], '#d6d6de'); H.p([[-4, -13.6], [4, -13.6], [5, -2.4], [-5, -2.4]], '#6a3a8a'); for (const x of [-2.6, -0.4, 1.8]) H.l(x, -13, x - 0.4, -2.8, '#4a2a6a'); H.r(-4, -14.2, 8, 1.2, '#f4f4f4'); H.l(-4, -14.2, 4, -14.2, '#6a3a8a'); } }),
+  mech: { hurt(p, g, S) { CX.blast(g, p, p.cx, p.cy, 26, 1, '#f4e0b0'); for (const e of CX.near(g, p.cx, p.cy, 34)) { e.x += sign(e.x + e.w / 2 - p.cx) * 10; CX.stun(e, 30); }
+    UMECH.ring(g, p.cx, p.cy, ['#f4e0b0', '#c41a1a', '#ffffff'], 34, 20); g.popText('ยันต์คุ้มภัย!', p.cx, p.y - 10, '#f4e0b0', 40, 0.9); AU.sfx('glint'); } } });
+XC('aki', 'c_ak3', 'โค้ทนักสืบสายฝน', 480, { head: 'fedora', desc: 'ของตำนาน! เทรนช์โค้ทกากียาวคลุมเข่า ปกตั้ง หมวกเฟโดรา มีเมฆฝนเล็กลอยตามหัว ฝนตกปรอยๆ ● ศัตรูที่เข้าใกล้โดนฝนเย็นเฉียบ เดินช้าลง',
+  icon: (P, f) => { ICON_SHIRT(P, '#a8905a', '#86703e'); P(5, 2, 4, 3, '#f4f4f4'); P(2, 9, 10, 1, '#5a4a2a'); P(9, -2, 5, 2, '#8a96a8'); P(10 + (f % 2), 1, 1, 2, '#8ab4ff'); P(12 - (f % 2), 1, 1, 2, '#8ab4ff'); },
+  look: L => cosL({ top: 'jacket', jacket: '#a8905a', jacket2: '#86703e', jacket3: '#c8b07a', shirt: '#f4f4f4', shirt2: '#d6d6de', sleeve: '#a8905a', sleeve2: '#86703e', thigh: '#3a3a44', thigh2: '#2a2a32', shin: '#3a3a44', shin2: '#2a2a32', sho: '#3a2a20', sho2: '#2a1a14', belt: '#5a4a2a', buckle: '#c8a020',
+    cBack: H => { const ph = CPH(); H.p([[-3.8, -13], [-1.4, -13], [-2, -5], [-5, -4.6]], '#a8905a'); H.e(-1, -36, 5, 2.2, '#8a96a8'); H.e(-3, -37, 3, 2, '#9aa6b8'); H.e(1.6, -36.6, 2.6, 1.8, '#9aa6b8'); for (let i = 0; i < 4; i++) { const x = -4.4 + i * 2.2, y = -33 + ((ph + i) % 4) * 3; H.l(x, y, x - 0.4, y + 1.4, '#8ab4ff'); } },
+    cMid: H => { H.p([[2.4, -13], [4, -13], [4.8, -5], [3, -5]], '#a8905a'); H.p([[-3.6, -21.8], [-1.2, -21.8], [-1.8, -18.6]], '#c8b07a'); H.p([[3.6, -21.8], [1.6, -21.8], [2.2, -18.6]], '#c8b07a'); H.r(-3.8, -13.8, 7.6, 1.2, '#5a4a2a'); H.px(0.4, -13.4, '#c8a020'); for (const y of [-19, -16.4]) { H.px(-1.4, y, '#5a4a2a'); H.px(2.4, y, '#5a4a2a'); } } }),
+  mech: { tick(p, g, S) { if (S.t % 20) return; const L = g.cxSlow || (g.cxSlow = []); for (const e of CX.near(g, p.cx, p.cy, 48)) { const o = L.find(s => s.e === e); if (o) o.n = 40; else L.push({ e, n: 40 }); } } } });
+XC('aki', 'c_ak4', 'ฮาโอริจันทร์เสี้ยว', 0, { ss: true, head: 'moonpin', desc: 'ซีเครท! ฮาโอริดำยาวปักจันทร์เสี้ยวเงินที่หลัง ขอบลายเมฆ คิโมโนกรมท่า ปิ่นจันทร์ในมวยผม ● ทุก 2 การฟันปล่อยคลื่นดาบจันทร์เสี้ยวพุ่งไปข้างหน้า',
+  icon: (P, f) => { ICON_SHIRT(P, '#1a1a24', '#10101a'); P(5, 3, 4, 9, '#2a3a6a'); P(2, 4, 1, 8, '#c8ccd4'); P(11, 4, 1, 8, '#c8ccd4'); P(9 + (f % 2), 0, 3, 3, '#f4f0c8'); P(10 + (f % 2), 0, 2, 2, '#1a1a24'); },
+  look: L => cosL({ top: 'jacket', jacket: '#1a1a24', jacket2: '#10101a', jacket3: '#c8ccd4', shirt: '#2a3a6a', shirt2: '#1e2a50', sleeve: '#1a1a24', sleeve2: '#10101a', wristCuff: '#c8ccd4', thigh: '#2a3a6a', thigh2: '#1e2a50', shin: '#2a3a6a', shin2: '#1e2a50', sho: '#f4f4f4', sho2: '#c8c8d0', sole: '#2a1a14',
+    cBack: H => { const ph = CPH(), w = [0, 0.6, 1, 0.6][ph]; H.p([[-3.8, -21], [-0.8, -21], [-1.6, -3.6], [-5.6 - w, -3.2]], '#1a1a24'); H.e(-3.4, -13, 2.2, 2.2, '#f4f0c8'); H.e(-2.4, -13.6, 1.8, 1.8, '#1a1a24'); H.l(-5.4 - w, -3.6, -1.6, -3.8, '#c8ccd4'); if (ph % 2 === 0) H.px(-4.6, -15.6, '#ffffff'); },
+    cMid: H => { const ph = CPH(); H.p([[2.4, -13], [4, -13], [4.6, -4], [3, -4]], '#1a1a24'); H.l(4.4, -4.2, 3, -4.2, '#c8ccd4'); H.r(-3.8, -14, 7.6, 1.6, '#9aa0ac'); H.l(-0.4, -21.4, 1.6, -14.4, '#c8ccd4'); H.px(-2 + ph, -8, '#c8ccd4'); } }),
+  mech: { attack(p, g, S, fx, fy, d) { if (S.an % 2) return; CX.shot(g, p, { x: fx, y: fy + 4, vx: d * 4.4, life: 30, dmg: 1, box: [14, 18], draw: XSHOT.crescent }); AU.sfx('slash'); } } });
+// ---- weapons (aki katana geometry) ----
+Object.assign(WSTYLE, {
+  xshinai: NWS({ grip: '#f4f0e8', gripL: 3.4, guard: '#3a2a20', gw: 1.6, pommel: '#c41a1a', blade: '#e8d098', edge: '#f8ecc0', w: 1.3, deco: (H, g) => { for (const k of [0.3, 0.6, 0.9]) { const [x, y] = g.at(k); H.l(x - g.nx * 0.9, y - g.ny * 0.9, x + g.nx * 0.9, y + g.ny * 0.9, '#a8743a'); } H.l(g.x0 + g.dx * 0.3 + g.nx * 0.9, g.y0 + g.dy * 0.3 + g.ny * 0.9, g.x1 + g.nx * 0.9, g.y1 + g.ny * 0.9, '#5a3a1a'); } }),
+  xblueflame: NWS({ grip: '#1a2a4a', guard: '#3a8ad8', gw: 2, pommel: '#9ad8ff', blade: '#cfe8ff', edge: '#ffffff', w: 1.3, tip: '#ffffff', shape: 'curve', deco: (H, g) => { for (let i = 0; i < 4; i++) { const [x, y] = g.at(0.25 + i * 0.2); H.px(x + g.nx * (1.6 + ((i + g.ph) % 2)), y + g.ny * (1.6 + ((i + g.ph) % 2)) - 0.5, (i + g.ph) % 2 ? '#3a8ad8' : '#9ad8ff'); } } }),
+  xrainblade: NWS({ grip: '#2a3a4a', guard: '#8ab4ff', gw: 1.8, pommel: '#cfe8ff', blade: '#a8c4e0', edge: '#e8f4ff', w: 1.4, shape: 'wave', tip: '#ffffff', deco: (H, g) => { const [x, y] = g.at(0.5); H.px(x - g.nx * 1.2, y - g.ny * 1.2 + 1 + g.ph, '#8ab4ff'); } }),
+  xcrimson: NWS({ grip: '#1a0a0a', gripL: 3, guard: '#ffc020', gw: 2.4, pommel: '#ffd040', blade: '#c41a1a', edge: '#ff8a6a', w: 1.5, tip: '#ffe070', shape: 'curve', deco: (H, g) => { const ph = g.ph; H.e(g.x0 + g.nx * 0, g.y0, 1.6, 1.6, '#ffc020'); H.px(g.x0, g.y0, ph % 2 ? '#ff3a1a' : '#ffe070');
+    for (let i = 0; i < 3; i++) { const [x, y] = g.at(0.35 + i * 0.22); H.px(x + g.nx * 0.4, y + g.ny * 0.4, (i + ph) % 3 ? '#ffd040' : '#ffffff'); } } }),
+  ucursenail: NWS({ grip: '#2a0a3a', gripL: 3, guard: '#9a4aff', gw: 2.2, pommel: '#c070ff', blade: '#3a3a44', edge: '#9aa0ac', w: 1.7, tip: '#ffffff', deco: (H, g) => { const ph = g.ph;
+    const [hx, hy] = g.at(0.06); H.l(hx - g.nx * 2.6, hy - g.ny * 2.6, hx + g.nx * 2.6, hy + g.ny * 2.6, '#6a6a7a'); H.l(hx - g.nx * 2.6 - g.ux, hy - g.ny * 2.6 - g.uy, hx + g.nx * 2.6 - g.ux, hy + g.ny * 2.6 - g.uy, '#3a3a44');
+    for (let i = 0; i < 5; i++) { const [x, y] = g.at(0.2 + i * 0.16); H.px(x + g.nx * (i % 2 ? 1.4 : -1.4), y + g.ny * (i % 2 ? 1.4 : -1.4), (i + ph) % 2 ? '#c070ff' : '#ff3a6a'); }
+    for (let i = 0; i < 3; i++) { const [x, y] = g.at(0.5); H.px(x - g.nx * (2.4 + i) + (ph % 2), y - g.ny * (2.4 + i) - i, '#9a4aff'); } } }),
+});
+Object.assign(WFX.BY, {
+  xshinai: (H, g) => { WFX.leaf(H, g, ['#7ac85a', '#4a9a3a']); WFX.glint(H, g, '#ffffff'); },
+  xblueflame: (H, g) => { WFX.flame(H, g, ['#3a8ad8', '#7ac8ff', '#e8f8ff']); WFX.wisp(H, g, '#7ac8ff'); },
+  xrainblade: (H, g) => { WFX.rain(H, g, '#8ab4ff'); WFX.glow(H, g, '#cfe8ff'); WFX.motes(H, g, '#e8f4ff'); },
+  xcrimson: (H, g) => { WFX.glow(H, g, '#ffb030'); WFX.flame(H, g, ['#c41a1a', '#ff6a1a', '#ffe070']); WFX.ember(H, g, ['#ffd040', '#ff3a1a', '#ffffff']); },
+  ucursenail: (H, g) => { WFX.smoke(H, g, ['#3a0a4a', '#6a2a8a', '#2a0a3a']); WFX.wisp(H, g, '#c070ff'); WFX.bolt(H, g, '#ff3a6a'); WFX.prism(H, g); },
+});
+XW('aki', 'w_ak1', 'ดาบไม้ชิไนสายลม', 190, { style: 'xshinai', desc: 'ดาบไม้ไผ่ซ้อมเคนโด้ ใบไม้ปลิวตามแรงฟัน ● ทุกการฟันตั้งท่ารับ — โดนตีช่วงฟันไม่เสียเลือด (พัก 2 วิ)',
+  sig: { attack(p, g, S) { if (g.t - (S.last || -999) < 120) return; S.last = g.t; p.inv = Math.max(p.inv, 14); g.popText('รับ!', p.cx, p.y - 6, '#cfe8a0', 20, 0.7); } } });
+XW('aki', 'w_ak2', 'ดาบเพลิงจิ้งจอกฟ้า', 330, { style: 'xblueflame', desc: 'คาตานะโค้งไฟจิ้งจอกสีฟ้าลุกตามใบ ● ฟันโดนแล้วทิ้งไฟฟ้า ครู่หนึ่งระเบิดซ้ำตรงจุดเดิม',
+  sig: { hit(p, g, x, y) { CX.shot(g, p, { x, y: y + 6, vx: 0, life: 22, noHit: true, draw: (c, xx, yy, s) => { const k = s.t / 20; c.save(); c.globalAlpha = 0.8; ell(c, xx, yy - 6, 2 + k * 3, 3 + k * 4, '#3a8ad8'); ell(c, xx, yy - 5, 1 + k * 2, 2 + k * 2, '#cfe8ff'); c.restore(); },
+    tick: (gg, s) => { if (s.t === 20) { CX.blast(gg, p, s.x, s.y - 6, 16, 1, '#7ac8ff'); for (let i = 0; i < 8; i++) gg.particle(s.x, s.y - 6, rand(-2, 2), rand(-2.5, 0.5), 14, i % 2 ? '#7ac8ff' : '#ffffff', 1, 0.08); } } }); } } });
+XW('aki', 'w_ak3', 'ดาบสายฝนพรำ', 520, { style: 'xrainblade', desc: 'ของตำนาน! ใบดาบคลื่นน้ำ หยดฝนไหลตามคม ● ทุก 3 ครั้ง ฟันพื้นปล่อยคลื่นน้ำวิ่งเลียบพื้นซัดศัตรู',
+  sig: { attack(p, g, S, fx, fy, d) { if (S.n % 3) return; CX.shot(g, p, { x: fx, y: p.y + p.h, vx: d * 3.4, life: 34, dmg: 2, box: [14, 14], draw: XSHOT.wave }); g.popText('คลื่นฝน!', fx, fy - 10, '#8ab4ff', 28, 0.8); AU.sfx('slash'); } } });
+XW('aki', 'w_ak4', 'ดาบตะวันสีชาด', 0, { ss: true, style: 'xcrimson', desc: 'ซีเครท! คาตานะแดงชาดขอบทอง สึบะรูปดวงอาทิตย์ เปลวไฟลุกตลอดใบ ● ศัตรูธรรมดาที่เลือดเหลือน้อย (≤3) โดนฟันแล้วขาดสะบั้นทันที "ฉับ!"',
+  sig: { hit(p, g, x, y, t) { if (!t || t.hurtbox || t.dead || t.hp > 3) return; t.hit(g, 99, p.cx, true); g.popText('ฉับ!', x, y - 12, '#ffd040', 30, 1); g.hitstop = Math.max(g.hitstop || 0, 4); CX.burst(g, x, y, ['#ffd040', '#c41a1a', '#ffffff'], 14, 3); AU.sfx('slash'); } } });
+// ---- ULTRA ----
+XU('aki', 'u_ak_cos', 'เกราะซามูไรจิ้งจอกเก้าหาง', { head: 'foxkabuto', mv: 'NINE TAILS!!', desc: 'เกราะซามูไรดำแดงลายทอง คาบูโตะหูจิ้งจอก หางวิญญาณไฟส้มเก้าหางแกว่งพลิ้วหลังตัว ● หางจิ้งจอกงับศัตรูที่เข้าใกล้อัตโนมัติ · ออร่าไฟจิ้งจอกเต็มตัว',
+  icon: (P, f) => { ICON_SHIRT(P, '#2a1a1e', '#1a0e12'); P(4, 3, 6, 6, '#c41a1a'); P(5, 4, 4, 1, '#ffc040'); P(5, 6, 4, 1, '#ffc040'); for (let i = 0; i < 3; i++) P(0 + i, 2 + i * 3 - (f + i) % 2, 2, 2, '#ff8a2a'); },
+  look: L => cosL({ shirt: '#2a1a1e', shirt2: '#1a0e12', sleeve: '#2a1a1e', sleeve2: '#1a0e12', wristCuff: '#c41a1a', thigh: '#2a1a1e', thigh2: '#1a0e12', shin: '#3a2a2e', shin2: '#2a1a1e', sho: '#1a0e12', sho2: '#100a0c', belt: '#c41a1a', buckle: '#ffc040',
+    cBack: H => { const ph = CPH(); for (let i = 0; i < 9; i++) { const a = -2.4 + i * 0.22 + Math.sin(ph * 1.57 + i) * 0.08, L1 = 9 + (i % 3) * 1.6, sx = -2.6, sy = -12;
+      const mx = sx + Math.cos(a) * L1 * 0.55, my = sy + Math.sin(a) * L1 * 0.55 - 1, ex = sx + Math.cos(a) * L1, ey = sy + Math.sin(a) * L1; H.t([sx, sy], [mx, my], 1.4, i % 2 ? '#ff8a2a' : '#ff6a1a'); H.t([mx, my], [ex, ey], 1.1, '#ffb040'); H.px(ex, ey, (i + ph) % 3 ? '#fff0d8' : '#ffe070'); } },
+    cMid: H => { const ph = CPH(); H.r(-3.8, -21, 7.6, 7, '#c41a1a'); for (const y of [-20, -18, -16]) H.l(-3.6, y, 3.6, y, '#ffc040'); H.r(-4.6, -13.4, 9.2, 6.4, '#2a1a1e'); for (const x of [-3.6, -1.2, 1.2, 3.6]) H.l(x, -13, x, -7.4, '#c41a1a'); H.l(-4.6, -7.4, 4.6, -7.4, '#ffc040');
+      H.r(-5.4, -22, 2.4, 3.4, '#2a1a1e'); H.l(-5.4, -19.4, -3, -19.4, '#ffc040'); H.px(0.4, -17, ph % 2 ? '#ff3a1a' : '#ffe070'); } }),
+  mech: { tick(p, g, S) { if (S.t % 36) return; const e = CX.nearest(g, p.cx, p.cy, 34); if (!e) return; e.hit(g, 2, p.cx, false); CX.burst(g, e.x + e.w / 2, e.y + e.h / 2, ['#ff8a2a', '#ffe070', '#fff0d8'], 10, 2.6); g.popText('งับ!', e.x + e.w / 2, e.y - 4, '#ffb040', 24, 0.8); AU.sfx('bark'); },
+    transform(p, g) { UMECH.ring(g, p.cx, p.cy, ['#ff8a2a', '#ffe070', '#ffffff'], 40, 24); g.popText('…ขอยืมพลังอีกครั้ง', p.cx, p.y - 12, '#ffb040', 60, 0.9); } } });
+XU2('aki', 'u2_aki', 'ตะปูคำสาปสามดอก', { style: 'ucursenail' }, 'CURSE NAIL!!', 'ดาบตะปูคำสาปดำม่วง ยันต์และไอสาปพวยพุ่ง ● ทุกการฟันยิงตะปูคำสาป 3 ดอกพุ่งไปข้างหน้า · ทุก 3 ครั้งมือปีศาจคำสาปยักษ์ผุดจากพื้นบีบศัตรูที่ใกล้ที่สุด');
+CX.U2.u2_aki = (p, g, w, big, fx, fy, d) => {
+  for (let i = 0; i < 3; i++) CX.shot(g, p, { x: fx, y: fy + 2 + (i - 1) * 5, vx: d * 5.6, vy: (i - 1) * 0.15, delay: i * 2, life: 34, dmg: 1, box: [10, 6], draw: XSHOT.nail });
+  AU.sfx('spear'); if (!big) return;
+  const B = g.phase === 'boss' && g.boss && !g.boss.dying ? g.boss : null, e = CX.nearest(g, p.cx, p.cy, 160, d), T = e || B; if (!T) return;
+  const tx = T.x + T.w / 2, ty = T.y + T.h;
+  CX.shot(g, p, { x: tx, y: Math.min(ty, FLOOR), vx: 0, life: 44, noHit: true, draw: XSHOT.cursehand, tick: (gg, s) => { if (T.x != null) s.x = T.x + T.w / 2; if (s.t === 14 || s.t === 22 || s.t === 30) { CX.hitT(gg, T, 2, s.x); gg.shake(5); for (let i = 0; i < 8; i++) gg.particle(s.x + rand(-6, 6), s.y - rand(6, 20), rand(-1, 1), rand(-1.5, 0.5), 14, i % 2 ? '#9a4aff' : '#ff3a6a', 1, 0.05); AU.sfx('hit'); } } });
+  g.flash = Math.max(g.flash || 0, 0.25); };
+ULINES.u2_aki = { big: ['CURSE NAIL!! …สามครั้ง', 'แทงให้ครบสามครั้ง… จบ', 'คำสาป… บีบมันให้แหลก'], cut: ['…ขอยืมพลังอีกครั้ง', 'จะปกป้องทุกคนให้ได้'], equip: ['ตะปูคำสาป… ราคาที่ต้องจ่ายมันสูง แต่จะใช้ปกป้องทุกคน'], first: ['…ขอยืมพลังอีกครั้ง'] };
+ULINES.u_ak_cos = { cut: ['…ขอยืมพลังอีกครั้ง', 'จิ้งจอก เก้าหาง… งับ!'], equip: ['…ขอยืมพลังอีกครั้ง ชุดเกราะนี้หนักกว่าที่คิดแฮะ'], first: ['จิ้งจอก ช่วยข้าอีกครั้งนะ'] };
+ULINES.u_aki = { big: ['FUTURE FOX!! อนาคตเห็นหมดแล้ว'], cut: ['อนาคต… ข้าเห็นแล้ว'], first: ['คาตานะแห่งอนาคต… ไปกันเถอะ'] };
+Object.assign(SHOP_ITEM_LINES, { c_ak1: 'ยูกาตะ… หน้าร้อนนี้ขอไปดูดอกไม้ไฟสักครั้ง', c_ak2: 'ชุดนักบวช… ขอพรให้ทุกคนปลอดภัย', c_ak3: 'โค้ทนักสืบ… เหมาะกับวันฝนตกดี', c_ak4: 'ฮาโอริจันทร์เสี้ยว… สวยเงียบๆ ชอบนะ',
+  w_ak1: 'ดาบไม้ซ้อม… คิดถึงสมัยฝึกเลย', w_ak2: 'ไฟจิ้งจอกสีฟ้า… ร้อนแต่ไม่ไหม้', w_ak3: 'ดาบสายฝน… ฟังเสียงฝนแล้วใจเย็นลง', w_ak4: 'ดาบตะวันสีชาด… ฟันทีเดียวจบ', u_ak_cos: ULINES.u_ak_cos.equip[0], u2_aki: ULINES.u2_aki.equip[0] });
+
+// ---------------------------------------------------------------- KOBENI: exclusive costumes / weapons / ultras (modest designs)
+Object.assign(XHATS, {
+  burgercap(P, E, f) { P(-4.6, -3.4, 9.2, 3.6, '#1a9a8a'); P(-4.6, -0.6, 9.2, 0.8, '#ff8a1a'); P(3.6, -0.6, 3.6, 1.2, '#1a9a8a'); P(-1.4, -3, 3, 2.2, '#ffb040'); P(-1.4, -2.2, 3, 0.6, '#5a3a1a'); P(-1, -1.6, 2.2, 0.5, '#7ac85a'); },
+  strawhat(P, E, f) { E(0, -0.2, 7.4, 1.4, '#e8c878'); P(-3.8, -4.4, 7.6, 4, '#f0d488'); P(-3.8, -1.6, 7.6, 1, '#c41a3a'); for (let i = 0; i < 4; i++) P(-3.4 + i * 2, -4, 0.6, 2.4, '#d8b868'); P(3, -2.6 - (f % 2) * 0.4, 1.6, 1.6, '#ff9ad0'); P(3.4, -2.2 - (f % 2) * 0.4, 0.8, 0.8, '#ffe070'); },
+  rainhood(P, E, f) { E(0.2, 0.4, 6.4, 4.4, '#ffd020'); P(-6.2, 0.4, 2.4, 6, '#ffd020'); P(-6.2, 0.4, 1, 6, '#e8b010'); P(4.6, -0.8, 2.6, 1.2, '#ffd020'); P(4.6, -0.8, 2.6, 0.4, '#e8b010');
+    P(-2.6, -4.6, 2, 1.6, '#ffd020'); P(0.6, -4.6, 2, 1.6, '#ffd020'); P(-2, -4.2, 0.8, 0.8, '#1a1a20'); P(1.2, -4.2, 0.8, 0.8, '#1a1a20'); P(-0.8, -3.4, 1.6, 0.8, '#ff8a1a'); },
+  racehelm(P, E, f) { E(0.2, -0.4, 6.4, 4.6, '#ffc020'); P(-6, -0.4, 12.2, 4, '#ffc020'); P(-6, 2.2, 12.2, 1, '#c41a1a'); P(1.6, -0.2, 4.6, 2.4, '#1a2a3a'); P(2, 0, 1.6, 0.8, f % 2 ? '#8ad8ff' : '#ffffff'); P(-4.6, -3.6, 3, 1, '#ffffff'); P(-4.6, -2.4, 3, 1, '#c41a1a'); },
+  starclip(P, E, f) { const s = [1, 1.4, 1, 0.6][f]; P(2.4, -1.2, 1, 1, '#ffd040'); P(2.4 - s, -1.2, 1 + s * 2, 1, '#ffd040'); P(2.4, -1.2 - s, 1, 1 + s * 2, '#ffd040'); P(2.6, -1, 0.6, 0.6, '#ffffff'); P(-1, 0.6, 2.4, 1, `hsl(${f * 90},100%,65%)`); },
+});
+XC('kobeni', 'c_kb1', 'ชุดพนักงานร้านเบอร์เกอร์', 160, { head: 'burgercap', desc: 'ยูนิฟอร์มเขียวมิ้นต์-ส้ม ผ้ากันเปื้อน ป้ายชื่อ "โคเบนิ" หมวกเบอร์เกอร์ (ทำพาร์ตไทม์จนชิน) ● โดนตีแล้วตกใจ "ขอโทษค่ะ!!" รีเซ็ตคูลดาวน์พุ่งทันที',
+  icon: (P, f) => { ICON_SHIRT(P, '#1a9a8a', '#127a6c'); P(3, 6, 8, 6, '#ff8a1a'); P(9, 3, 3, 2, '#f4f4f4'); P(5, -1, 4, 2, '#ffb040'); P(5, 0, 4, 1, '#5a3a1a'); if (f % 2) P(12, 0, 1, 2, '#8ad8ff'); },
+  look: L => cosL({ shirt: '#1a9a8a', shirt2: '#127a6c', sleeve: '#1a9a8a', sleeve2: '#127a6c', wristCuff: '#ff8a1a', thigh: '#2a2a3a', thigh2: '#1e1e2a', shin: '#2a2a3a', shin2: '#1e1e2a', sho: '#1a1a20', sho2: '#101014', sole: '#ff8a1a',
+    cMid: H => { H.p([[-3.4, -18], [3.6, -18], [4, -6.4], [-3.8, -6.4]], '#ff8a1a'); H.l(-3.4, -18, 3.6, -18, '#e86a0a'); H.l(-2.2, -18, -3, -21.4, '#ff8a1a'); H.l(2.6, -18, 3.2, -21.4, '#ff8a1a'); H.r(1.6, -20.6, 2.4, 1.4, '#f4f4f4'); H.px(2.2, -20, '#1a9a8a'); H.r(-1.6, -12, 3.4, 2, '#e86a0a'); } }),
+  mech: { hurt(p, g) { p.dashCD = 0; p.inv = Math.max(p.inv, 30); g.popText('ขอโทษค่ะ!! ขอโทษค่ะ!!', p.cx, p.y - 10, '#ffb040', 40, 0.9); for (let i = 0; i < 6; i++) g.particle(p.cx + rand(-6, 6), p.y + rand(-2, 4), rand(-1.4, 1.4), -rand(0.6, 1.6), 18, '#8ad8ff', 1, 0.08); } } });
+XC('kobeni', 'c_kb2', 'ชุดชาวสวนดอกไม้', 280, { head: 'strawhat', desc: 'เอี๊ยมยีนส์ขายาว เสื้อลายดอกแขนยาว หมวกฟางผูกโบ บัวรดน้ำห้อยเอว ดอกไม้ผลิตามทางเดิน ● ยืนนิ่ง 4 วิ ดอกไม้บานฟื้น HP +1',
+  icon: (P, f) => { ICON_SHIRT(P, '#f4e0e8', '#d8c0c8'); P(3, 5, 8, 8, '#4a6a9a'); P(4, 4, 1, 2, '#4a6a9a'); P(9, 4, 1, 2, '#4a6a9a'); P(6, 8, 2, 2, '#3a5a8a'); P(11, 9 - (f % 2), 2, 2, '#ff6a9a'); P(11, 11, 1, 2, '#3a8a3a'); },
+  look: L => cosL({ shirt: '#f4e0e8', shirt2: '#d8c0c8', sleeve: '#f4e0e8', sleeve2: '#d8c0c8', wristCuff: '#ff9ad0', thigh: '#4a6a9a', thigh2: '#3a5a8a', shin: '#4a6a9a', shin2: '#3a5a8a', sho: '#5a8a3a', sho2: '#3a6a2a', sole: '#3a2a1a',
+    cMid: H => { const ph = CPH(); H.r(-3.4, -17.6, 7, 5, '#4a6a9a'); H.l(-2.4, -17.6, -2.8, -21.4, '#4a6a9a'); H.l(2.6, -17.6, 3, -21.4, '#4a6a9a'); H.px(-2.4, -17.2, '#ffc020'); H.px(2.6, -17.2, '#ffc020'); H.r(-0.6, -16.4, 2.4, 1.6, '#3a5a8a');
+      for (const [x, y] of [[-2.4, -20.4], [0.8, -21], [2.6, -19.6]]) H.px(x, y, '#ff6a9a'); H.r(-3.8, -12.6, 7.6, 6, '#4a6a9a'); H.e(-4.4, -10.4, 1.8, 1.4, '#7aa8c8'); H.l(-5.6, -10.8, -6.8 - (ph % 2) * 0.4, -12, '#7aa8c8'); } }),
+  mech: { tick(p, g, S) { const still = p.onGround && Math.abs(p.vx) < 0.15 && !(p.attackT > 0); S.still = still ? (S.still || 0) + 1 : 0;
+    if (still && S.still % 20 === 10) g.particle(p.cx + rand(-10, 10), p.y + p.h - 1, 0, -0.2, 40, ['#ff6a9a', '#ffe070', '#ffffff', '#c070ff'][(S.still / 20 | 0) % 4], 2, 0);
+    if (S.still >= 240) { S.still = 0; CX.heal(p, g, 1, 'ดอกไม้บาน~ +1', '#ff9ad0'); } } } });
+XC('kobeni', 'c_kb3', 'ชุดกันฝนเป็ดเหลือง', 450, { head: 'rainhood', desc: 'ของตำนาน! เสื้อกันฝนเหลืองยาวคลุมเข่า ฮู้ดหน้าเป็ด บูทยางเหลือง ร่มเป็ดเล็กๆ ● ลงพื้นแรงๆ น้ำกระจาย "จ๋อม!" ศัตรูรอบตัวลื่นล้มมึน',
+  icon: (P, f) => { ICON_SHIRT(P, '#ffd020', '#e8b010'); P(2, 9, 10, 3, '#ffd020'); P(5, 4, 1, 1, '#2a2a30'); P(5, 7, 1, 1, '#2a2a30'); P(10, 11, 3, 2, '#ffd020'); P(0 + (f % 2), 1, 1, 2, '#8ad8ff'); },
+  look: L => cosL({ shirt: '#ffd020', shirt2: '#e8b010', sleeve: '#ffd020', sleeve2: '#e8b010', wristCuff: '#ffd020', thigh: '#3a4a6a', thigh2: '#2a3a56', shin: '#ffd020', shin2: '#e8b010', sho: '#ffd020', sho2: '#e8b010', sole: '#c89010',
+    cMid: H => { const ph = CPH(); H.p([[-3.8, -13.4], [3.8, -13.4], [4.8, -5], [-4.8, -5]], '#ffd020'); H.p([[-3.8, -13.4], [-2.2, -13.4], [-2.8, -5], [-4.8, -5]], '#e8b010'); for (const y of [-20, -17, -14, -11, -8]) H.px(0.6, y, '#2a2a30'); H.l(-4.6, -5.2, 4.6, -5.2, '#c89010');
+      for (let i = 0; i < 2; i++) { const k = (ph + i * 2) % 4; H.px(-6 + i * 13, -24 + k * 3, '#8ad8ff'); H.px(-6 + i * 13, -23 + k * 3, '#8ad8ff'); } } }),
+  mech: { land(p, g, S, air) { if (air < 10) return; CX.shot(g, p, { x: p.cx, y: p.y + p.h, vx: 0, life: 16, noHit: true, draw: XSHOT.splash }); let n = 0; for (const e of CX.near(g, p.cx, p.cy, 44)) { CX.stun(e, 45, 'dizzy'); n++; }
+    for (let i = 0; i < 12; i++) g.particle(p.cx, p.y + p.h - 2, rand(-2.6, 2.6), -rand(1, 3), 22, i % 2 ? '#8ad8ff' : '#ffffff', 1, 0.15); g.popText(n ? 'จ๋อม! ลื่นล้ม!' : 'จ๋อม!', p.cx, p.y - 8, '#8ad8ff', 28, 0.8); AU.sfx('stomp'); } } });
+XC('kobeni', 'c_kb4', 'ชุดนักแข่งเฟียตทองคำ', 0, { ss: true, head: 'racehelm', desc: 'ซีเครท! ชุดหมีนักแข่งทองขาวแขนยาว แถบแดงคู่ หมวกกันน็อกทอง ธงตาหมากรุกปลิวหลัง ● พุ่งเร็วขึ้นแรงขึ้น ชนศัตรูระหว่างพุ่งทำดาเมจ "ปี๊นนน!"',
+  icon: (P, f) => { ICON_SHIRT(P, '#ffc020', '#d8a010'); P(4, 2, 2, 10, '#c41a1a'); P(8, 2, 2, 10, '#c41a1a'); P(11, 0, 3, 3, '#f4f4f4'); P(11 + (f % 2), 0, 1, 1, '#1a1a20'); P(12 + (f % 2), 1, 1, 1, '#1a1a20'); },
+  look: L => cosL({ shirt: '#ffc020', shirt2: '#d8a010', sleeve: '#ffc020', sleeve2: '#d8a010', wristCuff: '#c41a1a', thigh: '#ffc020', thigh2: '#d8a010', shin: '#ffc020', shin2: '#d8a010', sho: '#1a1a20', sho2: '#101014', sole: '#c41a1a', belt: '#f4f4f4', buckle: '#c41a1a',
+    cBack: H => { const ph = CPH(), w = [0, 0.8, 1.4, 0.8][ph]; H.l(-4, -18, -5, -24, '#9aa0ac'); for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) H.r(-5 - (i + 1) * 1.6 - w * (i * 0.3), -24 + j * 1.6 + (i % 2) * w * 0.3, 1.6, 1.6, (i + j) % 2 ? '#1a1a20' : '#f4f4f4'); },
+    cMid: H => { for (const x of [-1.6, 1.8]) H.l(x, -21.6, x, -1.4, '#c41a1a'); H.r(-1.2, -20.4, 2.4, 1.6, '#f4f4f4'); H.px(-0.4, -19.8, '#c41a1a'); H.px(0.4, -19.8, '#1a1a20'); } }),
+  mech: { dash(p, g) { p.vx *= 1.3; CX.shot(g, p, { x: p.cx, y: p.y + p.h, vx: 0, life: 16, dmg: 1, box: [16, 18], draw: () => {}, tick: (gg, s) => { s.x = p.cx + p.face * 4; s.y = p.y + p.h; if (gg.t % 2 === 0) gg.particle(p.cx - p.face * 8, p.y + p.h - rand(2, 10), -p.face * 2, 0, 10, gg.t % 4 ? '#ffc020' : '#ffffff', 1, 0); } });
+    g.popText('ปี๊นนน!', p.cx, p.y - 8, '#ffc020', 24, 0.8); AU.sfx('horn'); } } });
+// ---- weapons (kgeo: longer utensil geometry) ----
+Object.assign(WSTYLE, {
+  xspatula: (H, x0, y0, x1, y1) => { const g = WFX.geo(x0, y0, x1, y1); H.t([x0 - g.ux * 2, y0 - g.uy * 2], [x0 + g.dx * 0.25, y0 + g.dy * 0.25], 1.4, '#1a1a20'); H.l(x0 + g.dx * 0.25, y0 + g.dy * 0.25, x1 - g.ux * 3, y1 - g.uy * 3, '#9aa0ac');
+    const cx = x1 - g.ux * 1.4, cy = y1 - g.uy * 1.4; H.p([[cx - g.ux * 2 + g.nx * 2, cy - g.uy * 2 + g.ny * 2], [cx + g.ux * 2 + g.nx * 2.4, cy + g.uy * 2 + g.ny * 2.4], [cx + g.ux * 2 - g.nx * 2.4, cy + g.uy * 2 - g.ny * 2.4], [cx - g.ux * 2 - g.nx * 2, cy - g.uy * 2 - g.ny * 2]], '#d8dde4');
+    for (const o of [-1, 0, 1]) H.l(cx - g.ux + g.nx * o, cy - g.uy + g.ny * o, cx + g.ux * 1.4 + g.nx * o, cy + g.uy * 1.4 + g.ny * o, '#8a909c'); },
+  xketchup: (H, x0, y0, x1, y1) => { const g = WFX.geo(x0, y0, x1, y1); H.t([x0 - g.ux, y0 - g.uy], [x1 - g.ux * 2.4, y1 - g.uy * 2.4], 3, '#d0101a'); H.l(x0 + g.nx * 1, y0 + g.ny * 1, x1 - g.ux * 3 + g.nx * 1, y1 - g.uy * 3 + g.ny * 1, '#ff5a5a');
+    const [mx, my] = g.at(0.45); H.r(mx - 1.2, my - 1, 2.4, 2, '#f4f4f4'); H.px(mx, my, '#d0101a'); H.t([x1 - g.ux * 2.4, y1 - g.uy * 2.4], [x1, y1], 1.2, '#ffffff'); H.px(x1 + g.ux * 0.6, y1 + g.uy * 0.6, '#d0101a'); },
+  xveggie: NWS({ grip: '#3a8a3a', gripL: 2.6, guard: '#2a6a2a', blade: '#e8ecf2', edge: '#ffffff', w: 1.8, deco: (H, g) => { const [x, y] = g.at(0.55); H.px(x - g.nx * 0.8, y - g.ny * 0.8, '#ff8a1a'); H.px(x - g.nx * 0.8 + g.ux, y - g.ny * 0.8 + g.uy, '#7ac85a'); } }),
+  xladle: (H, x0, y0, x1, y1) => { const g = WFX.geo(x0, y0, x1, y1), ph = WFX.ph; H.t([x0 - g.ux * 2, y0 - g.uy * 2], [x1 - g.ux * 3, y1 - g.uy * 3], 1, '#c8a050'); H.l(x0 + g.nx * 0.5, y0 + g.ny * 0.5, x1 - g.ux * 3 + g.nx * 0.5, y1 - g.uy * 3 + g.ny * 0.5, '#f0d080');
+    H.e(x1, y1, 3, 2.4, '#c8a050'); H.e(x1, y1 - 0.4, 2.2, 1.4, '#ff9a2a'); H.px(x1 - 0.6, y1 - 1, '#ffe0a0'); H.px(x1 + 1, y1 - 2 - ph * 0.6, '#ffffffa0'); H.px(x0 - g.ux * 2.6, y0 - g.uy * 2.6, '#ffd040'); },
+  upan: (H, x0, y0, x1, y1) => { const g = WFX.geo(x0, y0, x1, y1), ph = WFX.ph; H.t([x0 - g.ux * 2, y0 - g.uy * 2], [x1 - g.ux * 4, y1 - g.uy * 4], 1.4, '#3a1a10'); H.px(x0 - g.ux * 2.4, y0 - g.uy * 2.4, '#ffd040');
+    const cx = x1, cy = y1; H.e(cx, cy, 4.6, 4.6, '#1a1a20'); H.e(cx, cy, 3.8, 3.8, '#2e2e38'); H.e(cx + 0.4, cy - 0.2, 2.8, 2.2, '#f8f8f8'); H.e(cx + 0.8, cy - 0.4, 1.3, 1.1, ph % 2 ? '#ffb020' : '#ffc040'); H.px(cx + 0.4, cy - 0.8, '#fff4b0');
+    for (let i = 0; i < 8; i++) { const a = i * 0.785 + ph * 0.3; H.px(cx + Math.cos(a) * 5, cy + Math.sin(a) * 5, (i + ph) % 2 ? '#ff6a1a' : '#ffd040'); } },
+});
+Object.assign(WFX.BY, {
+  xspatula: (H, g) => { WFX.glint(H, g, '#ffffff'); WFX.smoke(H, WFX.geo(g.x1 - g.ux * 2, g.y1 - g.uy * 2, g.x1 + g.ux * 2, g.y1 + g.uy * 2), ['#f4f4f4', '#d6d6de', '#ffffff']); },
+  xketchup: (H, g) => { WFX.drip(H, WFX.geo(g.x1 - g.ux * 2, g.y1 - g.uy * 2, g.x1 + g.ux * 2, g.y1 + g.uy * 2), '#d0101a'); WFX.heart(H, g, '#ff5a5a'); },
+  xveggie: (H, g) => { WFX.glint(H, g, '#ffffff'); WFX.leaf(H, g, ['#7ac85a', '#ff8a1a']); },
+  xladle: (H, g) => { WFX.bubble(H, WFX.geo(g.x1 - g.ux * 6, g.y1 - g.uy * 6, g.x1, g.y1), '#ffe0a0'); WFX.smoke(H, WFX.geo(g.x1 - g.ux * 2, g.y1 - g.uy * 2, g.x1 + g.ux, g.y1 + g.uy), ['#ffffff', '#f4f4f4', '#e0e0e8']); WFX.motes(H, g, '#ffb040'); },
+  upan: (H, g) => { WFX.flame(H, g, ['#ff3a1a', '#ff8a1a', '#ffe070']); WFX.ember(H, g, ['#ffd040', '#ffffff', '#ff6a1a']); WFX.prism(H, g); },
+});
+XW('kobeni', 'w_kb1', 'ตะหลิวพลิกเบอร์เกอร์', 180, { style: 'xspatula', kgeo: true, desc: 'ตะหลิวสแตนเลสร้านเบอร์เกอร์ ไอร้อนจากเตายังติดอยู่ ● ฟันโดนศัตรู "FLIP!" พลิกกระเด้งขึ้นฟ้าแล้วมึน',
+  sig: { hit(p, g, x, y, t) { if (!t || t.hurtbox || t.dead) return; t.vy = -3.4; t.y -= 2; CX.stun(t, 40, 'dizzy'); g.popText('FLIP!', x, y - 12, '#ffe070', 24, 0.8); } } });
+XW('kobeni', 'w_kb2', 'ขวดซอสมะเขือเทศ', 300, { style: 'xketchup', kgeo: true, desc: 'ขวดซอสแดงบีบได้ ซอสหยดเป็นหัวใจ ● ทุก 2 ครั้ง บีบซอสพุ่งโค้ง ศัตรูเหยียบซอสลื่นล้มมึน',
+  sig: { attack(p, g, S, fx, fy, d) { if (S.n % 2) return; CX.shot(g, p, { x: fx, y: fy, vx: d * 3.6, vy: -1.6, life: 40, dmg: 1, box: [8, 8], pierce: false, draw: XSHOT.sauce, tick: (gg, s) => { s.vy += 0.14; if (s.y >= FLOOR - 2) { s.life = 0; for (let i = 0; i < 5; i++) gg.particle(s.x + rand(-4, 4), FLOOR - 1, 0, 0, 90, '#c0101a', 2, 0); for (const e of CX.near(gg, s.x, FLOOR - 6, 18)) CX.stun(e, 50, 'dizzy'); } }, onHit: (gg, s) => { for (const e of CX.near(gg, s.x, s.y, 14)) CX.stun(e, 50, 'dizzy'); gg.popText('ลื่น!', s.x, s.y - 10, '#ff5a5a', 24, 0.8); } }); AU.sfx('shoot'); } } });
+XW('kobeni', 'w_kb3', 'มีดหั่นผักเอาตัวรอด', 480, { style: 'xveggie', kgeo: true, desc: 'ของตำนาน! มีดหั่นผักด้ามเขียว คมจัดจนผักกลัว ● ตอนเลือดเหลือครึ่งหรือน้อยกว่า "โหมดตื่นตูม" ดาเมจ +1 และตัวสั่นเร็วขึ้น',
+  sig: { bonus(p) { return p.hp <= p.maxHp / 2 ? 1 : 0; }, tick(p, g) { if (p.hp <= p.maxHp / 2 && g.t % 10 === 0) g.particle(p.cx + rand(-6, 6), p.y + rand(-2, 4), rand(-1, 1), -1, 16, '#8ad8ff', 1, 0.05); } } });
+XW('kobeni', 'w_kb4', 'กระบวยซุปร้อนเดือด', 0, { ss: true, style: 'xladle', kgeo: true, desc: 'ซีเครท! กระบวยทองเหลือง ซุปส้มเดือดปุดๆ ไอลอยตลอด ● ทุก 3 ครั้ง สาดซุปเดือด 5 หยดโค้งไปข้างหน้า "ร้อนนะคะ!"',
+  sig: { attack(p, g, S, fx, fy, d) { if (S.n % 3) return; for (let i = 0; i < 5; i++) CX.shot(g, p, { x: fx, y: fy - 2, vx: d * (2 + i * 0.6), vy: -2.6 + i * 0.3, life: 50, dmg: 1, box: [7, 7], pierce: false, draw: XSHOT.soup, tick: (gg, s) => { s.vy += 0.15; if (s.y >= FLOOR - 2) { s.life = 0; gg.particle(s.x, FLOOR - 2, 0, -1, 14, '#ffffffa0', 2, 0); } } });
+    g.popText('ร้อนนะคะ!', fx, fy - 12, '#ff9a2a', 28, 0.9); AU.sfx('shoot'); } } });
+// ---- ULTRA ----
+XU('kobeni', 'u_kb_cos', 'ชุดพนักงานดีเด่นหลบภัย', { head: 'starclip', mv: 'EMPLOYEE OF THE MONTH!!', desc: 'สูทพนักงานกรมท่าเข้ารูปกับกระโปรงยาวคลุมเข่า เสื้อเชิ้ตขาวโบว์แดง เหรียญ "พนักงานดีเด่น" ทองคำที่อก กิ๊บดาว ● ภาพติดตาสายรุ้งทุกก้าว · ทุก 15 วิหลบการโจมตีอัตโนมัติ 1 ครั้ง (วาร์ปถอยทิ้งร่างแยก)',
+  icon: (P, f) => { ICON_SHIRT(P, '#2a3a6a', '#1e2a50'); P(5, 2, 4, 5, '#f4f4f4'); P(6, 2, 2, 2, '#c41a1a'); P(3, 9, 8, 4, '#2a3a6a'); P(9, 5, 3, 3, '#ffd040'); P(10, 6, 1, 1, '#c41a1a'); for (let i = 0; i < 3; i++) P(0, 4 + i * 2, 2, 1, `hsl(${(i * 120 + f * 90) % 360},100%,65%)`); },
+  look: L => cosL({ top: 'suit', jacket: '#2a3a6a', jacket2: '#1e2a50', jacket3: '#3a4a7a', shirt: '#f4f4f4', shirt2: '#d6d6de', sleeve: '#2a3a6a', sleeve2: '#1e2a50', wristCuff: '#f4f4f4', thigh: '#2a2a3a', thigh2: '#1e1e2a', shin: '#2a2a3a', shin2: '#1e1e2a', sho: '#1a1a20', sho2: '#101014',
+    cBack: H => { const ph = CPH(); for (let i = 0; i < 6; i++) { const k = (ph + i) % 6; H.px(-5 - k * 1.6, -22 + i * 3.4 + (k % 2), `hsl(${(i * 60 + ph * 90) % 360},100%,66%)`); } },
+    cMid: H => { const ph = CPH(); H.p([[-3.8, -13.4], [3.8, -13.4], [4.8, -5.4], [-4.8, -5.4]], '#2a3a6a'); H.p([[-3.8, -13.4], [-2.2, -13.4], [-2.8, -5.4], [-4.8, -5.4]], '#1e2a50'); for (const x of [-1.6, 1.6]) H.l(x, -13, x * 1.2, -5.8, '#1e2a50');
+      H.p([[-0.4, -21.2], [0.8, -20.2], [2, -21.2], [2, -19.4], [0.8, -20.2], [-0.4, -19.4]], '#c41a1a'); H.e(2.8, -17.2, 1.5, 1.5, '#ffd040'); H.px(2.8, -17.2, ph % 2 ? '#c41a1a' : '#ffffff'); H.l(2.2, -18.8, 2.8, -18, '#c41a1a'); H.l(3.4, -18.8, 2.8, -18, '#3a6ad8'); if (ph === 0) H.px(3.8, -18.4, '#ffffff'); } }),
+  mech: { tick(p, g, S) { if (Math.abs(p.vx) > 0.5 && g.t % 3 === 0) g.particle(p.cx - p.face * 4, p.y + rand(4, p.h - 2), -p.face * 0.4, 0, 16, `hsl(${(g.t * 14) % 360},100%,66%)`, 2, 0); },
+    block(p, g, S, dmg, fromX) { if (g.t - S.last < 900) return false; S.last = g.t; const d = fromX != null ? sign(p.cx - fromX) || -p.face : -p.face;
+      for (let i = 0; i < 6; i++) g.particle(p.cx, p.cy + rand(-8, 8), rand(-0.5, 0.5), rand(-0.5, 0.5), 24, `hsl(${i * 60},100%,66%)`, 2, 0); p.x += d * 26; p.inv = Math.max(p.inv, 50);
+      g.popText('ขอโทษค่ะ! หลบแล้วค่ะ!!', p.cx, p.y - 12, '#ffd040', 50, 1); UMECH.ring(g, p.cx, p.cy, ['#ff4a4a', '#ffd040', '#4ac8ff', '#c070ff'], 30, 20); AU.sfx('dash'); return true; },
+    transform(p, g) { g.popText('พนักงานดีเด่น… หนูได้เหรอคะ!?', p.cx, p.y - 12, '#ffd040', 60, 0.9); } } });
+XU2('kobeni', 'u2_kobeni', 'กระทะราชินีเชฟ', { style: 'upan' }, 'SUNNY SIDE HELL!!', 'กระทะเหล็กดำทอดไข่ดาวลุกไฟ ประกายรุ้ง ● ทุกการฟันตบไข่ดาวเพลิงหมุนติ้วพุ่งไปข้างหน้า · ทุก 3 ครั้งไข่ดาวยักษ์ร่วงจากฟ้าระเบิดไฟทั้งแถบ');
+CX.U2.u2_kobeni = (p, g, w, big, fx, fy, d) => {
+  CX.shot(g, p, { x: fx, y: fy, vx: d * 4.6, life: 40, dmg: 2, box: [12, 8], draw: XSHOT.egg }); AU.sfx('punch'); if (!big) return;
+  const tx = p.cx + d * 52; CX.shot(g, p, { x: tx, y: FLOOR - 100, vx: 0, vy: 5.5, life: 40, noHit: true, draw: XSHOT.bigegg, tick: (gg, s) => { if (gg.t % 2 === 0) gg.particle(s.x + rand(-10, 10), s.y - 4, 0, -0.8, 14, gg.t % 4 ? '#ff6a1a' : '#ffe070', 2, 0);
+    if (!s.done && s.y >= FLOOR - 4) { s.done = true; s.vy = 0; s.y = FLOOR - 2; s.life = 12; CX.blast(gg, p, s.x, FLOOR - 8, 30, 3, '#ffb020'); gg.shake(10); AU.sfx('bigexplode'); for (let i = 0; i < 20; i++) gg.particle(s.x, FLOOR - 6, rand(-3.4, 3.4), -rand(1, 4), 26, ['#ffffff', '#ffc020', '#ff6a1a', '#ffe070'][i % 4], 2, 0.16); } } });
+  g.flash = Math.max(g.flash || 0, 0.2); };
+ULINES.u2_kobeni = { big: ['SUNNY SIDE HELL!! ขอโทษค่ะ!!', 'ขอโทษค่ะ! ขอโทษค่ะ!! (ตบ)', 'ไข่ดาวพิเศษ… รับไปเลยค่ะ!!'], cut: ['ขอโทษค่ะ! ขอโทษค่ะ!! (ตบ)', 'หนูไม่อยากตายค่ะ!! ไปให้พ้น!'], equip: ['กระทะ… ใช้ทอดไข่ที่ร้านทุกวันเลยค่ะ ขอโทษค่ะ! ขอโทษค่ะ!! (ตบ)'], first: ['ขอโทษค่ะ! ขอโทษค่ะ!! แต่หนูจะสู้ค่ะ!'] };
+ULINES.u_kb_cos = { cut: ['พนักงานดีเด่น… หนูได้เหรอคะ!?', 'หลบได้! หนูหลบได้ค่ะ!!'], equip: ['พนักงานดีเด่น… หนูได้เหรอคะ!? ขอบคุณค่ะ!!'], first: ['พนักงานดีเด่นเข้ากะแล้วค่ะ!!'] };
+ULINES.u_kobeni = { big: ['HELL BURGER!! รับไปเลยค่ะ!'], cut: ['เบอร์เกอร์นรก… เสิร์ฟค่ะ!!'], first: ['ทำพาร์ตไทม์ร้านเบอร์เกอร์มาไม่เสียเปล่า!'] };
+Object.assign(SHOP_ITEM_LINES, { c_kb1: 'ยูนิฟอร์มร้าน… ใส่แล้วนึกว่ายังต้องเข้ากะเลยค่ะ', c_kb2: 'ชาวสวน… อยากปลูกดอกไม้เงียบๆ จังค่ะ', c_kb3: 'เสื้อกันฝนเป็ด… น่ารักดีนะคะ', c_kb4: 'ชุดนักแข่ง! เหมือนรถคันเหลืองของหนูเลยค่ะ',
+  w_kb1: 'ตะหลิว… พลิกเบอร์เกอร์ได้ พลิกปีศาจก็ได้ค่ะ', w_kb2: 'ซอสมะเขือเทศ… อย่าลื่นนะคะ', w_kb3: 'มีดหั่นผัก… หนูถนัดค่ะ', w_kb4: 'ซุปร้อนๆ ระวังลวกนะคะ!', u_kb_cos: ULINES.u_kb_cos.equip[0], u2_kobeni: ULINES.u2_kobeni.equip[0] });
 
 // ---------- Physics body movement against the tilemap ----------
 function moveBody(b, lvl, breaker = null) {
@@ -8076,7 +8618,7 @@ function drawLogo(ctx, t, y0) {
   }
 }
 
-const GAME_VER = '1.44.2'; // shown on the title screen so players can check which version they run
+const GAME_VER = '1.45.0'; // shown on the title screen so players can check which version they run
 // ---------- Game state, world simulation & rendering ----------
 const low = mkCanvas(W, H), lctx = low.getContext('2d');
 const darkC = mkCanvas(W, H), dctx = darkC.getContext('2d');
