@@ -4766,7 +4766,7 @@ const GACHA_SCREEN = {
   fast() { return !!SAVE.data.gachaFast; },
   cost(n) { const one = SHOP.priceOf(this.cid(), 'special', SHOP.GACHA); return n === 10 ? Math.round(one * 10 * 0.9) : one; },
   freeToday() { return SAVE.data.gFree !== SHOP.todayKey(); },
-  open(ci) { this.ci = ci == null ? Math.max(0, charIndex()) : ci; this.ph = 'idle'; this.t = 0; this.res = null; this.multi = null; this.sparks = []; this.coins = []; this.quake = 0; this.rainbow = 0; this.rates = false; this.book = false; this.btn = 0; this.spit = [];
+  open(ci) { this.ci = ci == null ? Math.max(0, charIndex()) : ci; this.ph = 'idle'; this.t = 0; this.res = null; this.multi = null; this.sparks = []; this.coins = []; this.quake = 0; this.rainbow = 0; this.rates = false; this.book = false; this.btn = 0; this.spit = []; this.tap = false; this.tdown = false; this.drag = null;
     this.walletShow = SAVE.data.wallet || 0; this.q = []; this.cur = null; this.makeCaps(); SHOP.heatDecay(); this.jaw = 0; this.eyes = 'idle';
     const L = SHOP_LINES[this.cid()] || SHOP_LINES.denji; this.talk([{ who: 'pig', text: this.freeToday() ? 'วันนี้หมุนฟรีได้ 1 ครั้งนะ~ ไม่เสียเหรียญเลย!' : SHOP.level() >= 4 ? SHOP_TALK.gacha.vip : 'ยินดีต้อนรับสู่ DEVIL GACHA! ตู้หิวแล้ว~' }, { who: this.cid(), text: L.gacha[0] }]); AU.sfx('confirm'); GAME.go('gacha'); },
   talk(lines) { this.q = lines.slice(); this.cur = null; },
@@ -4785,9 +4785,31 @@ const GACHA_SCREEN = {
   L() { const tch = this.touch(); return { mx: 160, btn1: tch ? { x: 30, y: 104, w: 70, h: 15 } : { x: 8, y: 157, w: 92, h: 18 }, btn10: tch ? { x: 30, y: 121, w: 70, h: 15 } : { x: 220, y: 157, w: 92, h: 18 },
     bubble: tch ? { x: 36, y: 142, w: 70 } : { x: 4, y: 112, w: 102 }, prize: { x: 222, y: 30 } }; },
   busy() { return !['idle', 'reveal', 'grid'].includes(this.ph) || (this.ph === 'grid' && this.multi && !this.multi.done); },
+  // ---------- touch / mouse: every control is directly tappable ----------
+  BACKB: { x: 138, y: 2, w: 44, h: 11 }, SKIPB: { x: 270, y: 165, w: 46, h: 12 },
+  pointer(type, x, y) { const In = (r, pad = 1) => x >= r.x - pad && x <= r.x + r.w + pad && y >= r.y - pad && y <= r.y + r.h + pad;
+    if (type === 'wheel') return false;
+    if (type === 'up') { this.tdown = false; this.drag = null; return false; }
+    if (type === 'move') { if (this.drag && this.ph === 'crank') { const D = this.drag; D.acc += Math.hypot(x - D.x, y - D.y); D.x = x; D.y = y; if (D.acc > 9) { D.acc = 0; this.tap = true; } return true; } return false; }
+    // down
+    this.tdown = true; this.drag = { x, y, acc: 0 };
+    if (this.rates) { if (y >= 130 && y <= 142 && x >= 62 && x <= 258) { SAVE.data.gachaFast = !SAVE.data.gachaFast; SAVE.save(); AU.sfx('confirm'); } else { this.rates = false; AU.sfx('select'); } return true; }
+    if (this.book) { if (y >= 15 && y <= 28 && x >= 40 && x <= 280) { this.ci = (this.ci + (x < 160 ? CHARACTERS.length - 1 : 1)) % CHARACTERS.length; AU.sfx('select'); }
+      else if (y >= 138 && y <= 168 && x >= 28 && x <= 292) this.tap = true; else { this.book = false; AU.sfx('select'); } return true; }
+    if (this.busy()) { if (this.ph !== 'grid' && In(this.SKIPB, 2)) { this.skip(); return true; } this.tap = true; return true; }
+    const Lo = this.L();
+    if (In(this.BACKB, 2)) { AU.sfx('select'); SHOP.flush(); GAME.go('shop'); return true; }
+    if (this.ph !== 'idle') { if (this.ph === 'idle' || this.t > 12) { AU.sfx('select'); this.ph = 'idle'; this.t = 0; } return true; }
+    if (In(Lo.btn1, 2)) { this.btn = 0; this.pull(1); return true; }
+    if (In(Lo.btn10, 2)) { this.btn = 1; this.pull(10); return true; }
+    if (In({ x: 3, y: 2, w: 14, h: 13 })) { this.btn = 2; this.rates = true; AU.sfx('confirm'); return true; }
+    if (In({ x: 18, y: 2, w: 13, h: 13 })) { this.btn = 3; this.book = true; this.bookSel = 0; AU.sfx('confirm'); return true; }
+    if (y >= 19 && y <= 35 && x >= 14 && x <= 92) { this.ci = (this.ci + (x < 53 ? CHARACTERS.length - 1 : 1)) % CHARACTERS.length; AU.sfx('select'); const L = SHOP_LINES[this.cid()]; if (L) this.talk([{ who: this.cid(), text: L.gacha[0] }]); return true; }
+    if (x >= 118 && x <= 216 && y >= 30 && y <= 150) { this.btn = 0; this.pull(1); return true; } // tap the machine itself = spin x1
+    return true; },
   // ---------- update ----------
   update() {
-    const t = ++this.t, ok = IN.pressed.confirm || IN.pressed.attack || (IN.pressed.jump && !IN.held.up), held = IN.held.confirm || IN.held.attack || IN.held.jump;
+    const t = ++this.t, ok = IN.pressed.confirm || IN.pressed.attack || (IN.pressed.jump && !IN.held.up) || !!this.tap, held = IN.held.confirm || IN.held.attack || IN.held.jump || (!!this.tdown && this.ph === 'crank'); this.tap = false;
     if (!this.cur && this.q.length) { this.cur = this.q.shift(); this.curT = 0; this.shown = 0; }
     if (this.cur) { this.curT++; this.shown += 1.4; if (this.curT > [...new Intl.Segmenter('th', { granularity: 'grapheme' }).segment(this.cur.text)].length / 1.4 + (this.q.length ? 60 : 200)) this.cur = null; }
     for (const k of ['quake', 'rainbow', 'cheer', 'feverT', 'flash', 'moodT']) if (this[k] > 0) this[k]--;
@@ -5025,17 +5047,19 @@ const GACHA_SCREEN = {
     if (!ovl) UI.text('DEVIL GACHA', 160, 24.6, { size: 5.2, align: 'center', color: this.busy() ? gtCol(this.shownTier, t) : `hsl(${(t * 3) % 360},100%,72%)`, stroke: 1, strokeColor: '#2a0a10' });
     UI.text('DEVIL GACHA', 84, 9, { size: 7, align: 'center', color: '#ffffff', stroke: 1.2, strokeColor: '#2a1a6a' }); UI.text('?', 10, 8.8, { size: 6, align: 'center', color: '#ffffff', shadow: false }); UI.text('สมุด', 24, 8.6, { size: 3.4, align: 'center', color: '#ffffff', shadow: false });
     UI.text(String(Math.round(this.walletShow)), 314, 8.5, { size: 6, align: 'right', color: '#ffe070' });
-    UI.text(fever ? 'FEVER ×' + d.gFever : 'ความร้อน ' + Math.min(SHOP.HEAT_MAX, d.gHeat || 0) + '/' + SHOP.HEAT_MAX, 114, 92, { size: 3.4, align: 'center', color: fever ? '#ffd040' : '#ff9a6a' });
+    if (!ovl) UI.text(fever ? 'FEVER ×' + d.gFever : 'ความร้อน ' + Math.min(SHOP.HEAT_MAX, d.gHeat || 0) + '/' + SHOP.HEAT_MAX, 114, 92, { size: 3.4, align: 'center', color: fever ? '#ffd040' : '#ff9a6a' });
     UI.text((this.ph === 'idle' ? '◀ ' : '') + ch.th + (this.ph === 'idle' ? ' ▶' : ''), 53, 27, { size: 5, align: 'center', color: '#fff' });
     const pr = this.progress(); UI.text('ของในตู้ · ได้แล้ว ' + pr[0] + '/' + pr[1], Lo.prize.x + 44, Lo.prize.y + 5, { size: 4, align: 'center', color: '#ffd8a0' });
     const freeL = this.freeToday() ? 'หมุนฟรี! (วันละครั้ง)' : (d.gTickets || 0) > 0 ? 'ใช้ตั๋วหมุน (' + d.gTickets + ')' : 'หมุน x1  ● ' + this.cost(1);
-    for (const [bi, b, lbl] of [[0, Lo.btn1, freeL], [1, Lo.btn10, 'หมุน x10  ● ' + this.cost(10)]]) { const poor = bi ? (d.wallet || 0) < this.cost(10) : !this.freeToday() && !(d.gTickets > 0) && (d.wallet || 0) < this.cost(1);
+    if (!ovl) for (const [bi, b, lbl] of [[0, Lo.btn1, freeL], [1, Lo.btn10, 'หมุน x10  ● ' + this.cost(10)]]) { const poor = bi ? (d.wallet || 0) < this.cost(10) : !this.freeToday() && !(d.gTickets > 0) && (d.wallet || 0) < this.cost(1);
       UI.text(lbl, b.x + b.w / 2, b.y + b.h / 2 + 0.5, { size: tch ? 4.2 : 5, align: 'center', color: poor ? '#ff9a9a' : '#ffffff' }); }
     if (!tch) UI.text('x10 ได้หายากขึ้นไปอย่างน้อย 1', Lo.btn10.x + Lo.btn10.w / 2, Lo.btn10.y - 4, { size: 3.4, align: 'center', color: '#d8b0ff' });
     const tier = this.multi ? this.multi.best : this.res && this.res.tier;
-    if (this.ph === 'crank') { const C = this.crank, k = Math.min(1, C.p / (Math.PI * 4)); UI.rect(110, 150, 100, 5, '#1a0a10'); UI.rect(111, 151, 98 * k, 3, gtCol(this.shownTier, t)); UI.text(tch ? 'แตะ A รัวๆ! หมุนคันโยก!' : 'กดรัว / กดค้าง! หมุนคันโยก!', 160, 146, { size: 5, align: 'center', color: t % 16 < 8 ? '#ffffff' : '#ffe070', stroke: 1 }); }
-    if (this.ph === 'crack') { const left = this.need - this.hits; UI.text(left > 0 ? (tch ? 'แตะ A ทุบแคปซูล! ×' + left : 'ทุบแคปซูล! (ยืนยัน) ×' + left) : '...', 160, this.multi ? 160 : 118, { size: 5.5, align: 'center', color: t % 12 < 6 ? '#ffffff' : gtCol(this.shownTier, t), stroke: 1 }); }
-    if (this.busy() && this.ph !== 'grid') UI.text('B = ข้าม', 312, 176, { size: 3.6, align: 'right', color: '#aaa' });
+    if (this.ph === 'crank') { const C = this.crank, k = Math.min(1, C.p / (Math.PI * 4)); UI.rect(110, 150, 100, 5, '#1a0a10'); UI.rect(111, 151, 98 * k, 3, gtCol(this.shownTier, t)); UI.text(tch ? 'แตะรัวๆ / วนนิ้ว! หมุนคันโยก!' : 'กดรัว / กดค้าง! หมุนคันโยก!', 160, 146, { size: 5, align: 'center', color: t % 16 < 8 ? '#ffffff' : '#ffe070', stroke: 1 }); }
+    if (this.ph === 'crack') { const left = this.need - this.hits; UI.text(left > 0 ? (tch ? 'แตะจอทุบแคปซูล! ×' + left : 'ทุบแคปซูล! (ยืนยัน) ×' + left) : '...', 160, this.multi ? 160 : 118, { size: 5.5, align: 'center', color: t % 12 < 6 ? '#ffffff' : gtCol(this.shownTier, t), stroke: 1 }); }
+    if (this.busy() && this.ph !== 'grid') { const S = this.SKIPB; uiBtn(S.x, S.y, S.w, S.h, 'ข้าม ▸▸', { size: 4.2, bg: '#2a1830', edge: '#8a6ab0' }); }
+    if (!this.busy() && !this.rates && !this.book) { const B = this.BACKB; uiBtn(B.x, B.y, B.w, B.h, '◀ ร้านค้า', { size: 4.2, bg: '#3a2018' }); }
+    if (tch && !this.busy() && !this.rates && !this.book && (this.ph === 'reveal' || this.ph === 'grid')) UI.text('แตะที่ใดก็ได้เพื่อกลับไปหมุนต่อ', 160, this.ph === 'grid' ? 170 : 176, { size: 4, align: 'center', color: '#ffe070' });
     for (const s of this.sparks) if (s.txt) UI.text(s.txt, s.x, s.y, { size: 10, align: 'center', color: '#ffffff', stroke: 1.5, strokeColor: '#000', alpha: Math.min(1, s.life / 20) });
     if (this.ph === 'reveal' && this.res) { const r = this.res, col = gtCol(r.tier, t);
       if (!(this.rainbow > 40)) UI.text(GTIER[r.tier].th, 214, 30, { size: r.tier === 'ultra' ? 7 : 6.5, align: 'center', color: col, stroke: 1.2, strokeColor: '#000' });
@@ -5043,7 +5067,7 @@ const GACHA_SCREEN = {
       UI.text(r.dup ? 'ซ้ำ! คืน ● ' + r.refund : 'ใหม่! (' + ({ fx: 'เอฟเฟกต์', weapon: 'อาวุธ', hat: 'หมวก', outfit: 'ชุด/สี', special: 'พิเศษ' })[r.kind] + ')', 214, 122, { size: 4.4, align: 'center', color: r.dup ? '#ffb070' : '#7aff7a' }); }
     if (this.ph === 'grid' && this.multi) { UI.text('หมุน x10', 160, 26, { size: 6, align: 'center', color: '#ffe070' });
       this.multi.list.forEach((r, i) => { if (i >= this.multi.shown) return; const x = 50 + (i % 5) * 46, y = 60 + Math.floor(i / 5) * 54; UI.text(r.dup ? 'ซ้ำ' : GTIER[r.tier].th.replace(/!/g, ''), x, y + 30, { size: 3.4, align: 'center', color: r.dup ? '#ffb070' : gtCol(r.tier, t) }); });
-      if (this.multi.done) UI.text('ยืนยัน = หมุนอีก · B = กลับ', 160, 176, { size: 4, align: 'center', color: '#ccc' }); else UI.text('กดยืนยันเพื่อเปิดทั้งหมด', 160, 176, { size: 4, align: 'center', color: '#ccc' }); }
+      if (tch) {} else if (this.multi.done) UI.text('ยืนยัน = หมุนอีก · B = กลับ', 160, 176, { size: 4, align: 'center', color: '#ccc' }); else UI.text(tch ? 'แตะเพื่อเปิดทั้งหมด' : 'กดยืนยันเพื่อเปิดทั้งหมด', 160, 176, { size: 4, align: 'center', color: '#ccc' }); }
     const B = Lo.bubble, cur = this.cur;
     if (cur && !(this.ph === 'reveal' && !tch && false)) { const isChar = cur.who !== 'pig', nm = isChar ? (CHARACTERS.find(c => c.id === cur.who) || {}).th : 'หมูออมสิน', lines = wrapText(cur.text, 4.2, B.w - 6).slice(0, 3), seg = [...new Intl.Segmenter('th', { granularity: 'grapheme' }).segment(lines.join('\n'))].map(s => s.segment), shown = seg.slice(0, Math.floor(this.shown)).join('').split('\n'), bh = 5 + lines.length * 6.6;
       UI.rect(B.x, B.y, B.w, bh, '#f6ecd6'); UI.frame(B.x, B.y, B.w, bh, '#2a140c'); UI.rect(B.x + 2, B.y - 5, UI.width(nm, 3.6) + 4, 5.5, isChar ? '#2a5a8a' : '#c04a7a'); UI.text(nm, B.x + 4, B.y - 2.2, { size: 3.6, color: '#fff', shadow: false });
@@ -5052,8 +5076,8 @@ const GACHA_SCREEN = {
       [['ultra', U + '%', 'เลื่อยยนต์โลหิต +2 / อาวุธอัลตร้าประจำตัว +3' + (Bo.book ? ' (สมุด ×2)' : '')], ['secret', S + '%', 'ของซีเครท ' + (SHOP.SECRET_FX.length + SHOP.SECRET_HATS.length + SHOP.SECRET_OUTFITS.length + SHOP.SECRET_TRAILS.length) + ' ชิ้น (ร้านไม่ขาย)'], ['legend', Lg + '%', 'เทียร์ S (ราคา 400 ขึ้นไป)'], ['rare', '30%', 'เทียร์ A (ราคา 251–399)'], ['common', '~' + Math.round(100 - S - Lg - 30 - U) + '%', 'เทียร์ C·B (ราคา 250 ลงไป)']].forEach(([tr, pc, dd], i) => {
         UI.text(GTIER[tr].th.replace(/!/g, ''), 72, 46 + i * 15, { size: 5, color: gtCol(tr, t) }); UI.text(pc, 168, 46 + i * 15, { size: 5, align: 'center', color: '#fff' }); UI.text(dd, 72, 52 + i * 15, { size: 3.6, color: '#aaa' }); });
       UI.text('FEVER: หมุนครบ ' + SHOP.HEAT_MAX + ' ครั้ง → 5 ครั้งถัดไป ซีเครท/ตำนาน ×2 อัลตร้า ×1.5', 160, 126, { size: 3.5, align: 'center', color: '#ffb070' });
-      UI.text('หมุนเร็ว (ข้ามอนิเมชัน): ' + (this.fast() ? 'เปิด' : 'ปิด') + '  · ยืนยัน = สลับ', 160, 136, { size: 4, align: 'center', color: this.fast() ? '#7aff7a' : '#ffffff' });
-      UI.text('ของซ้ำคืนเหรียญครึ่งราคา · วันละ 1 ครั้งหมุนฟรี · B = ปิด', 160, 148, { size: 3.6, align: 'center', color: '#ccc' }); }
+      UI.text('หมุนเร็ว (ข้ามอนิเมชัน): ' + (this.fast() ? 'เปิด' : 'ปิด') + (tch ? '  · แตะตรงนี้ = สลับ' : '  · ยืนยัน = สลับ'), 160, 136, { size: 4, align: 'center', color: this.fast() ? '#7aff7a' : '#ffffff' });
+      UI.text('ของซ้ำคืนเหรียญครึ่งราคา · วันละ 1 ครั้งหมุนฟรี · ' + (tch ? 'แตะที่อื่นเพื่อปิด' : 'B = ปิด'), 160, 148, { size: 3.6, align: 'center', color: '#ccc' }); }
     if (this.book) this.bookUI();
     if (!tch && !this.busy() && this.ph !== 'grid') UI.text('◀▶ ตัวละคร · ▲▼ เลือก (x1/x10/?/สมุด) · ยืนยัน = หมุน · Y = x10 · B กลับร้าน', 160, 177.5, { size: 3.3, align: 'center', color: '#c8a880' });
   },
@@ -5067,7 +5091,7 @@ const GACHA_SCREEN = {
     const by = 150; UI.rect(40, by, 240, 4, '#2a2030'); UI.rect(40, by, 240 * st.pct / 100, 4, '#3ab4ff');
     SHOP.BOOK_REWARDS.forEach(([p, , , lbl]) => { const x = 40 + 240 * p / 100, done = B[p], can = st.pct >= p && !done; UI.rect(x - 3, by - 2, 6, 8, done ? '#3a8a3a' : can ? (t % 20 < 10 ? '#ffe070' : '#ffb030') : '#4a4050');
       UI.text(p + '%', x, by - 4, { size: 3.4, align: 'center', color: '#ddd' }); UI.text(done ? '✓ ' + lbl : lbl, Math.min(x, 270), by + 12, { size: 3.4, align: 'center', color: done ? '#7aff7a' : can ? '#ffe070' : '#998' }); });
-    UI.text('ยืนยัน = รับรางวัลที่ปลดล็อก · B = ปิด', 160, 174, { size: 3.6, align: 'center', color: '#ccc' }); },
+    UI.text(GACHA_SCREEN.touch() ? 'แตะแถบรางวัล = รับ · แตะ ◀▶ = เปลี่ยนตัว · แตะที่อื่น = ปิด' : 'ยืนยัน = รับรางวัลที่ปลดล็อก · B = ปิด', 160, 174, { size: 3.6, align: 'center', color: '#ccc' }); },
 };
 
 // ---- trails in play (and previews) ----
@@ -9448,7 +9472,7 @@ function setupTouch() {
   let lastState = GAME.state;
   setInterval(() => {
     const pad = IN.lastDevice === 'pad'; if (pad && !wrap.classList.contains('padmode')) releaseTouch(); wrap.classList.toggle('padmode', pad); // playing with a controller hides the on-screen buttons
-    if (GAME.state !== lastState) { if (GAME.state === 'pause') releaseTouch(); lastState = GAME.state; const mh = GAME.state === 'shop' || GAME.state === 'wardrobe'; if (mh && !wrap.classList.contains('menuhide')) releaseTouch(); wrap.classList.toggle('menuhide', mh); } // shop/wardrobe are fully tappable: hide the pad
+    if (GAME.state !== lastState) { if (GAME.state === 'pause') releaseTouch(); lastState = GAME.state; const mh = GAME.state === 'shop' || GAME.state === 'wardrobe' || GAME.state === 'gacha'; if (mh && !wrap.classList.contains('menuhide')) releaseTouch(); wrap.classList.toggle('menuhide', mh); } // shop/wardrobe are fully tappable: hide the pad
     if (!TOUCH_DOWN.size && (TOUCH_ACTIVE.size || ACTIONS.some(a => IN.touch[a]))) releaseTouch(); // safety net: nothing touches the screen, so nothing may stay held
   }, 120);
   addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && IN.lastDevice === 'pad') { IN.lastDevice = 'touch'; wrap.classList.remove('padmode'); } }, true);
