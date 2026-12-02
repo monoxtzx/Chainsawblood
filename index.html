@@ -8076,6 +8076,7 @@ function drawLogo(ctx, t, y0) {
   }
 }
 
+const GAME_VER = '1.44.2'; // shown on the title screen so players can check which version they run
 // ---------- Game state, world simulation & rendering ----------
 const low = mkCanvas(W, H), lctx = low.getContext('2d');
 const darkC = mkCanvas(W, H), dctx = darkC.getContext('2d');
@@ -9030,6 +9031,7 @@ const SCREENS = {
       UI.menu(this.items(), GAME.menuSel, W / 2, 65, 12);
       UI.text('● ' + (SAVE.data.wallet || 0), W - 8, 8, { size: 6, align: 'right', color: '#ffe070' });
       UI.text('ลูกศรเลือก · Z/Enter ยืนยัน', W / 2, H - 8, { size: 5, align: 'center', color: '#ccc' });
+      UI.text('v' + GAME_VER, 4, H - 3, { size: 3.6, color: '#8a7a78', shadow: false });
     },
   },
   howto: {
@@ -9671,5 +9673,20 @@ SCREENS.netplay = { // guest: watch the host's video, send our buttons
 
 </script>
 
-<script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
+<script>
+// always look for a newer version: on start and every time the app comes back to the front
+if ('serviceWorker' in navigator) addEventListener('load', () => {
+  const had = !!navigator.serviceWorker.controller; let reloaded = false;
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+    const chk = () => reg.update().catch(() => {}); chk();
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) chk(); });
+  }).catch(() => {});
+  // a new version took over: reload once, but never in the middle of a stage
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!had || reloaded) return; const go = () => { if (reloaded) return; reloaded = true; location.reload(); };
+    const safe = () => typeof GAME === 'undefined' || !['play', 'pause', 'netplay'].includes(GAME.state);
+    if (safe()) go(); else { const iv = setInterval(() => { if (safe()) { clearInterval(iv); go(); } }, 1000); }
+  });
+});
+</script>
 </html>
