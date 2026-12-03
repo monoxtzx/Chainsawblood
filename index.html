@@ -9365,7 +9365,8 @@ function drawLogo(ctx, t, y0) {
   }
 }
 
-const GAME_VER = '1.49.1'; // shown on the title screen so players can check which version they run
+function fmtMult(m) { m = +m || 1; return Number.isInteger(m) ? String(m) : Math.round(m * 100) + '%'; }
+const GAME_VER = '1.49.2'; // shown on the title screen so players can check which version they run
 // ---------- Game state, world simulation & rendering ----------
 const low = mkCanvas(W, H), lctx = low.getContext('2d');
 const darkC = mkCanvas(W, H), dctx = darkC.getContext('2d');
@@ -9478,11 +9479,11 @@ class Session {
   hitFx(x, y, dmg) { // floating damage number + combo counter
     this.combo = (this.combo || 0) + 1; this.comboT = 90; this.comboPop = 8;
     const big = dmg >= 3;
-    this.popText(dmg >= 99 ? 'KILL' : String(dmg), x + rand(-4, 4), y, dmg >= 99 ? '#ff4040' : big ? '#ffb030' : '#ffffff', 34, big ? 1.3 : 0.9);
+    this.popText(dmg >= 99 ? 'KILL' : String(Math.max(1, Math.round(dmg))), x + rand(-4, 4), y, dmg >= 99 ? '#ff4040' : big ? '#ffb030' : '#ffffff', 34, big ? 1.3 : 0.9);
   }
   bang(x, y) { (this.bangs || (this.bangs = [])).push({ x, y, t: 0 }); this.shake(18); this.flash = Math.max(this.flash, 0.35); }
-  popText(s, x, y, color = '#fff', life = 50, scale = 1) { this.texts.push({ s, x, y, color, life, max: life, scale }); }
-  addScore(n, x, y) { this.score += n; if (x != null) this.popText('+' + n, x, y, '#ffe070', 40, 0.8); }
+  popText(s, x, y, color = '#fff', life = 50, scale = 1) { s = typeof s === 'number' ? String(Math.round(s)) : String(s).replace(/(\d+)\.\d+/g, (m) => String(Math.round(+m))); this.texts.push({ s, x, y, color, life, max: life, scale }); }
+  addScore(n, x, y) { n = Math.round(n); this.score = Math.round(this.score + n); if (x != null) this.popText('+' + n, x, y, '#ffe070', 40, 0.8); }
   bullet(x, y, vx, vy, o = {}) { this.projectiles.push(Object.assign({ x, y, vx, vy, r: 3, kind: 'bullet', life: 260, t: 0, dmg: 1, grav: 0 }, o)); }
   breakTile(tx, ty) {
     const t = this.lvl.get(tx, ty); if (t !== T_CRATE && t !== T_WALL) return;
@@ -9605,7 +9606,7 @@ class Session {
       if (it === 50) { AU.sfx('roar'); this.shake(22); }
       const bs = STAGES[this.bossIdx != null ? this.bossIdx : this.si];
       if (it >= 170 && !this.talked) { this.talked = true; this.dialog = this.players.length >= 3 ? makePartyBossDialog(bs.id, this.players.map(q => q.ch), this.deaths) : makeBossDialog(bs.id, this.players[0].ch, this.p2 && this.p2.ch, this.deaths); }
-      if (it >= 170 && !this.dialog) { this.phase = 'boss'; this.boss.set(bs.first); if (this.players.length > 1) this.popText('บอสแกร่งขึ้น ×' + partyHpK(this.players.length).toFixed(1) + ' (' + this.players.length + ' คน)', this.boss.cx, this.boss.y - 16, '#ffd040', 90); for (const q of this.players) q.frozen = false; AU.play(bs.id === 'gun' || bs.id === 'control' ? 'final' : 'boss'); }
+      if (it >= 170 && !this.dialog) { this.phase = 'boss'; this.boss.set(bs.first); if (this.players.length > 1) this.popText('บอสแกร่งขึ้น ×' + fmtMult(Math.round(partyHpK(this.players.length) * 100) / 100) + ' (' + this.players.length + ' คน)', this.boss.cx, this.boss.y - 16, '#ffd040', 90); for (const q of this.players) q.frozen = false; AU.play(bs.id === 'gun' || bs.id === 'control' ? 'final' : 'boss'); }
     } else if (this.boss) {
       if (this.bossTarget && !this.bossTarget.dead && this.players.includes(this.bossTarget)) this.player = this.bossTarget;
       this.boss.update();
@@ -9819,20 +9820,20 @@ class Session {
   }
   finish() {
     if (this.mode === 'endless') { // boss wave cleared: keep going
-      this.boss = null; this.phase = 'endless'; this.waveT = 90; this.endT = 0; this.lvl.arenaStop = true; this.addScore(2000); { const wr = SHOP.winReward(this, 0); this.popText('ชนะบอส ×' + wr.mult + '  +' + wr.total + ' เหรียญ', this.player.cx, this.player.y - 24, '#ffe070', 90); }
+      this.boss = null; this.phase = 'endless'; this.waveT = 90; this.endT = 0; this.lvl.arenaStop = true; this.addScore(2000); { const wr = SHOP.winReward(this, 0); this.popText('ชนะบอส ×' + fmtMult(wr.mult) + '  +' + wr.total + ' เหรียญ', this.player.cx, this.player.y - 24, '#ffe070', 90); }
       AU.play(this.lvl.theme.music); for (const q of this.players) q.hp = Math.min(q.maxHp, q.hp + 2); return;
     }
     if (this.mode === 'rush') {
       const wr = SHOP.winReward(this, 0); const carry = { hp: Math.min(this.player.maxHp, this.player.hp + 2), score: this.score + 5000, time: this.time };
       const L = this.opt.rushList, rp = this.opt.rushPos || 0;
-      if (rp < L.length - 1) { g = new Session(L[rp + 1], Object.assign({}, this.opt, { carry, rushPos: rp + 1 })); GAME.go('play'); g.popText('BOSS ' + (rp + 2) + ' / ' + L.length, g.player.cx, g.player.y - 20, '#ffd040', 90, 1.3); g.popText('ชนะบอส ×' + wr.mult + '  +' + wr.total + ' เหรียญ', g.player.cx, g.player.y - 6, '#ffe070', 100); return; }
+      if (rp < L.length - 1) { g = new Session(L[rp + 1], Object.assign({}, this.opt, { carry, rushPos: rp + 1 })); GAME.go('play'); g.popText('BOSS ' + (rp + 2) + ' / ' + L.length, g.player.cx, g.player.y - 20, '#ffd040', 90, 1.3); g.popText('ชนะบอส ×' + fmtMult(wr.mult) + '  +' + wr.total + ' เหรียญ', g.player.cx, g.player.y - 6, '#ffe070', 100); return; }
       this.rushTime = this.time; const best = SAVE.data.rushBest || 0; if (!best || this.time < best) { SAVE.data.rushBest = this.time; SAVE.save(); this.newBest = true; }
       AU.stop(); AU.sfx('clear'); GAME.go('rushClear'); return;
     }
     AU.stop(); AU.sfx('clear');
     const st = this.stars(), secs = Math.floor(this.time / 60);
-    const timeBonus = Math.max(0, 3000 - secs * 10 * 15 * 16 / Math.max(240, this.lvl.arenaCol)), noHit = this.deaths === 0 ? 1000 : 0;
-    this.result = { stars: st, secs, timeBonus, noHit, total: this.score + timeBonus + noHit }; { const wr = SHOP.winReward(this, st); this.result.coinBonus = wr.total; this.result.mult = wr.mult; this.result.run = wr.run; }
+    const timeBonus = Math.round(Math.max(0, 3000 - secs * 10 * 15 * 16 / Math.max(240, this.lvl.arenaCol))), noHit = this.deaths === 0 ? 1000 : 0;
+    this.result = { stars: st, secs, timeBonus, noHit, total: Math.round(this.score + timeBonus + noHit) }; { const wr = SHOP.winReward(this, st); this.result.coinBonus = wr.total; this.result.mult = wr.mult; this.result.run = wr.run; }
     const pr = SAVE.prog;
     const si = this.si; this.secretNew = si === LAST_MAIN && pr.unlocked < STAGES.length;
     pr.stars[si] = Math.max(pr.stars[si] || 0, st);
@@ -10235,7 +10236,7 @@ class Session {
     if (this.finisher && this.finisher.t < 70) UI.text('FINISH!!', W / 2, 34, { size: 18 * Math.min(1, this.finisher.t / 6 + 0.4), align: 'center', color: '#ff2a2a', stroke: 1.5 });
     const P = this.player;
     UI.text(String(this.coins), 16, 33.5, { size: 6, color: '#ffe070' });
-    UI.text(String(this.score).padStart(7, '0'), W - 5, 9, { size: 7, align: 'right', color: '#fff' });
+    UI.text(String(Math.round(this.score)).padStart(7, '0'), W - 5, 9, { size: 7, align: 'right', color: '#fff' });
     UI.text(this.mode === 'endless' ? 'ENDLESS · WAVE ' + (this.wave || 0) : this.mode === 'rush' ? 'BOSS RUSH ' + ((this.opt.rushPos || 0) + 1) + '/' + this.opt.rushList.length + ' · ' + fmtTime(this.time) : `${this.stage.secret ? '??' : this.si + 1}-${this.lvl.theme.name}`, W - 5, 31, { size: 5, align: 'right', color: this.mode === 'story' ? '#bbb' : '#ffd040' });
     if (this.players.length > 1) { UI.text('P1', 3, 3, { size: 3.5, color: PCOL[0] }); if (!this.dialog) for (let k = 1; k < this.players.length; k++) UI.text('P' + (k + 1) + ' ' + this.players[k].ch.th, 58, 51 + (k - 1) * 16, { size: 4, color: PCOL[k] }); }
     if (this.combo >= 2) { const s = 1 + (this.comboPop || 0) * 0.05; UI.text(this.combo + ' HITS', W - 6, 44, { size: 8 * s, align: 'right', color: this.combo >= 10 ? '#ff3a2a' : this.combo >= 5 ? '#ffb030' : '#ffffff', stroke: 1 }); UI.rect(W - 56, 51, 50 * this.comboT / 90, 2, '#ffd040'); }
@@ -10507,7 +10508,7 @@ const SCREENS = {
     },
     ui() {
       UI.text('YOU DIED', W / 2, 52, { size: 18, align: 'center', color: '#ff1a1a', stroke: 1.5, alpha: Math.min(1, GAME.stateT / 30) });
-      if (g.mode === 'endless') UI.text('ไปถึง WAVE ' + g.wave + ' · คะแนน ' + g.score + (g.newBest ? ' · สถิติใหม่!' : ''), W / 2, 74, { size: 6, align: 'center', color: '#ffe070' });
+      if (g.mode === 'endless') UI.text('ไปถึง WAVE ' + g.wave + ' · คะแนน ' + Math.round(g.score) + (g.newBest ? ' · สถิติใหม่!' : ''), W / 2, 74, { size: 6, align: 'center', color: '#ffe070' });
       if (GAME.stateT > 40) UI.menu(this.items(), GAME.menuSel, W / 2, 92, 17);
     },
   },
@@ -10534,7 +10535,7 @@ const SCREENS = {
       }
       const rows = [
         ['เหรียญ', `${g.coins} / ${g.lvl.coinsTotal}`], ['เหรียญลับ', `${g.big.filter(Boolean).length} / 3`],
-        ['เวลา', `${Math.floor(r.secs / 60)}:${String(r.secs % 60).padStart(2, '0')}  +${r.timeBonus}`], ['ไม่ตายเลย', r.noHit ? '+1000' : '-'], ['คะแนนรวม', String(r.total)], ['เหรียญเข้ากระเป๋า', `+${(r.run || 0) + (r.coinBonus || 0)}  (ชนะบอส ×${r.mult || 1})`],
+        ['เวลา', `${Math.floor(r.secs / 60)}:${String(r.secs % 60).padStart(2, '0')}  +${Math.round(r.timeBonus)}`], ['ไม่ตายเลย', r.noHit ? '+1000' : '-'], ['คะแนนรวม', String(Math.round(r.total))], ['เหรียญเข้ากระเป๋า', `+${(r.run || 0) + (r.coinBonus || 0)}  (ชนะบอส ×${fmtMult(r.mult || 1)})`],
       ];
       rows.forEach((row, i) => { if (T > 20 + i * 8) { UI.text(row[0], 90, 72 + i * 10.4, { size: 5, color: '#ddd' }); UI.text(row[1], 230, 72 + i * 10.4, { size: 5, align: 'right', color: i === 4 ? '#ffe070' : i === 5 ? '#ffd040' : '#fff' }); } });
       if (T > 130) UI.menu(this.items(), GAME.menuSel, W / 2, 140, 14);
@@ -10563,7 +10564,7 @@ const SCREENS = {
     ui() {
       UI.text('BOSS RUSH CLEAR!', W / 2, 40, { size: 14, align: 'center', color: '#ffd040', stroke: 1 });
       UI.text('เวลา ' + fmtTime(g.rushTime), W / 2, 72, { size: 10, align: 'center', color: '#fff' });
-      UI.text('คะแนน ' + g.score, W / 2, 92, { size: 7, align: 'center', color: '#ffe070' });
+      UI.text('คะแนน ' + Math.round(g.score), W / 2, 92, { size: 7, align: 'center', color: '#ffe070' });
       if (g.newBest) UI.text('สถิติใหม่!', W / 2, 112, { size: 8, align: 'center', color: '#ff4a3a' });
       UI.text('กดปุ่มใดก็ได้', W / 2, 150, { size: 5, align: 'center', color: '#aaa' });
     },
