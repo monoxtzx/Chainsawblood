@@ -6306,6 +6306,95 @@ const PUPDEV = {
     if (big) { for (let i = 0; i < 5; i++) CX.shot(g, p, { x: p.cx + d * (24 + i * 18) - d * 30, y: FLOOR - 120, vx: d * 1.2, vy: 6, delay: i * 4, life: 24, dmg: 2, box: [10, 10], draw: XSHOT.meteor, tick: (gg, s) => { if (s.y >= FLOOR - 4 && !s.done) { s.done = true; s.life = 2; CX.blast(gg, p, s.x, FLOOR - 4, 16, 2, '#ff5a1a'); gg.shake(3); } } });
       g.popText('METEOR RAIN!!', p.cx, p.y - 26, '#ffd040', 50, 1.1); AU.sfx('bigexplode'); } }; }
 
+// ---------------------------------------------------------------- devil-form spectacle for every character's ULTRA items
+// (Pochita has its own in items_pup.js). Effects only — drawn props anchored to the player + particles, the devil
+// sprites themselves are untouched. Per character:
+//   cos : ultra costume in devil form -> a themed prop (att) that follows the body, a trail while moving, a dash burst
+//   orb : 2nd ultra weapon in devil form -> themed objects orbiting the body that cut what they touch
+//   big : 2nd ultra weapon big move in devil form -> an extra themed barrage
+//   both equipped -> OVERDRIVE: bigger orbit, aura pillar, its own name on transform
+const DFX_ATT = {
+  // twin exhaust pipes + spinning saw "wings"
+  denji(c, x, y, s) { const d = s.d, t = s.t, top = y - s.h * 0.5; for (const oy of [-4, 4]) { R(c, x - d * 10 - 2, top + 10 + oy, 4, 4, '#55555f'); for (let i = 0; i < 5 + (t + oy) % 4; i++) R(c, x - d * (12 + i) - (d > 0 ? 1 : 0), top + 11 + oy, 1, 2, i < 2 ? '#fff4b0' : i < 4 ? '#ffb030' : '#ff3a1a'); }
+    for (const sd of [-1, 1]) { const cx = x - d * 6, cy = top + 4 + sd * 2, a = t * 0.5; ell(c, cx - d * 6, cy - 6, 5, 5, '#8d8d98'); ell(c, cx - d * 6, cy - 6, 2, 2, '#3a3a44'); for (let i = 0; i < 8; i++) { const q = a + i * 0.785; R(c, cx - d * 6 + Math.cos(q) * 6 - 0.5, cy - 6 + Math.sin(q) * 6 - 0.5, 1, 1, i % 2 ? '#ffffff' : '#ff3a1a'); } } },
+  // floating blood crown + blood-drop cape
+  power(c, x, y, s) { const top = y - s.h * 0.5 - 8 + Math.sin(s.t * 0.12) * 1.5; R(c, x - 7, top, 14, 3, '#a8101e'); for (let i = 0; i < 5; i++) { R(c, x - 7 + i * 3, top - 3 - (i % 2) * 2, 2, 3 + (i % 2) * 2, '#c4121a'); R(c, x - 7 + i * 3, top - 4 - (i % 2) * 2, 2, 1, '#ffd040'); } R(c, x - 1, top + 0.5, 2, 2, '#ffd040');
+    for (let i = 0; i < 4; i++) { const yy = top + 8 + ((s.t * 0.6 + i * 9) % 30); R(c, x - s.d * (6 + i * 2), yy, 1, 2, '#c4121a'); } },
+  // nine fox-fire wisps fanning behind
+  aki(c, x, y, s) { const d = s.d; for (let i = 0; i < 9; i++) { const a = -1.6 + i * 0.4 + Math.sin(s.t * 0.08 + i) * 0.12, r = 18 + (i % 3) * 3, fx = x - d * Math.cos(a) * r * 0.6 - d * 6, fy = y - 4 + Math.sin(a) * r * 0.8, f = (s.t + i * 3) % 6 < 3;
+      ell(c, fx, fy, 2.2, f ? 3 : 2.4, '#ff8a2a'); ell(c, fx, fy + 0.5, 1.2, 1.6, '#ffe070'); R(c, fx - 0.5, fy - (f ? 4 : 3.4), 1, 1, '#ffb050'); } },
+  // rainbow halo + after-image sparkle ring
+  kobeni(c, x, y, s) { const top = y - s.h * 0.5 - 6; for (let i = 0; i < 12; i++) { const a = i * 0.524 + s.t * 0.06; R(c, x + Math.cos(a) * 9 - 1, top + Math.sin(a) * 2.6, 2, 1, `hsl(${(i * 30 + s.t * 6) % 360},100%,66%)`); } if (s.t % 10 < 5) R(c, x + 10, top - 4, 1, 1, '#ffffff'); },
+  // sparkler fireworks popping around the shoulders
+  reze(c, x, y, s) { for (let k = 0; k < 3; k++) { const ph = (s.t + k * 14) % 42, cx = x + [-14, 12, -4][k] * s.d, cy = y - s.h * 0.35 + [-6, -12, -18][k]; if (ph > 26) continue; const r = ph * 0.45, col = ['#ff4a4a', '#4ac8ff', '#ffd040'][k];
+      for (let i = 0; i < 8; i++) { const a = i * 0.785; R(c, cx + Math.cos(a) * r, cy + Math.sin(a) * r, 1, 1, ph > 18 ? '#ffffff80' : col); } } },
+  // two ghost hands hovering at the sides
+  himeno(c, x, y, s) { c.save(); c.globalAlpha = 0.7; for (const sd of [-1, 1]) { const hx = x + sd * 22, hy = y - 8 + Math.sin(s.t * 0.1 + sd) * 2; R(c, hx - 4, hy - 4, 8, 8, '#c8d8ff'); for (let i = 0; i < 4; i++) R(c, hx - 4 + i * 2.2, hy - 10, 1.6, 6, '#c8d8ff'); R(c, hx - 2, hy, 4, 1, '#ffffff'); } c.restore(); },
+  // fan of six knives behind the back
+  kishibe(c, x, y, s) { const d = s.d; for (let i = 0; i < 6; i++) { const a = -2.4 + i * 0.36 + Math.sin(s.t * 0.1) * 0.05, ux = -d * Math.cos(a), uy = Math.sin(a), bx = x - d * 4 + ux * 10, by = y - 6 + uy * 12;
+      line(c, bx, by, bx + ux * 7, by + uy * 7, '#d8dde4'); R(c, bx + ux * 7, by + uy * 7, 1, 1, '#ffffff'); R(c, bx - ux, by - uy, 1, 1, '#ff2a3a'); } },
+  // radiant halo with rays
+  angel(c, x, y, s) { const top = y - s.h * 0.5 - 7; c.save(); c.globalAlpha = 0.5 + Math.sin(s.t * 0.15) * 0.2; for (let i = 0; i < 10; i++) { const a = i * 0.628 + s.t * 0.02; line(c, x + Math.cos(a) * 9, top + Math.sin(a) * 4, x + Math.cos(a) * 15, top + Math.sin(a) * 7, '#fff4b0'); } c.restore();
+    c.strokeStyle = '#ffd040'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(x, top, 8, 2.6, 0, 0, 7); c.stroke(); R(c, x - 1, top - 3, 2, 1, '#ffffff'); },
+  // a flock of paper cranes circling
+  asa(c, x, y, s) { for (let i = 0; i < 4; i++) { const a = s.t * 0.06 + i * 1.57, cx = x + Math.cos(a) * 20, cy = y - s.h * 0.3 + Math.sin(a) * 8, d = Math.sin(a) > 0 ? -1 : 1, w = (s.t + i * 4) % 8 < 4 ? -2 : 1;
+      poly(c, [[cx - d * 4, cy], [cx + d * 4, cy - 1], [cx, cy + 1.5]], i % 2 ? '#ff4a5a' : '#c41a2a'); poly(c, [[cx - d, cy], [cx + d * 2, cy], [cx, cy + w - 2]], '#ffd040'); } },
+  // crimson butterfly wings of light
+  quanxi(c, x, y, s) { const d = s.d, f = Math.sin(s.t * 0.25) * 2, bx = x - d * 6, by = y - s.h * 0.2; c.save(); c.globalAlpha = 0.55;
+    for (const sd of [-1, 1]) { poly(c, [[bx, by], [bx - d * (16 + f), by - 14 * sd * 0.2 - 12], [bx - d * (20 + f), by - 2]], '#ff4a5a'); poly(c, [[bx, by + 2], [bx - d * (12 + f), by + 12], [bx - d * 6, by + 14]], '#ff9ad0'); } c.restore(); R(c, bx - d * 12, by - 6, 1, 1, '#ffd040'); R(c, bx - d * 9, by + 8, 1, 1, '#ffd040'); },
+};
+const DFX = {
+  // orb: draw, count, radius, dmg; big: devil-only extra on the big move; cols: trail/dash/aura colours
+  denji: { cos: 'u_dj_cos', u2: 'u2_denji', orb: [XSHOT.comet, 2, 30], cols: ['#ff3a2a', '#ffb030', '#ffffff'], cosName: 'SAW KING ENGINE!!', od: 'CHAINSAW OVERLORD!!',
+    big: (p, g, d) => { for (let i = 0; i < 5; i++) CX.shot(g, p, { x: p.cx + d * (10 + i * 18), y: FLOOR - 120, vx: d * 0.8, vy: 6, delay: i * 4, life: 26, dmg: 2, box: [10, 10], draw: XSHOT.comet, tick: DFX.land('#ff5a1a') }); return 'SAW METEOR!!'; } },
+  power: { cos: 'u_pw_cos', u2: 'u2_power', orb: [XSHOT.bspear, 4, 26], cols: ['#ff2a3a', '#8a0a18', '#ffd040'], cosName: 'BLOOD EMPRESS!!', od: 'CRIMSON CORONATION!!',
+    big: (p, g, d) => { for (let i = 0; i < 8; i++) CX.shot(g, p, { x: p.cx + d * (8 + i * 12), y: FLOOR - 4, vx: 0, delay: i * 2, life: 18, dmg: 2, box: [8, 30], draw: XSHOT.bspear }); return 'BLOOD FOREST!!'; } },
+  aki: { cos: 'u_ak_cos', u2: 'u2_aki', orb: [XSHOT.nail, 3, 24], cols: ['#ff8a2a', '#ffe070', '#9a4aff'], cosName: 'NINE-TAIL ARMOR!!', od: 'FOX OF THE FUTURE!!',
+    big: (p, g, d) => { const T = DFX.targets(g, p, 3); for (const e of T) CX.shot(g, p, { x: e.x + e.w / 2, y: e.y + e.h, vx: 0, life: 30, dmg: 2, box: [16, 24], draw: XSHOT.cursehand }); return 'CURSE GRIP!!'; } },
+  kobeni: { cos: 'u_kb_cos', u2: 'u2_kobeni', orb: [XSHOT.egg, 3, 24], cols: ['#ff6a1a', '#ffd040', '#4ac83a'], cosName: 'EMPLOYEE OF HELL!!', od: 'OVERTIME RAGE!!',
+    big: (p, g, d) => { for (let i = 0; i < 3; i++) CX.shot(g, p, { x: p.cx + d * (20 + i * 26), y: FLOOR - 2, vx: 0, delay: i * 5, life: 26, dmg: 2, box: [30, 12], draw: XSHOT.bigegg }); return 'EGG STORM!!'; } },
+  reze: { cos: 'u_rz_cos', u2: 'u2_reze', orb: [XSHOT.grenade, 3, 24], cols: ['#ff4a4a', '#ffd040', '#4ac8ff', '#c04aff'], cosName: 'HANABI NIGHT!!', od: 'GRAND FINALE!!',
+    big: (p, g, d) => { for (let i = 0; i < 6; i++) { const x = p.cx + d * (10 + i * 15); CX.shot(g, p, { x, y: FLOOR - 130, vx: 0, vy: 6.5, delay: i * 3, life: 24, dmg: 1, box: [8, 8], draw: XSHOT.grenade, tick: DFX.land(['#ff4a4a', '#4ac8ff', '#ffd040', '#c04aff', '#4aff7a', '#ff9ad0'][i]) }); } return 'FIREWORK BARRAGE!!'; } },
+  himeno: { cos: 'u_hm_cos', u2: 'u2_himeno', orb: [XSHOT.ghost, 4, 26], cols: ['#e8f0ff', '#9ab0ff', '#ffffff'], cosName: 'PHANTOM VEIL!!', od: 'HUNDRED HANDS!!',
+    big: (p, g, d) => { for (const e of DFX.targets(g, p, 4)) { CX.shot(g, p, { x: e.x + e.w / 2, y: e.y + e.h, vx: 0, life: 20, noHit: true, d, draw: XSHOT.ghand }); CX.hitT(g, e, 2, p.cx); } return 'GHOST SLAP!!'; } },
+  kishibe: { cos: 'u_ks_cos', u2: 'u2_kishibe', orb: [XSHOT.knife, 5, 24, { spin: true }], cols: ['#ff2a3a', '#d8dde4', '#9ad8ff'], cosName: 'LEGEND HUNTER!!', od: 'THE STRONGEST!!',
+    big: (p, g, d) => { for (let i = 0; i < 10; i++) CX.shot(g, p, { x: p.cx + d * (rand(0, 110)), y: FLOOR - 120 - i * 6, vx: 0, vy: 7, life: 22, dmg: 1, box: [6, 10], draw: XSHOT.needle }); return 'NEEDLE RAIN!!'; } },
+  angel: { cos: 'u_an_cos', u2: 'u2_angel', orb: [XSHOT.feather, 5, 26, { spin: true }], cols: ['#ffe070', '#ffffff', '#ff9ad0', '#9ad8ff'], cosName: 'DAWN SERAPH!!', od: 'LIFESPAN JUDGEMENT!!',
+    big: (p, g, d) => { for (const e of DFX.targets(g, p, 3)) { const x = e.x + e.w / 2; CX.shot(g, p, { x, y: FLOOR, vx: 0, life: 12, noHit: true, draw: XSHOT.lbolt }); CX.hitT(g, e, 3, x); } g.flash = Math.max(g.flash || 0, 0.25); return 'HEAVEN PILLARS!!'; } },
+  asa: { cos: 'u_as_cos', u2: 'u2_asa', orb: [XSHOT.paper, 5, 26], cols: ['#ff2a3a', '#ffd040', '#ffffff'], cosName: 'PAPER MARSHAL!!', od: 'NOTEBOOK ARMY!!',
+    big: (p, g, d) => { for (let i = 0; i < 6; i++) CX.shot(g, p, { x: p.cx - d * (20 + i * 13), y: FLOOR, vx: 0, delay: i * 3, life: 26, dmg: 2, box: [8, 28], draw: XSHOT.bigpencil }); return 'PENCIL WALL!!'; } },
+  quanxi: { cos: 'u_qx_cos', u2: 'u2_quanxi', orb: [XSHOT.butterfly, 5, 26], cols: ['#ff4a5a', '#ffd040', '#ff9ad0'], cosName: 'CRIMSON GUARDIAN!!', od: 'BUTTERFLY TEMPEST!!',
+    big: (p, g, d) => { for (let i = 0; i < 9; i++) CX.shot(g, p, { x: p.cx + d * (10 + i * 12), y: FLOOR - 130, vx: d * 1, vy: 7.5, delay: i * 2, life: 22, dmg: 1, box: [6, 10], draw: XSHOT.arrow, col: '#fff4b0', col2: '#ffd040' }); return 'ARROW RAIN!!'; } },
+  // ---- helpers ----
+  land(col) { return (gg, s) => { if (s.y >= FLOOR - 4 && !s.done) { s.done = true; s.life = 2; CX.blast(gg, s.owner, s.x, FLOOR - 4, 16, 2, col); for (let i = 0; i < 10; i++) gg.particle(s.x, FLOOR - 4, rand(-2, 2), -rand(0.5, 3), 18, i % 2 ? col : '#ffffff', 1, 0.08); gg.shake(3); } }; },
+  targets(g, p, n) { const L = (g.enemies || []).filter(e => !e.dead && e.active && Math.abs(e.x - p.cx) < 160).sort((a, b) => Math.abs(a.x - p.cx) - Math.abs(b.x - p.cx)).slice(0, n); if (L.length < n && g.phase === 'boss' && g.boss && !g.boss.dying) L.push(g.boss); return L; },
+  last(g) { return g.pshots ? g.pshots[g.pshots.length - 1] : null; },
+  live(s) { return s && s.life > 1; },
+  tick(p, g) { if (!p || !p.ch) return; const C = this[p.ch.id]; if (!C || !C.cos) return; const cs = CX.ucOf(p), w = UMECH.of(p), hasC = !!(cs && cs.id === C.cos), hasW = !!(w && w.id === C.u2), both = hasC && hasW, on = p.devil > 0 && !p.dead;
+    const F = p.dfx || (p.dfx = { orbit: [], att: null, was: false });
+    if (on && !F.was) { F.was = true; if (hasC || hasW) { UMECH.ring(g, p.cx, p.cy, C.cols, 60, 30); g.shake(10); g.flash = Math.max(g.flash || 0, 0.3); AU.sfx('transform'); AU.sfx('glint'); g.popText(both ? C.od : hasC ? C.cosName : w.mv, p.cx, p.y - 18, C.cols[0], 70, 1.3); } }
+    if (!on) { F.was = false; for (const s of F.orbit) if (s) s.life = 1; F.orbit = []; if (F.att) F.att.life = 1; F.att = null; return; }
+    // costume prop + trail + dash burst
+    if (hasC) { if (!this.live(F.att)) { CX.shot(g, p, { x: p.cx, y: p.cy, vx: 0, life: 99999, noHit: true, d: p.face, h: p.h, draw: (c, x, y, s) => DFX_ATT[p.ch.id](c, x, y, s), tick: (gg, s) => { s.life = 99999; s.x = p.cx; s.y = p.cy; s.d = p.face; s.h = p.h; } }); F.att = this.last(g); }
+      if ((Math.abs(p.vx) > 1 || p.dashT > 0) && g.t % 2 === 0) g.particle(p.cx - p.face * rand(6, 14), p.cy + rand(-p.h * 0.4, p.h * 0.3), -p.face * rand(0.5, 1.6), rand(-0.4, 0.2), 16, C.cols[(g.t >> 1) % C.cols.length], 2, 0);
+      if (p.dashT > 0 && !F.dash) { F.dash = true; UMECH.ring(g, p.cx, p.cy, C.cols, 38, 18); g.shake(4); AU.sfx('sonic'); } if (!(p.dashT > 0)) F.dash = false; }
+    else if (F.att) { F.att.life = 1; F.att = null; }
+    // orbiting weapon objects
+    if (hasW) { F.orbit = F.orbit.filter(s => this.live(s)); const [draw, n0, r0, extra] = C.orb, n = both ? n0 + 2 : n0, r = both ? r0 + 6 : r0;
+      if (F.orbit.length !== n) { for (const s of F.orbit) s.life = 1; F.orbit = []; }
+      while (F.orbit.length < n) { const i = F.orbit.length; CX.shot(g, p, Object.assign({ x: p.cx, y: p.cy, vx: 0, life: 99999, dmg: both ? 2 : 1, box: [10, 10], draw,
+          tick: (gg, s) => { s.life = 99999; const a = gg.t * 0.08 + i * 6.283 / n, nx = p.cx + Math.cos(a) * r, ny = p.cy - 4 + Math.sin(a) * r * 0.6; s.vx = (nx - s.x) || 0.01; s.vy = ny - s.y; s.x = nx; s.y = ny; if (s.t % 24 === 0 && s.hit) s.hit.clear(); if (gg.t % 6 === 0) gg.particle(s.x, s.y, 0, 0, 10, C.cols[i % C.cols.length], 1, 0); } }, extra || {}));
+        const s = this.last(g); if (!s) break; s.vx0 = 0; F.orbit.push(s); } }
+    else if (F.orbit.length) { for (const s of F.orbit) s.life = 1; F.orbit = []; }
+    // overdrive aura pillar
+    if (both) { if (g.t % 2 === 0) g.particle(p.cx + rand(-p.w * 0.8, p.w * 0.8), p.y + p.h, 0, -rand(1.2, 2.8), 24, C.cols[(g.t >> 1) % C.cols.length], 2, 0); if (g.t % 5 === 0) { const a = g.t * 0.2; g.particle(p.cx + Math.cos(a) * 24, p.cy + Math.sin(a) * 18, 0, -0.6, 16, '#ffffff', 1, 0); } }
+  },
+};
+{ const t0 = CX.tick; CX.tick = function (p, g) { t0.call(this, p, g); DFX.tick(p, g); }; }
+// devil-form big move extras
+for (const cid of Object.keys(DFX)) { const C = DFX[cid]; if (!C || !C.u2 || !C.big) continue; const u0 = CX.U2[C.u2] || (() => {});
+  CX.U2[C.u2] = (p, g, w, big, fx, fy, d, cols) => { u0(p, g, w, big, fx, fy, d, cols); if (!big || !(p.devil > 0)) return; const name = C.big(p, g, d); if (name) g.popText(name, p.cx, p.y - 28, C.cols[0], 50, 1.1); AU.sfx('bigexplode'); g.shake(6); }; }
+
 // ---------- Physics body movement against the tilemap ----------
 function moveBody(b, lvl, breaker = null) {
   b.hitWall = 0;
@@ -9263,7 +9352,7 @@ function drawLogo(ctx, t, y0) {
   }
 }
 
-const GAME_VER = '1.48.0'; // shown on the title screen so players can check which version they run
+const GAME_VER = '1.49.0'; // shown on the title screen so players can check which version they run
 // ---------- Game state, world simulation & rendering ----------
 const low = mkCanvas(W, H), lctx = low.getContext('2d');
 const darkC = mkCanvas(W, H), dctx = darkC.getContext('2d');
