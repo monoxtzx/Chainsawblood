@@ -5661,6 +5661,343 @@ ULINES.u_kobeni = { big: ['HELL BURGER!! รับไปเลยค่ะ!'], c
 Object.assign(SHOP_ITEM_LINES, { c_kb1: 'ยูนิฟอร์มร้าน… ใส่แล้วนึกว่ายังต้องเข้ากะเลยค่ะ', c_kb2: 'ชาวสวน… อยากปลูกดอกไม้เงียบๆ จังค่ะ', c_kb3: 'เสื้อกันฝนเป็ด… น่ารักดีนะคะ', c_kb4: 'ชุดนักแข่ง! เหมือนรถคันเหลืองของหนูเลยค่ะ',
   w_kb1: 'ตะหลิว… พลิกเบอร์เกอร์ได้ พลิกปีศาจก็ได้ค่ะ', w_kb2: 'ซอสมะเขือเทศ… อย่าลื่นนะคะ', w_kb3: 'มีดหั่นผัก… หนูถนัดค่ะ', w_kb4: 'ซุปร้อนๆ ระวังลวกนะคะ!', u_kb_cos: ULINES.u_kb_cos.equip[0], u2_kobeni: ULINES.u2_kobeni.equip[0] });
 
+// ---------------------------------------------------------------- REZE: exclusive costumes / weapons / ultras (modest designs)
+Object.assign(XSHOT, {
+  mine(c, x, y, s) { ell(c, x, y - 2, 3.4, 2, '#3a3a44'); R(c, x - 3, y - 2, 6, 1, '#5a5a66'); R(c, x - 0.5, y - 4, 1, 1, s.t % 20 < 10 ? '#ff2a2a' : '#6a1a1a'); },
+  grenade(c, x, y, s) { ell(c, x, y, 2.6, 3, '#4a6a3a'); R(c, x - 1, y - 4, 2, 1, '#9aa0ac'); R(c, x + 1, y - 5, 1, 1, '#c8ccd4'); if (s.t % 4 < 2) R(c, x + 2, y - 6, 1, 1, '#ffd040'); },
+  bflower(c, x, y, s) { const k = Math.min(1, s.t / 14); line(c, x, y, x, y - 8 * k, '#3a8a3a'); for (let i = 0; i < 6; i++) { const a = i * 1.05 + s.t * 0.05; R(c, x + Math.cos(a) * 3 * k - 1, y - 9 * k + Math.sin(a) * 3 * k - 1, 2, 2, `hsl(${(i * 60 + s.t * 8) % 360},100%,65%)`); } R(c, x - 1, y - 10 * k, 2, 2, s.t % 8 < 4 ? '#ffffff' : '#ffd040'); },
+  rocket(c, x, y, s) { R(c, x - 1, y - 4, 2, 5, s.col || '#ff5ab0'); R(c, x - 1, y - 5, 2, 1, '#ffffff'); for (let i = 1; i < 4; i++) R(c, x - 0.5 + rand(-0.6, 0.6), y + i * 2, 1, 1, i < 2 ? '#ffe070' : '#ff8a1a'); },
+});
+const RZ_FW = (g, p, x, y, r, dmg) => { CX.blast(g, p, x, y, r, dmg, '#ff5ab0'); const h = rand(0, 360); for (let i = 0; i < 18; i++) { const a = i / 18 * 6.28; g.particle(x, y, Math.cos(a) * r * 0.12, Math.sin(a) * r * 0.12, 26, `hsl(${(h + i * 20) % 360},100%,66%)`, 2, 0.04); } AU.sfx('fwburst'); };
+Object.assign(XHATS, {
+  cafeband(P, E, f) { P(-5, 0.4, 10, 1.4, '#f4f4f4'); P(-5, 1.2, 10, 0.6, '#7a4a2a'); P(2.4, -0.6, 2, 2, '#7a4a2a'); P(2.8, -0.2, 1.2, 1.2, '#f4e0c0'); },
+  flowerpin(P, E, f) { for (let i = 0; i < 5; i++) { const a = i * 1.26 + f * 0.2; P(3.4 + Math.cos(a) * 1.4 - 0.6, -0.6 + Math.sin(a) * 1.4 - 0.6, 1.3, 1.3, '#ff7ab0'); } P(2.9, -1.1, 1, 1, '#ffe070'); },
+  rzhood(P, E, f) { E(0.2, 0.4, 6.4, 4.6, '#7a4ab0'); P(-6.2, 0.4, 2.4, 6.4, '#7a4ab0'); P(-6.2, 0.4, 1, 6.4, '#5a3290'); P(4.4, -1, 2.6, 1.4, '#7a4ab0'); P(-4.6, 1.6, 9.6, 0.6, '#9a6ad0'); if (f % 2) P(5.6, 1.2, 0.6, 1, '#8ab4ff'); },
+  garrison(P, E, f) { P(-4.8, -2.4, 9.6, 2.8, '#4a5a3a'); P(-4.8, -2.8, 4.6, 1, '#4a5a3a'); P(-4.8, 0, 9.6, 0.6, '#3a4a2a'); P(1.6, -1.8, 1.6, 1.6, '#ffc020'); P(2, -1.4, 0.8, 0.8, '#c41a1a'); },
+  hanabipin(P, E, f) { P(1.4, -2.4, 0.6, 3.6, '#c8a020'); for (let i = 0; i < 8; i++) { const a = i * 0.785, r = 1.6 + (f % 2) * 0.6; P(1.7 + Math.cos(a) * r - 0.4, -3.4 + Math.sin(a) * r - 0.4, 0.9, 0.9, `hsl(${(i * 45 + f * 90) % 360},100%,66%)`); } P(-3.6, -0.6, 2.4, 1.6, '#ff3a6a'); P(-1.6, -0.2, 1, 1, '#ffd040'); },
+});
+XC('reze', 'c_rz1', 'ชุดพนักงานร้านกาแฟ', 170, { head: 'cafeband', desc: 'เสื้อเชิ้ตขาวแขนยาว ผ้ากันเปื้อนน้ำตาลยาวถึงเข่า กางเกงดำ ถาดกาแฟมีไอร้อนลอย ● ทุก 20 วิ จิบกาแฟฟื้น HP +1 "กาแฟร้อนค่ะ~"',
+  icon: (P, f) => { ICON_SHIRT(P, '#f4f4f4', '#d6d6de'); P(3, 5, 8, 8, '#7a4a2a'); P(5, 5, 4, 1, '#5a3420'); P(10, 2, 3, 2, '#f4e0c0'); if (f < 2) P(11, -1 - f, 1, 2, '#ffffffa0'); },
+  look: L => cosL({ shirt: '#f4f4f4', shirt2: '#d6d6de', sleeve: '#f4f4f4', sleeve2: '#d6d6de', wristCuff: '#7a4a2a', thigh: '#1c1c22', thigh2: '#121216', shin: '#1c1c22', shin2: '#121216', sho: '#2a1a14', sho2: '#1a100c',
+    cMid: H => { H.p([[-3.6, -17], [3.8, -17], [4.4, -4.4], [-4.2, -4.4]], '#7a4a2a'); H.l(-2.6, -17, -3, -21.4, '#7a4a2a'); H.l(2.8, -17, 3.2, -21.4, '#7a4a2a'); H.r(-1.4, -12, 3.4, 2.4, '#5a3420'); H.px(0.2, -11.2, '#f4e0c0'); H.r(-0.4, -21.6, 2.2, 0.8, '#1c1c22'); },
+    cFront: H => { const ph = CPH(); H.r(4.6, -16, 4, 0.8, '#c8ccd4'); H.r(5.6, -18, 2, 2, '#f4f4f4'); H.px(6.4, -17.4, '#5a3420'); if (ph < 3) H.px(6.4 + (ph % 2), -19.4 - ph, '#ffffffa0'); } }),
+  mech: { tick(p, g, S) { if (S.t % 1200 === 0) CX.heal(p, g, 1, 'กาแฟร้อนค่ะ~ +1', '#f4e0c0'); } } });
+XC('reze', 'c_rz2', 'ชุดเที่ยวงานวัด', 290, { head: 'flowerpin', desc: 'เสื้อแขนยาวลายดอกซากุระ กางเกงขายาวผ้าเบา ถุงผ้าห้อยข้อมือ ปิ่นดอกไม้ ● กระโดดแล้วจุดพลุลูกเล็กพุ่งขึ้นฟ้าแตกตูมเหนือหัว',
+  icon: (P, f) => { ICON_SHIRT(P, '#fbe4ec', '#e8c4d0'); for (const [x, y] of [[3, 4], [8, 6], [5, 9], [10, 10]]) P(x, y, 2, 2, '#ff7ab0'); P(2, 11, 10, 2, '#3a4a7a'); P(11, 0 + f % 2, 2, 2, '#ffd040'); },
+  look: L => cosL({ shirt: '#fbe4ec', shirt2: '#e8c4d0', sleeve: '#fbe4ec', sleeve2: '#e8c4d0', wristCuff: '#ff7ab0', thigh: '#3a4a7a', thigh2: '#2a3a66', shin: '#3a4a7a', shin2: '#2a3a66', sho: '#c8a070', sho2: '#8a6a40', sole: '#c41a3a',
+    cMid: H => { const ph = CPH(); for (const [x, y] of [[-2.4, -20], [1.8, -18.4], [-1.4, -15.6], [2.6, -14.4], [-2.8, -13]]) { H.px(x, y, '#ff7ab0'); H.px(x + 0.8, y, '#ff9ad0'); H.px(x + 0.4, y - 0.6, '#ff9ad0'); } H.r(-3.8, -13.2, 7.6, 1, '#ff7ab0'); H.r(4.6, -11 + (ph % 2) * 0.4, 2.4, 2.6, '#e8d098'); H.l(4.8, -11, 4, -13, '#c8a070'); } }),
+  mech: { jump(p, g) { CX.shot(g, p, { x: p.cx, y: p.y, vx: 0, vy: -3.8, life: 20, noHit: true, col: `hsl(${rand(0, 360)},100%,65%)`, draw: XSHOT.rocket, tick: (gg, s) => { if (s.t === 18) RZ_FW(gg, p, s.x, s.y, 14, 1); } }); AU.sfx('fwlaunch'); } } });
+XC('reze', 'c_rz3', 'โค้ทกันฝนสีม่วง', 470, { head: 'rzhood', desc: 'ของตำนาน! โค้ทกันฝนม่วงยาวคลุมเข่า ฮู้ดใหญ่ บูทยางดำ ดอกไม้สีม่วงในกระเป๋า ● พุ่งแล้วแอบทิ้งทุ่นระเบิด 2 ลูก ศัตรูเหยียบ = ตูม!',
+  icon: (P, f) => { ICON_SHIRT(P, '#7a4ab0', '#5a3290'); P(2, 9, 10, 3, '#7a4ab0'); P(6, 2, 1, 10, '#9a6ad0'); P(10, 5, 2, 2, '#c070ff'); P(1, 12, 3, 1, f % 2 ? '#ff2a2a' : '#3a3a44'); },
+  look: L => cosL({ top: 'jacket', jacket: '#7a4ab0', jacket2: '#5a3290', jacket3: '#9a6ad0', shirt: '#f2f2f4', shirt2: '#c8c8d0', sleeve: '#7a4ab0', sleeve2: '#5a3290', thigh: '#1c1c22', thigh2: '#121216', shin: '#18181e', shin2: '#101014', sho: '#141418', sho2: '#0c0c10',
+    cBack: H => { H.p([[-3.8, -13], [-1.4, -13], [-2, -4], [-5, -3.6]], '#7a4ab0'); }, cMid: H => { const ph = CPH(); H.p([[2.4, -13], [4, -13], [4.8, -4], [3, -4]], '#7a4ab0'); H.r(-3.8, -13.6, 7.6, 1, '#5a3290'); H.e(3, -10, 1, 1, '#c070ff'); H.px(3, -11, '#3a8a3a'); for (let i = 0; i < 2; i++) { const k = (ph + i * 2) % 4; H.px(-5.4 + i * 11, -20 + k * 3, '#8ab4ff'); } } }),
+  mech: { dash(p, g) { for (let i = 0; i < 2; i++) CX.shot(g, p, { x: p.cx - p.face * (6 + i * 12), y: FLOOR, vx: 0, life: 300, delay: i * 4, pierce: false, dmg: 0, box: [10, 6], draw: XSHOT.mine, onHit: (gg, s) => { RZ_FW(gg, p, s.x, s.y - 4, 20, 2); gg.shake(4); } }); g.popText('วางทุ่น~', p.cx, p.y - 6, '#c070ff', 26, 0.7); } } });
+XC('reze', 'c_rz4', 'ชุดนักบอมบ์ทหาร', 0, { ss: true, head: 'garrison', desc: 'ซีเครท! แจ็กเก็ตบอมเบอร์เขียวทหารแขนยาว กางเกงคาร์โก้ขายาว สายคาดลูกระเบิดไขว้อก หมวกหนีบทหาร ● ลงพื้นแรงๆ ระเบิดชนวนวงแหวน 6 ลูกรอบตัว',
+  icon: (P, f) => { ICON_SHIRT(P, '#4a5a3a', '#3a4a2a'); P(3, 2, 1, 10, '#6a4a2a'); P(10, 2, 1, 10, '#6a4a2a'); P(5, 6, 2, 2, '#4a6a3a'); P(8, 8, 2, 2, '#4a6a3a'); P(11, 0, 2, 2, f % 2 ? '#ffd040' : '#ff6a1a'); },
+  look: L => cosL({ top: 'jacket', jacket: '#4a5a3a', jacket2: '#3a4a2a', jacket3: '#6a7a4a', shirt: '#1c1c22', shirt2: '#121216', sleeve: '#4a5a3a', sleeve2: '#3a4a2a', wristCuff: '#2a3a1e', thigh: '#5a5a3a', thigh2: '#4a4a2e', shin: '#5a5a3a', shin2: '#4a4a2e', sho: '#2a1a14', sho2: '#1a100c', belt: '#6a4a2a', buckle: '#c8a020',
+    cMid: H => { const ph = CPH(); H.l(-3.4, -21, 3.6, -14, '#6a4a2a'); H.l(3.4, -21, -3.6, -14, '#6a4a2a'); for (const [x, y] of [[-1.6, -19], [1.8, -16.4]]) { H.e(x, y, 1, 1.2, '#4a6a3a'); H.px(x, y - 1.4, '#9aa0ac'); } H.r(-4.4, -9, 1.4, 2, '#4a4a2e'); H.r(3.2, -9, 1.4, 2, '#4a4a2e'); H.px(-1, -18 + ph * 0.2, '#c8a020'); } }),
+  mech: { land(p, g, S, air) { if (air < 10) return; for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28; CX.shot(g, p, { x: p.cx + Math.cos(a) * 22, y: p.y + p.h, vx: 0, life: 4 + i * 3, noHit: true, draw: () => {}, tick: (gg, s) => { if (s.life <= 1 && !s.done) { s.done = true; CX.blast(gg, p, s.x, s.y - 6, 12, 1, '#ffb030'); gg.boom && gg.boom(s.x, s.y - 6, 10); } } }); } g.popText('ไฟร์!!', p.cx, p.y - 10, '#ffb030', 30, 0.9); AU.sfx('explode'); g.shake(5); } } });
+// ---- weapons (held like Denji's) ----
+Object.assign(WSTYLE, {
+  xpinring: (H, x0, y0, x1, y1) => { const g = WFX.geo(x0, y0, x1, y1), ph = WFX.ph; H.e(x0, y0, 2, 2, '#c8ccd4'); H.e(x0, y0, 1, 1, '#00000000'); H.l(x0, y0, x0 + g.dx * 0.4, y0 + g.dy * 0.4, '#9aa0ac'); const [mx, my] = g.at(0.55); H.e(mx, my, 2.6, 3, '#4a6a3a'); H.r(mx - 1, my - 3.6, 2, 1.2, '#9aa0ac');
+    for (let i = 0; i < 3; i++) { const [a, b] = g.at(0.7 + i * 0.1); H.px(a + (i % 2 ? 0.6 : -0.6), b, (i + ph) % 2 ? '#ffd040' : '#ff6a1a'); } },
+  xgrenades: (H, x0, y0, x1, y1) => { const g = WFX.geo(x0, y0, x1, y1), ph = WFX.ph; for (const [k, o] of [[0.35, -1.6], [0.75, 1.6]]) { const [a, b] = g.at(k); H.e(a + g.nx * o, b + g.ny * o, 2.4, 2.8, '#4a6a3a'); H.l(a + g.nx * o - 2, b + g.ny * o, a + g.nx * o + 2, b + g.ny * o, '#3a5a2a'); H.r(a + g.nx * o - 0.8, b + g.ny * o - 3.6, 1.6, 1, '#9aa0ac'); } H.px(x1, y1 - 2 - ph * 0.5, '#ffd040'); },
+  xfusewhip: (H, x0, y0, x1, y1) => { const g = WFX.geo(x0, y0, x1, y1), ph = WFX.ph; H.t([x0 - g.ux * 2, y0 - g.uy * 2], [x0, y0], 1.4, '#3a2a20'); let px = x0, py = y0; for (let i = 1; i <= 8; i++) { const k = i / 8, o = Math.sin(k * 6 + ph * 1.57) * 1.6, x = x0 + g.dx * k + g.nx * o, y = y0 + g.dy * k + g.ny * o; H.l(px, py, x, y, i % 2 ? '#c8a070' : '#a8804a'); px = x; py = y; } H.px(px, py, ph % 2 ? '#ffffff' : '#ffd040'); H.px(px + g.ux, py + g.uy - 1, '#ff6a1a'); },
+  xbombflower: (H, x0, y0, x1, y1) => { const g = WFX.geo(x0, y0, x1, y1), ph = WFX.ph; H.t([x0 - g.ux * 2, y0 - g.uy * 2], [x1 - g.ux * 2, y1 - g.uy * 2], 1, '#3a8a3a'); const [lx, ly] = g.at(0.5); H.e(lx + g.nx * 1.6, ly + g.ny * 1.6, 1.4, 0.8, '#5aaa4a');
+    for (let i = 0; i < 6; i++) { const a = i * 1.05 + ph * 0.3; H.e(x1 + Math.cos(a) * 2, y1 + Math.sin(a) * 2, 1.2, 1.2, `hsl(${(i * 60 + ph * 90) % 360},100%,66%)`); } H.e(x1, y1, 1.3, 1.3, '#3a3a44'); H.px(x1 + 0.6, y1 - 1.6, ph % 2 ? '#ffd040' : '#ff6a1a'); },
+  uwhipbomb: (H, x0, y0, x1, y1) => { const g = WFX.geo(x0, y0, x1, y1), ph = WFX.ph; H.t([x0 - g.ux * 2.4, y0 - g.uy * 2.4], [x0, y0], 1.5, '#2a0a2a'); H.e(x0, y0, 1.6, 1.6, '#c070ff'); let px = x0, py = y0;
+    for (let i = 1; i <= 7; i++) { const k = i / 7, o = Math.sin(k * 5 + ph * 1.57) * 1.8, x = x0 + g.dx * k + g.nx * o, y = y0 + g.dy * k + g.ny * o; H.l(px, py, x, y, '#ffd040'); if (i % 2) { H.e(x, y, 1.5, 1.5, `hsl(${(i * 50 + ph * 90) % 360},90%,55%)`); H.px(x, y - 1, '#ffffff'); } px = x; py = y; } H.px(px + g.ux, py + g.uy, ph % 2 ? '#ffffff' : '#ff3a6a'); },
+});
+Object.assign(WFX.BY, {
+  xpinring: (H, g) => { WFX.ember(H, g, ['#ffd040', '#ff6a1a']); WFX.glint(H, g, '#ffffff'); },
+  xgrenades: (H, g) => { WFX.smoke(H, g, ['#5a5a66', '#3a3a44', '#7a7a86']); WFX.ember(H, g, ['#ffd040', '#ff8a1a']); },
+  xfusewhip: (H, g) => { WFX.flame(H, WFX.geo(g.x1 - g.ux * 3, g.y1 - g.uy * 3, g.x1 + g.ux * 2, g.y1 + g.uy * 2), ['#ff5a1a', '#ffb030', '#ffe070']); WFX.ember(H, g, ['#ffd040', '#ffffff']); },
+  xbombflower: (H, g) => { WFX.heart(H, g, '#ff7ab0'); WFX.motes(H, g, '#ffd0e8'); WFX.prism(H, g); },
+  uwhipbomb: (H, g) => { WFX.ember(H, g, ['#ff5ab0', '#ffd040', '#7ac8ff', '#ffffff']); WFX.flame(H, g, ['#c070ff', '#ff5ab0', '#ffe070']); WFX.prism(H, g); WFX.glow(H, g, '#ffd0ff'); },
+});
+XW('reze', 'w_rz1', 'แหวนสลักระเบิด', 190, { style: 'xpinring', desc: 'สลักระเบิดคล้องนิ้วติดลูกระเบิดเล็ก ประกายชนวนแลบ ● ตีโดน 25% ระเบิดเล็ก "ป๊อก!" ดาเมจรอบจุดโดน',
+  sig: { hit(p, g, x, y) { if (Math.random() > 0.25) return; CX.blast(g, p, x, y, 12, 1, '#ffb030'); g.popText('ป๊อก!', x, y - 10, '#ffb030', 22, 0.8); AU.sfx('explode'); } } });
+XW('reze', 'w_rz2', 'ลูกระเบิดมือคู่', 330, { style: 'xgrenades', desc: 'ลูกระเบิดมือสองลูกห้อยพวง ● ทุก 3 ครั้งปาลูกระเบิดเด้งดึ๋ง 2 ครั้งแล้วตูม',
+  sig: { attack(p, g, S, fx, fy, d) { if (S.n % 3) return; CX.shot(g, p, { x: fx, y: fy, vx: d * 2.8, vy: -2.4, life: 90, noHit: true, b: 0, draw: XSHOT.grenade, tick: (gg, s) => { s.vy += 0.16; if (s.y >= FLOOR - 3 && s.vy > 0) { s.y = FLOOR - 3; s.vy = -2 + s.b * 0.6; s.b++; AU.sfx('stomp'); if (s.b >= 3) { s.life = 0; RZ_FW(gg, p, s.x, s.y - 4, 20, 2); gg.shake(5); } } } }); AU.sfx('shoot'); } } });
+XW('reze', 'w_rz3', 'แส้ชนวนไฟ', 530, { style: 'xfusewhip', desc: 'ของตำนาน! สายชนวนยาวลุกไฟที่ปลาย ● ทุกการสะบัด ไฟชนวนวิ่งเลียบพื้นไปข้างหน้า เผาศัตรูตามทาง',
+  sig: { attack(p, g, S, fx, fy, d) { CX.shot(g, p, { x: fx, y: p.y + p.h, vx: d * 2.8, life: 34, dmg: 1, box: [10, 10], draw: XSHOT.firepatch, ph: S.n }); AU.sfx('rev'); } } });
+XW('reze', 'w_rz4', 'ช่อดอกไม้บอมบ์', 0, { ss: true, style: 'xbombflower', desc: 'ซีเครท! ช่อดอกไม้หลากสี ตรงกลางเป็นลูกระเบิดจิ๋ว ● ทุก 4 ครั้งปลูกดอกไม้ข้างหน้า บานแล้วระเบิดสายรุ้ง "ของขวัญจ้ะ~"',
+  sig: { attack(p, g, S, fx, fy, d) { if (S.n % 4) return; CX.shot(g, p, { x: p.cx + d * 34, y: FLOOR, vx: 0, life: 34, noHit: true, draw: XSHOT.bflower, tick: (gg, s) => { if (s.t === 32) RZ_FW(gg, p, s.x, s.y - 8, 26, 2); } }); g.popText('ของขวัญจ้ะ~', fx, fy - 10, '#ff7ab0', 30, 0.8); } } });
+// ---- ULTRA ----
+XU('reze', 'u_rz_cos', 'ยูกาตะดอกไม้ไฟราตรี', { head: 'hanabipin', mv: 'HANABI NIGHT!!', desc: 'ยูกาตะกรมท่าเข้มยาวถึงข้อเท้า ลายดอกไม้ไฟหลากสีวิบวับ โอบิแดงผูกโบใหญ่ ปิ่นพลุ ● กระโดดยิงพลุขึ้นฟ้าแตกเป็นดอกไม้ไฟใหญ่ ดาเมจรอบตัว · ประกายพลุลอยรอบตัวตลอด',
+  icon: (P, f) => { P(4, 2, 6, 3, '#1a1e4a'); P(3, 5, 8, 4, '#1a1e4a'); P(2, 9, 10, 4, '#1a1e4a'); P(3, 7, 8, 2, '#c41a3a'); for (let i = 0; i < 4; i++) P(3 + i * 2.4, 3 + (i % 2) * 6, 1, 1, `hsl(${(i * 90 + f * 90) % 360},100%,66%)`); P(9, 0, 2, 2, '#ffd040'); },
+  look: L => cosL({ shirt: '#1a1e4a', shirt2: '#10143a', sleeve: '#1a1e4a', sleeve2: '#10143a', wristCuff: '#1a1e4a', thigh: '#1a1e4a', thigh2: '#10143a', shin: '#1a1e4a', shin2: '#10143a', sho: '#c8a070', sho2: '#8a6a40', sole: '#c41a3a',
+    cBack: H => { const ph = CPH(), w = [0, 0.6, 1, 0.6][ph]; H.p([[-4, -14.6], [-6.6 - w, -17], [-7 - w, -11], [-4, -12.6]], '#c41a3a'); H.p([[-4.6, -13.6], [-7.4, -8 - w], [-5.6, -7.6 - w]], '#a8102e'); },
+    cMid: H => { const ph = CPH(); H.p([[-0.6, -21.6], [2.4, -21.6], [0.4, -14.4]], '#f4f0e8'); H.p([[-3.8, -12.8], [3.8, -12.8], [5, -0.8], [-5, -0.8]], '#1a1e4a'); H.l(1.6, -12.8, 1, -1, '#10143a'); H.r(-4, -14.6, 8, 2, '#c41a3a'); H.r(-4, -13.2, 8, 0.5, '#ffd040');
+      for (let i = 0; i < 7; i++) { const x = -3.4 + ((i * 2.3) % 7), y = -20 + i * 2.6, k = (i + ph) % 4; if (k < 3) for (let j = 0; j < 4; j++) { const a = j * 1.57 + ph * 0.4; H.px(x + Math.cos(a) * (0.6 + k * 0.4), y + Math.sin(a) * (0.6 + k * 0.4), `hsl(${(i * 52 + ph * 60) % 360},100%,66%)`); } } } }),
+  mech: { jump(p, g, S) { if (g.t - S.last < 40) return; S.last = g.t; CX.shot(g, p, { x: p.cx, y: p.y, vx: 0, vy: -5, life: 22, noHit: true, col: '#ffd040', draw: XSHOT.rocket, tick: (gg, s) => { if (s.t === 20) { RZ_FW(gg, p, s.x, s.y, 28, 2); RZ_FW(gg, p, s.x + rand(-10, 10), s.y + 6, 16, 1); } } }); AU.sfx('fwlaunch'); },
+    tick(p, g) { if (g.t % 10 === 0) { const a = rand(0, 6.28); g.particle(p.cx + Math.cos(a) * 14, p.cy + Math.sin(a) * 12, 0, -0.3, 18, `hsl(${(g.t * 7) % 360},100%,68%)`, 1, 0); } },
+    transform(p, g) { RZ_FW(g, p, p.cx, p.y - 20, 30, 2); g.popText('บูม~ ชอบไหมจ๊ะ?', p.cx, p.y - 14, '#ff7ab0', 60, 0.9); } } });
+XU2('reze', 'u2_reze', 'สร้อยพลุแส้ระเบิด', { style: 'uwhipbomb' }, 'FIREWORK WHIP!!', 'สร้อยลูกพลุหลากสีร้อยเป็นแส้ ชนวนทอง ● ทุกการสะบัดพลุระเบิดไล่ 2 จุดไปข้างหน้า · ทุก 3 ครั้งแส้ยาวระเบิดดอกไม้ไฟไล่แนว 5 จุดเต็มจอ');
+CX.U2.u2_reze = (p, g, w, big, fx, fy, d) => { const n = big ? 5 : 2;
+  for (let i = 0; i < n; i++) CX.shot(g, p, { x: fx + d * (16 + i * (big ? 18 : 14)), y: fy + 2, vx: 0, life: 4 + i * 5, noHit: true, draw: () => {}, tick: (gg, s) => { if (s.life <= 1 && !s.done) { s.done = true; RZ_FW(gg, p, s.x, s.y, big ? 20 : 14, 2); if (big) gg.shake(4); } } });
+  AU.sfx('fwlaunch'); if (big) g.flash = Math.max(g.flash || 0, 0.2); };
+ULINES.u2_reze = { big: ['FIREWORK WHIP!! บูม~ ชอบไหมจ๊ะ?', 'สวยใช่ไหม~ ดอกไม้ไฟของฉันเอง', 'บูม บูม บูม~!'], cut: ['บูม~ ชอบไหมจ๊ะ?', 'เธอนี่น่ารักดีนะ… แต่ต้องระเบิดแล้วล่ะ'], equip: ['สร้อยพลุ… สวยเหมือนคืนงานวัดเลย บูม~ ชอบไหมจ๊ะ?'], first: ['ไปเที่ยวกันเถอะ~ บูม!'] };
+ULINES.u_rz_cos = { cut: ['บูม~ ชอบไหมจ๊ะ?', 'ดอกไม้ไฟคืนนี้… เพื่อเธอเลยนะ'], equip: ['ยูกาตะ… ใส่ไปดูดอกไม้ไฟด้วยกันไหม? บูม~'], first: ['คืนนี้ท้องฟ้าจะสวยมากเลยล่ะ~'] };
+ULINES.u_reze = { big: ['TYPHOON BOMB!! บูม~'], cut: ['ไต้ฝุ่นระเบิด! หลบให้ทันนะ~'], first: ['สลักไต้ฝุ่น… ดึงเลยนะ~'] };
+Object.assign(SHOP_ITEM_LINES, { c_rz1: 'ร้านกาแฟ… ทำงานที่นี่ก็สนุกดีนะ', c_rz2: 'ชุดเที่ยวงานวัด! ไปด้วยกันไหม?', c_rz3: 'โค้ทกันฝน… วันฝนตกเราเจอกันครั้งแรกนะ', c_rz4: 'ชุดทหาร… ฉันชินกับชุดแบบนี้มากกว่า',
+  w_rz1: 'สลัก… ดึงเบาๆ นะ', w_rz2: 'ลูกระเบิดสองลูก! เด้งดึ๋งๆ', w_rz3: 'ชนวนไฟ… วิ่งตามมาเลย~', w_rz4: 'ดอกไม้ให้เธอ~ ระวังมันระเบิดนะ', u_rz_cos: ULINES.u_rz_cos.equip[0], u2_reze: ULINES.u2_reze.equip[0] });
+
+// ---------------------------------------------------------------- HIMENO: exclusive costumes / weapons / ultras (modest designs)
+Object.assign(XSHOT, {
+  ghost(c, x, y, s) { const k = s.life < 10 ? s.life / 10 : Math.min(1, s.t / 6), w = Math.sin(s.t * 0.4); c.save(); c.globalAlpha = 0.8 * k; ell(c, x, y - 4, 4, 4, '#e8f0ff'); for (let i = 0; i < 3; i++) R(c, x - 4 + i * 3, y - 1 + ((i + (s.t >> 2)) % 2), 2, 2, '#e8f0ff');
+    R(c, x - 2, y - 6, 1, 2, '#2a2a3a'); R(c, x + 1, y - 6, 1, 2, '#2a2a3a'); R(c, x - 6 - (sign(s.vx) || 1) * 2, y - 3 + w, 2, 1, '#c8d8ff'); c.restore(); },
+  ofuda(c, x, y, s) { R(c, x - 1.5, y - 3, 3, 6, '#f4e0b0'); R(c, x - 0.5, y - 2, 1, 1, '#c41a1a'); R(c, x - 0.5, y, 1, 1, '#c41a1a'); if (s.t % 4 < 2) R(c, x - 3, y + 3, 1, 1, '#ffffff'); },
+  ghand(c, x, y, s) { const k = s.life < 8 ? s.life / 8 : Math.min(1, s.t / 5); c.save(); c.globalAlpha = 0.7 * k; const d = s.d || 1; R(c, x - 4, y - 14, 8, 10, '#c8d8ff'); for (let i = 0; i < 4; i++) R(c, x - 4 + i * 2.2, y - 20 + (i === 0 ? 3 : 0), 1.6, 7, '#c8d8ff'); R(c, x + d * 4, y - 12, 2, 4, '#c8d8ff'); R(c, x - 2, y - 10, 4, 1, '#ffffff'); c.restore(); },
+});
+const HM_HOME = (g, s, sp) => { let T = null, bd = 200; for (const e of g.enemies || []) { if (e.dead || !e.active) continue; const dd = Math.hypot(e.x + e.w / 2 - s.x, e.y + e.h / 2 - s.y); if (dd < bd) { bd = dd; T = e; } }
+  if (!T && g.phase === 'boss' && g.boss && !g.boss.dying) T = g.boss; if (!T) return; const tx = T.x + T.w / 2, ty = T.y + T.h * 0.4, a = Math.atan2(ty - s.y, tx - s.x); s.vx += (Math.cos(a) * sp - s.vx) * 0.12; s.vy += (Math.sin(a) * sp - s.vy) * 0.12; };
+Object.assign(XHATS, {
+  hmclip(P, E, f) { P(-4.4, -0.6, 2.4, 1.2, '#c8ccd4'); P(-4, -0.4, 1.6, 0.6, '#ffffff'); },
+  beanie(P, E, f) { E(0, -0.6, 5.6, 4, '#c43a3a'); P(-5.4, -0.6, 10.8, 2, '#f4f0e8'); for (let i = 0; i < 4; i++) P(-4.6 + i * 2.6, -0.4, 0.6, 1.6, '#d8d0c0'); E(0, -5, 1.8, 1.8, '#f4f0e8'); },
+  ghostribbon(P, E, f) { P(-5, 0.4, 10, 1.2, '#f4f4f4'); P(-6.6, 0, 2, 2, '#c41a1a'); P(-8.6, 0.8 + (f % 2) * 0.6, 2.2, 1, '#c41a1a'); P(-8.4, 2.2 + (f % 2), 1.6, 1, '#c41a1a'); P(2.6, -1.4, 1.4, 2.4, '#f4e0b0'); P(3, -0.8, 0.6, 0.6, '#c41a1a'); },
+  beret(P, E, f) { E(-0.6, -0.4, 6, 2.6, '#2a2a3a'); P(-6.4, -0.6, 11.4, 1, '#1a1a26'); P(-0.6, -3.6, 1, 1.2, '#2a2a3a'); P(2.6, -1.8, 1.6, 1.6, '#c8d8ff'); },
+  ghostveil(P, E, f) { P(-5.4, -1, 10.8, 1.6, '#e8f0ff'); P(-6, 0.4, 2, 8, '#e8f0ff80'); P(4.2, 0.4, 1.6, 4, '#e8f0ff80'); P(-1.2, -3.4, 2.4, 2.4, '#c8d8ff'); P(-0.6, -2.8, 1.2, 1.2, f % 2 ? '#ffffff' : '#9ab4ff'); for (const dx of [-3.6, 2.4]) P(dx, -2.2, 1.2, 1.2, '#e8f0ff'); },
+});
+XC('himeno', 'c_hm1', 'ชุดเลขาออฟฟิศ', 170, { head: 'hmclip', desc: 'เสื้อสูทเทาอ่อนแขนยาว เชิ้ตขาวคอปก กระโปรงสอบยาวคลุมเข่า ถุงน่องดำ แฟ้มเอกสารในมือ ● พุ่งหลบได้นานขึ้น + ทิ้งเงาซ้อน "ขอตัวก่อนนะ"',
+  icon: (P, f) => { ICON_SHIRT(P, '#8a8e9a', '#6a6e7a'); P(5, 2, 4, 5, '#f4f4f4'); P(3, 9, 8, 4, '#4a4e5a'); P(10, 5 + (f % 2), 3, 4, '#3a6ad8'); },
+  look: L => cosL({ top: 'suit', jacket: '#8a8e9a', jacket2: '#6a6e7a', jacket3: '#a8acb8', shirt: '#f4f4f4', shirt2: '#d6d6de', sleeve: '#8a8e9a', sleeve2: '#6a6e7a', thigh: '#1c1c22', thigh2: '#121216', shin: '#1c1c22', shin2: '#121216', sho: '#1a1a20', sho2: '#101014',
+    cMid: H => { H.p([[-3.8, -13.2], [3.8, -13.2], [4.2, -5.4], [-4.2, -5.4]], '#4a4e5a'); H.l(0.4, -9, 0.4, -5.6, '#3a3e4a'); }, cFront: H => { const ph = CPH(); H.r(4.4, -16 + (ph % 2) * 0.3, 3, 4, '#3a6ad8'); H.r(4.4, -16 + (ph % 2) * 0.3, 3, 0.6, '#f4f4f4'); } }),
+  mech: { dash(p, g) { p.inv = Math.max(p.inv, 32); for (let i = 0; i < 3; i++) g.particle(p.cx - p.face * i * 6, p.cy, 0, 0, 14 - i * 3, '#8a8e9a80', 6, 0); if (Math.random() < 0.25) g.popText('ขอตัวก่อนนะ', p.cx, p.y - 6, '#c8d8ff', 24, 0.6); } } });
+XC('himeno', 'c_hm2', 'โค้ทหน้าหนาวผ้าพันคอ', 300, { head: 'beanie', desc: 'โค้ทขนสัตว์เทียมสีครีมยาวคลุมเข่า ผ้าพันคอแดงยาวปลิว หมวกไหมพรมปอมปอม ● โดนตีแล้วผีจังกอดปลอบ อมตะนานขึ้น + ผลักศัตรูรอบตัวเบาๆ',
+  icon: (P, f) => { ICON_SHIRT(P, '#e8dcc4', '#c8bca4'); P(3, 1, 8, 2, '#c43a3a'); P(9, 3, 2, 6 + (f % 2), '#c43a3a'); P(2, 10, 10, 2, '#e8dcc4'); },
+  look: L => cosL({ top: 'jacket', jacket: '#e8dcc4', jacket2: '#c8bca4', jacket3: '#f8f0dc', shirt: '#3a3e4a', shirt2: '#2a2e3a', sleeve: '#e8dcc4', sleeve2: '#c8bca4', thigh: '#2a2a32', thigh2: '#1e1e26', shin: '#5a3a2a', shin2: '#4a2a1e', sho: '#5a3a2a', sho2: '#4a2a1e',
+    cBack: H => { const w = [0, 0.8, 1.4, 0.8][CPH()]; H.p([[-3.8, -13], [-1.4, -13], [-2, -4.2], [-5, -4]], '#e8dcc4'); H.t([-2.6, -21.6], [-7 - w, -19 + w * 0.5], 1.2, '#c43a3a'); H.t([-7 - w, -19 + w * 0.5], [-9.4 - w, -17.4 + w], 1, '#a82a2a'); },
+    cMid: H => { H.p([[2.4, -13], [4, -13], [4.8, -4.2], [3, -4.2]], '#e8dcc4'); H.r(-3.6, -22.4, 7.4, 2, '#c43a3a'); H.r(1.4, -21, 1.6, 6, '#c43a3a'); H.l(1.4, -15.2, 3, -15.2, '#f4f0e8'); for (const y of [-18, -15, -12]) H.px(-1.4, y, '#8a7a5a'); } }),
+  mech: { hurt(p, g) { p.inv = Math.max(p.inv, 110); for (const e of CX.near(g, p.cx, p.cy, 28)) e.x += sign(e.x + e.w / 2 - p.cx) * 8; CX.shot(g, p, { x: p.cx, y: p.y + p.h, vx: 0, life: 24, noHit: true, d: p.face, draw: XSHOT.ghand }); g.popText('ผีจังกอดปลอบ…', p.cx, p.y - 10, '#c8d8ff', 40, 0.8); } } });
+XC('himeno', 'c_hm3', 'ชุดมิโกะภูต', 470, { head: 'ghostribbon', desc: 'ของตำนาน! เสื้อขาวแขนกว้างยาว ฮากามะแดงยาวถึงข้อเท้า โบว์แดง ยันต์ผีลอยวน ● ทุก 1.5 วิยันต์ผีพุ่งแปะศัตรูที่ใกล้ที่สุดเอง',
+  icon: (P, f) => { ICON_SHIRT(P, '#f4f4f4', '#d6d6de'); P(2, 8, 10, 5, '#c41a1a'); P(6, 8, 1, 5, '#a8101a'); P(11 - (f % 2), 1, 2, 3, '#f4e0b0'); P(11 - (f % 2), 2, 2, 1, '#c41a1a'); },
+  look: L => cosL({ shirt: '#f4f4f4', shirt2: '#d6d6de', sleeve: '#f4f4f4', sleeve2: '#d6d6de', wristCuff: '#f4f4f4', thigh: '#c41a1a', thigh2: '#a8101a', shin: '#c41a1a', shin2: '#a8101a', sho: '#f4f4f4', sho2: '#c8c8d0', sole: '#3a2a20',
+    cBack: H => { const ph = CPH(); for (let i = 0; i < 2; i++) { const a = ph * 1.57 + i * 3.14, x = Math.cos(a) * 9, y = -17 + Math.sin(a) * 5; H.r(x - 0.8, y - 1.4, 1.6, 2.8, '#f4e0b0'); H.px(x, y - 0.4, '#c41a1a'); } },
+    cMid: H => { H.p([[-0.6, -21.6], [2.4, -21.6], [0.4, -15]], '#d6d6de'); H.p([[-4, -13.6], [4, -13.6], [5.2, -1.6], [-5.2, -1.6]], '#c41a1a'); for (const x of [-2.6, -0.4, 1.8]) H.l(x, -13, x - 0.4, -2, '#a8101a'); H.r(-4, -14.2, 8, 1.2, '#f4f4f4'); } }),
+  mech: { tick(p, g, S) { if (S.t % 90) return; const e = CX.nearest(g, p.cx, p.cy, 90); if (!e) return; const a = Math.atan2(e.y + e.h / 2 - p.cy, e.x + e.w / 2 - p.cx); CX.shot(g, p, { x: p.cx, y: p.cy, vx: Math.cos(a) * 4, vy: Math.sin(a) * 4, life: 30, dmg: 1, pierce: false, box: [6, 8], draw: XSHOT.ofuda }); AU.sfx('glint'); } } });
+XC('himeno', 'c_hm4', 'ชุดนักสืบเงาผี', 0, { ss: true, head: 'beret', desc: 'ซีเครท! โค้ทยาวสีกรมท่าเข้มปกสูง ถุงมือดำ กางเกงขายาว หมวกเบเร่ต์ติดเข็มกลัดผี ● พุ่งแล้วร่างกลายเป็นผีโปร่งใส ทะลุศัตรูพร้อมฟาดดาเมจ 2',
+  icon: (P, f) => { ICON_SHIRT(P, '#1e2440', '#141a30'); P(4, 1, 6, 2, '#2a3050'); P(2, 10, 10, 2, '#1e2440'); P(11, 4, 2, 3, f % 2 ? '#c8d8ff' : '#e8f0ff'); },
+  look: L => cosL({ top: 'jacket', jacket: '#1e2440', jacket2: '#141a30', jacket3: '#2e3658', shirt: '#c8ccd4', shirt2: '#a8acb8', sleeve: '#1e2440', sleeve2: '#141a30', wristCuff: '#1a1a20', thigh: '#2a2a32', thigh2: '#1e1e26', shin: '#2a2a32', shin2: '#1e1e26', sho: '#1a1a20', sho2: '#101014', belt: '#1a1a20', buckle: '#c8d8ff',
+    cBack: H => { const ph = CPH(); H.p([[-3.8, -13], [-1.4, -13], [-2, -3.4], [-5.4, -3]], '#1e2440'); if (ph % 2) { H.px(-7, -16, '#c8d8ff80'); H.px(-8, -12, '#c8d8ff60'); } },
+    cMid: H => { H.p([[2.4, -13], [4, -13], [4.8, -3.4], [3, -3.4]], '#1e2440'); H.p([[-3.6, -22], [-1.4, -21.4], [-2.4, -18.6]], '#2e3658'); H.p([[3.6, -22], [1.8, -21.4], [2.6, -18.6]], '#2e3658'); H.px(2.8, -17, '#c8d8ff'); } }),
+  mech: { dash(p, g) { CX.shot(g, p, { x: p.cx, y: p.y + p.h, vx: 0, life: 14, dmg: 2, box: [18, 22], draw: () => {}, tick: (gg, s) => { s.x = p.cx; s.y = p.y + p.h; if (gg.t % 2 === 0) gg.particle(p.cx + rand(-5, 5), p.cy + rand(-8, 8), -p.face, -0.3, 14, '#c8d8ffa0', 2, 0); } }); p.inv = Math.max(p.inv, 20); AU.sfx('teleport'); } } });
+// ---- weapons (aki katana geometry) ----
+Object.assign(WSTYLE, {
+  xwrapknife: NWS({ grip: '#f4f0e8', gripL: 3, guard: '#3a3a44', gw: 1.4, blade: '#c8ccd4', edge: '#ffffff', w: 1.4, taper: true, deco: (H, g) => { for (let i = 0; i < 3; i++) { const k = -0.1 - i * 0.25; H.px(g.x0 + g.dx * k * 0.3 + g.nx * (i % 2 ? 0.8 : -0.8), g.y0 + g.dy * k * 0.3 + g.ny * (i % 2 ? 0.8 : -0.8), '#c41a1a'); } } }),
+  xlantern: (H, x0, y0, x1, y1) => { const g = WFX.geo(x0, y0, x1, y1), ph = WFX.ph; H.t([x0 - g.ux * 2, y0 - g.uy * 2], [x1, y1], 1, '#3a2a20'); const lx = x1, ly = y1 + 3; H.l(x1, y1, lx, ly - 2, '#1a1a20'); H.e(lx, ly + 1, 2.8, 3.4, '#f4e0b0'); H.e(lx, ly + 1, 1.8, 2.4, ph % 2 ? '#ffd0a0' : '#ffe8c0');
+    for (const dy of [-1, 1, 3]) H.l(lx - 2.6, ly + dy, lx + 2.6, ly + dy, '#c8a070'); H.r(lx - 1.4, ly - 2.6, 2.8, 0.8, '#1a1a20'); H.r(lx - 1.4, ly + 4.2, 2.8, 0.8, '#1a1a20'); H.px(lx - 0.6, ly + 0.6, '#2a2a3a'); H.px(lx + 0.6, ly + 0.6, '#2a2a3a'); },
+  xtwinghost: NWS({ grip: '#2a2a3a', guard: '#9ab4ff', gw: 1.6, blade: '#c8d8ff', edge: '#ffffff', w: 1.3, back: (H, g) => { for (let i = 1; i <= 8; i++) { const k = i / 8, x = g.x0 + g.dx * k * 0.9 - g.nx * 2.6, y = g.y0 + g.dy * k * 0.9 - g.ny * 2.6; H.px(x, y, (i + g.ph) % 2 ? '#c8d8ff80' : '#9ab4ff60'); } } }),
+  xredumbrella: (H, x0, y0, x1, y1) => { const g = WFX.geo(x0, y0, x1, y1), ph = WFX.ph; H.t([x0 - g.ux * 2, y0 - g.uy * 2], [x1 + g.ux * 2, y1 + g.uy * 2], 1, '#3a2a20'); H.px(x0 - g.ux * 2.6, y0 - g.uy * 2.6, '#c8a020');
+    const cx = x1 - g.ux * 2, cy = y1 - g.uy * 2; H.p([[cx + g.nx * 4.4 - g.ux * 3, cy + g.ny * 4.4 - g.uy * 3], [cx + g.ux * 3, cy + g.uy * 3], [cx - g.nx * 4.4 - g.ux * 3, cy - g.ny * 4.4 - g.uy * 3]], '#c41a1a');
+    for (const o of [-2.2, 0, 2.2]) H.l(cx + g.ux * 3, cy + g.uy * 3, cx + g.nx * o - g.ux * 3, cy + g.ny * o - g.uy * 3, '#8a0a10'); H.px(cx + g.nx * (ph - 1.5) * 2 - g.ux * 2, cy + g.ny * (ph - 1.5) * 2 - g.uy * 2, '#ffd0d0'); },
+  ulantern: (H, x0, y0, x1, y1) => { const g = WFX.geo(x0, y0, x1, y1), ph = WFX.ph; H.t([x0 - g.ux * 2.4, y0 - g.uy * 2.4], [x1, y1], 1.2, '#1a1a26'); H.px(x0 - g.ux * 2.8, y0 - g.uy * 2.8, '#9ab4ff'); const lx = x1, ly = y1 + 4; H.l(x1, y1, lx, ly - 3, '#c8a020');
+    H.e(lx, ly + 1, 3.4, 4, '#2a3a8a'); H.e(lx, ly + 1, 2.4, 3, ph % 2 ? '#9ab4ff' : '#c8d8ff'); H.e(lx, ly + 1, 1, 1.4, '#ffffff'); H.r(lx - 2, ly - 3.2, 4, 1, '#c8a020'); H.r(lx - 2, ly + 4.6, 4, 1, '#c8a020'); for (let i = 0; i < 3; i++) { const a = ph * 1.57 + i * 2.1; H.px(lx + Math.cos(a) * 5, ly + 1 + Math.sin(a) * 5, '#e8f0ff'); } },
+});
+Object.assign(WFX.BY, {
+  xwrapknife: (H, g) => { WFX.glint(H, g, '#ffffff'); WFX.smoke(H, g, ['#4a4e5a', '#3a3e4a', '#6a6e7a']); },
+  xlantern: (H, g) => { WFX.wisp(H, WFX.geo(g.x1, g.y1 + 2, g.x1 + 2, g.y1 - 6), '#ffd0a0'); WFX.motes(H, g, '#ffe8c0'); },
+  xtwinghost: (H, g) => { WFX.wisp(H, g, '#c8d8ff'); WFX.glow(H, g, '#e8f0ff'); WFX.motes(H, g, '#9ab4ff'); },
+  xredumbrella: (H, g) => { WFX.rain(H, WFX.geo(g.x1 - 4, g.y1, g.x1 + 4, g.y1), '#ff8a8a'); WFX.wisp(H, g, '#c8d8ff'); WFX.glint(H, g, '#ffffff'); },
+  ulantern: (H, g) => { WFX.wisp(H, g, '#c8d8ff'); WFX.flame(H, WFX.geo(g.x1 - 2, g.y1 + 6, g.x1 + 2, g.y1 - 2), ['#2a3a8a', '#9ab4ff', '#ffffff']); WFX.motes(H, g, '#e8f0ff'); WFX.prism(H, g); },
+});
+XW('himeno', 'w_hm1', 'มีดสั้นพันผ้า', 190, { style: 'xwrapknife', desc: 'มีดสั้นด้ามพันผ้าขาวปลายแดง (ของคู่ใจนักล่า) ● ตีโดนทุกครั้งดูดพลังผี เกจแปลงร่าง +3',
+  sig: { hit(p, g, x, y) { p.addGauge(3); if (g.t % 3 === 0) g.particle(x, y, (p.cx - x) * 0.05, -0.5, 18, '#c8d8ff', 1, 0); } } });
+XW('himeno', 'w_hm2', 'โคมกระดาษผี', 330, { style: 'xlantern', desc: 'คันโคมกระดาษหน้าผีน้อย ไฟอุ่นๆ ลอยวน ● ทุก 3 ครั้งปล่อยผีไฟลอยไล่ตามศัตรูเอง',
+  sig: { attack(p, g, S, fx, fy, d) { if (S.n % 3) return; CX.shot(g, p, { x: fx, y: fy - 4, vx: d * 2, vy: -1, life: 90, dmg: 1, pierce: false, box: [8, 8], draw: XSHOT.ghost, tick: (gg, s) => HM_HOME(gg, s, 2.6) }); AU.sfx('teleport'); } } });
+XW('himeno', 'w_hm3', 'ดาบผีแฝด', 530, { style: 'xtwinghost', desc: 'ของตำนาน! ดาบสีฟ้าซีด มีเงาดาบผีลอยตามข้างหลัง ● ตีโดนแล้วเงาผีฟันซ้ำที่เป้าเดิมอีก 1 ครั้ง',
+  sig: { hit(p, g, x, y, t) { if (!t) return; CX.shot(g, p, { x, y: y + 6, vx: 0, life: 10, noHit: true, draw: (c, xx, yy, s) => { c.save(); c.globalAlpha = 0.7; line(c, xx - 6, yy - 12 + s.t, xx + 6, yy - 2 - s.t, '#c8d8ff'); c.restore(); }, tick: (gg, s) => { if (s.t === 8) { CX.hitT(gg, t, 1, p.cx); gg.particle(s.x, s.y - 6, 0, -1, 12, '#ffffff', 2, 0); } } }); } } });
+XW('himeno', 'w_hm4', 'ร่มผีสีแดง', 0, { ss: true, style: 'xredumbrella', desc: 'ซีเครท! ร่มกระดาษแดงที่มีผีน้อยอาศัย หยดฝนแดงไหลตามขอบ ● ทุก 3 ครั้งหมุนร่มติ้ว ผลักศัตรูรอบตัว + ปัดกระสุนศัตรูใกล้ๆ หายหมด',
+  sig: { attack(p, g, S, fx, fy, d) { if (S.n % 3) return; CX.blast(g, p, p.cx, p.cy, 24, 1, '#c41a1a'); for (const e of CX.near(g, p.cx, p.cy, 32)) e.x += sign(e.x + e.w / 2 - p.cx) * 10; let n = 0;
+    if (g.projectiles) g.projectiles = g.projectiles.filter(q => { const hit = Math.hypot(q.x - p.cx, q.y - p.cy) < 34; if (hit) { n++; g.particle(q.x, q.y, 0, -1, 12, '#ff8a8a', 2, 0); } return !hit; }); UMECH.ring(g, p.cx, p.cy, ['#c41a1a', '#ff8a8a', '#ffffff'], 30, 16); g.popText(n ? 'ปัดหมด!' : 'หมุนร่ม!', p.cx, p.y - 10, '#ff8a8a', 26, 0.8); AU.sfx('slash'); } } });
+// ---- ULTRA ----
+XU('himeno', 'u_hm_cos', 'เสื้อคลุมผ้าคลุมภูต', { head: 'ghostveil', mv: 'GHOST VEIL!!', desc: 'เสื้อคลุมยาวสีน้ำเงินราตรีลายผีเรือง ผ้าคลุมผมโปร่งแสงพลิ้ว มือผีโปร่งใสสองข้างลอยคุ้มกัน ● มือผีปัดการโจมตีให้ 1 ครั้งทุก 12 วิ · มือผีตบศัตรูที่เข้าใกล้ทุก 2 วิ',
+  icon: (P, f) => { P(4, 2, 6, 3, '#1a2050'); P(3, 5, 8, 4, '#1a2050'); P(2, 9, 10, 4, '#1a2050'); P(1, 0, 12, 2, '#e8f0ff'); P(0 + (f % 2), 5, 2, 4, '#c8d8ff'); P(12 - (f % 2), 5, 2, 4, '#c8d8ff'); },
+  look: L => cosL({ shirt: '#1a2050', shirt2: '#10163a', sleeve: '#1a2050', sleeve2: '#10163a', wristCuff: '#c8d8ff', thigh: '#1a2050', thigh2: '#10163a', shin: '#1a2050', shin2: '#10163a', sho: '#1a1a26', sho2: '#10101a',
+    cBack: H => { const ph = CPH(); for (const sd of [-1, 1]) { const x = sd * 10, y = -18 + Math.sin(ph * 1.57 + sd) * 1.4; H.r(x - 2, y - 2, 4, 4, '#c8d8ff90'); for (let i = 0; i < 4; i++) H.r(x - 2 + i * 1.1, y - 5, 0.8, 3, '#c8d8ff90'); H.px(x, y, '#ffffff'); } },
+    cMid: H => { const ph = CPH(); H.p([[-3.8, -13.6], [3.8, -13.6], [5.6, -0.8], [-5.6, -0.8]], '#1a2050'); H.p([[-3.8, -13.6], [-2, -13.6], [-3, -0.8], [-5.6, -0.8]], '#10163a'); H.l(-5.4, -1.2, 5.4, -1.2, '#9ab4ff'); H.r(-3.8, -14, 7.6, 1.2, '#9ab4ff');
+      for (let i = 0; i < 4; i++) { const k = (ph + i) % 4; H.px(-3 + i * 2, -10 + i * 2.2 - k * 0.6, k < 2 ? '#c8d8ff' : '#9ab4ff80'); } H.e(0.4, -18, 1.3, 1.3, '#c8d8ff'); H.px(0.4, -18, ph % 2 ? '#ffffff' : '#9ab4ff'); } }),
+  mech: { block(p, g, S) { if (g.t - S.last < 720) return false; S.last = g.t; p.inv = Math.max(p.inv, 45); CX.shot(g, p, { x: p.cx + p.face * 6, y: p.y + p.h, vx: 0, life: 20, noHit: true, d: p.face, draw: XSHOT.ghand }); g.popText('ผีจังปัดให้!', p.cx, p.y - 12, '#c8d8ff', 44, 0.9); AU.sfx('glint'); return true; },
+    tick(p, g, S) { if (S.t % 120) return; const e = CX.nearest(g, p.cx, p.cy, 42); if (!e) return; CX.shot(g, p, { x: e.x + e.w / 2, y: e.y + e.h, vx: 0, life: 16, noHit: true, d: sign(e.x - p.cx) || 1, draw: XSHOT.ghand }); e.hit(g, 2, p.cx, false); g.popText('ตบ!', e.x + e.w / 2, e.y - 4, '#c8d8ff', 22, 0.8); AU.sfx('punch'); },
+    transform(p, g) { g.popText('ผีจัง ขอยืมแขนหน่อยนะ', p.cx, p.y - 12, '#c8d8ff', 60, 0.9); } } });
+XU2('himeno', 'u2_himeno', 'โคมผีสัญญา', { style: 'ulantern' }, 'LANTERN OF SOULS!!', 'โคมวิญญาณครามขอบทอง แสงผีวนรอบ ● ทุกการฟันปล่อยผีไล่ล่า 1 ตน · ทุก 3 ครั้งปล่อยผีไล่ล่า 5 ตนกระจายไล่ทุกเป้า');
+CX.U2.u2_himeno = (p, g, w, big, fx, fy, d) => { const n = big ? 5 : 1;
+  for (let i = 0; i < n; i++) { const a = -1.2 + (n > 1 ? i / (n - 1) * 2.4 : 0.6); CX.shot(g, p, { x: fx, y: fy - 4, vx: d * Math.cos(a) * 2.4, vy: Math.sin(a) * 2.4 - 0.6, delay: i * 2, life: 100, dmg: 2, pierce: false, box: [9, 9], draw: XSHOT.ghost, tick: (gg, s) => { HM_HOME(gg, s, 3); if (gg.t % 3 === 0) gg.particle(s.x, s.y - 3, 0, 0, 10, '#c8d8ff80', 2, 0); } }); }
+  AU.sfx('teleport'); if (big) { g.flash = Math.max(g.flash || 0, 0.15); AU.sfx('screech'); } };
+ULINES.u2_himeno = { big: ['LANTERN OF SOULS!! ไปเลยผีจัง!', 'ผีทั้งหลาย… กินให้หมด', 'ทุกตน ไล่ตามไป!'], cut: ['ผีจัง ขอยืมแขนหน่อยนะ', 'สัญญากันไว้แล้วนี่… ช่วยฉันอีกครั้ง'], equip: ['โคมผี… ผีจัง ขอยืมแขนหน่อยนะ'], first: ['ไปทำงานกันเถอะ ผีจัง'] };
+ULINES.u_hm_cos = { cut: ['ผีจัง ขอยืมแขนหน่อยนะ', 'มือผีคุ้มครอง… ไม่มีใครแตะฉันได้'], equip: ['ผ้าคลุมภูต… สวยแบบน่ากลัวนิดๆ นะ'], first: ['ผีจัง อยู่ข้างๆ ฉันนะ'] };
+ULINES.u_himeno = { big: ['GHOST PACT!! มือผีมาแล้ว!'], cut: ['ตามสัญญา… บีบให้แหลก'], first: ['มือผีแห่งพันธสัญญา… ลุยกัน'] };
+Object.assign(SHOP_ITEM_LINES, { c_hm1: 'ชุดเลขา… อยากทำงานออฟฟิศสบายๆ บ้างจัง', c_hm2: 'โค้ทหน้าหนาว อุ่นดีจัง~', c_hm3: 'ชุดมิโกะ… ผีจังคงชอบ', c_hm4: 'นักสืบเงาผี! ปริศนาคลี่คลายแล้ว',
+  w_hm1: 'มีดคู่ใจ… ใช้มานานแล้ว', w_hm2: 'โคมผีน้อย น่ารักดี', w_hm3: 'ดาบผีแฝด… ฟันทีเดียวได้สองที', w_hm4: 'ร่มแดง… เข้ากับคืนฝนตก', u_hm_cos: ULINES.u_hm_cos.equip[0], u2_himeno: ULINES.u2_himeno.equip[0] });
+
+// ---------------------------------------------------------------- KISHIBE: exclusive costumes / weapons / ultras
+Object.assign(XSHOT, {
+  knife(c, x, y, s) { const a = s.spin ? s.t * 0.7 : Math.atan2(s.vy || 0, s.vx || 1), ux = Math.cos(a), uy = Math.sin(a); line(c, x - ux * 4, y - uy * 4, x + ux * 3, y + uy * 3, s.col || '#d8dde4'); line(c, x - ux * 6, y - uy * 6, x - ux * 4, y - uy * 4, '#1a1a20'); R(c, x + ux * 3, y + uy * 3, 1, 1, '#ffffff'); if (s.t % 3 === 0) R(c, x - ux * 9, y - uy * 9, 1, 1, '#c41a1a'); },
+  claw(c, x, y, s) { const d = sign(s.vx) || 1, k = s.life < 6 ? s.life / 6 : 1; c.save(); c.globalAlpha = k; for (let i = -1; i <= 1; i++) { c.strokeStyle = i ? '#ff3a3a' : '#ffffff'; c.lineWidth = 2; c.beginPath(); c.arc(x - d * 4, y - 8 + i * 5, 8, d > 0 ? -0.9 : Math.PI - 0.9, d > 0 ? 0.9 : Math.PI + 0.9); c.stroke(); } c.restore(); },
+  punch(c, x, y, s) { const d = sign(s.vx) || 1, k = s.life < 6 ? s.life / 6 : 1; c.save(); c.globalAlpha = k; ell(c, x, y - 8, 4, 3.4, '#e8c2a2'); R(c, x - d * 4, y - 10, 2, 4, '#f4f4f4'); for (let i = 1; i < 4; i++) R(c, x - d * (6 + i * 3), y - 8 + (i - 2) * 2, 2, 1, '#ffffff'); c.restore(); },
+  needle(c, x, y, s) { line(c, x - 3, y - 2, x + 2, y, '#c8ccd4'); R(c, x + 2, y, 1, 1, '#ffffff'); if (s.t % 6 < 3) R(c, x - 3, y - 3, 1, 1, '#ff3a3a'); },
+});
+Object.assign(XHATS, {
+  ksband(P, E, f) { P(-5.2, 0.6, 10.6, 1.6, '#2a3a1e'); P(-7, 1 + (f % 2) * 0.4, 2, 1, '#2a3a1e'); P(-8.6, 1.6 + (f % 2) * 0.6, 1.8, 0.8, '#2a3a1e'); },
+  flatcap(P, E, f) { E(-0.4, -1.4, 6, 2.6, '#6a5a4a'); P(-5.4, -1.6, 10, 1.6, '#6a5a4a'); P(2.4, -0.4, 4.4, 1.2, '#5a4a3a'); for (let i = 0; i < 4; i++) P(-4 + i * 2.4, -2.8, 0.6, 0.6, '#4a3a2a'); },
+  kscap(P, E, f) { P(-4.6, -3.4, 9.2, 3.6, '#2a3a2a'); P(3.6, -0.6, 3.8, 1.2, '#1e2a1e'); P(-4.6, -0.6, 9.2, 0.8, '#1e2a1e'); P(-1, -2.8, 2, 2, '#c8a020'); P(-0.4, -2.2, 0.8, 0.8, '#c41a1a'); },
+  felthat(P, E, f) { P(-6.6, -0.6, 13.2, 1.4, '#2a2420'); P(-4.4, -5.2, 8.8, 4.8, '#3a322a'); P(-4.4, -1.8, 8.8, 1, '#7a1a1a'); P(-2.4, -5.8, 4.8, 1, '#3a322a'); P(3, -2, 1, 1, '#c8a020'); },
+  medalcap(P, E, f) { P(-5, -1.4, 10, 1.6, '#1a1c22'); P(-4, -3, 8, 1.8, '#1a1c22'); P(-4, -1.4, 8, 0.6, '#c41a1a'); for (let i = 0; i < 3; i++) { P(-3 + i * 2.4, -2.6, 1.2, 1.2, i === 1 ? '#ffd040' : '#c8ccd4'); } if (f === 1) P(-0.2, -3, 1, 1, '#ffffff'); },
+});
+XC('kishibe', 'c_ks1', 'ชุดวอร์มฝึกทหาร', 170, { head: 'ksband', desc: 'เสื้อวอร์มเขียวขี้ม้าแขนยาว กางเกงวอร์ม ผ้าคาดหัวลายพราง (ซ้อมทุกวันแม้จะแก่แล้ว) ● พุ่งแล้วปล่อยหมัดตรงพุ่งไปข้างหน้า ดาเมจ 2',
+  icon: (P, f) => { ICON_SHIRT(P, '#4a5a3a', '#3a4a2a'); P(6, 3, 1, 9, '#f4f4f4'); P(1, 9, 12, 1, '#2a3a1e'); P(11 + (f % 2), 4, 2, 2, '#e8c2a2'); },
+  look: L => cosL({ shirt: '#4a5a3a', shirt2: '#3a4a2a', sleeve: '#4a5a3a', sleeve2: '#3a4a2a', wristCuff: '#2a3a1e', thigh: '#4a5a3a', thigh2: '#3a4a2a', shin: '#4a5a3a', shin2: '#3a4a2a', sho: '#2a2a30', sho2: '#1e1e24',
+    cMid: H => { H.l(0.6, -21.4, 0.6, -13, '#d8d8e0'); H.l(-3.8, -21, -3.8, -12.8, '#2a3a1e'); H.l(3.6, -21, 3.6, -12.8, '#2a3a1e'); H.r(-3.8, -13.4, 7.6, 0.8, '#2a3a1e'); } }),
+  mech: { dash(p, g) { CX.shot(g, p, { x: p.cx + p.face * 10, y: p.y + p.h, vx: p.face * 4.6, life: 14, dmg: 2, box: [12, 14], draw: XSHOT.punch }); g.popText('หมัด!', p.cx, p.y - 6, '#e8c2a2', 22, 0.7); AU.sfx('punch'); } } });
+XC('kishibe', 'c_ks2', 'เสื้อคลุมนักดื่ม', 300, { head: 'flatcap', desc: 'เสื้อคลุมยาวน้ำตาลหม่น เสื้อกั๊กยับ หมวกแก๊ป ขวดเหล้าแบนเหน็บเอว (ลุงขี้เมา) ● เลือดเหลือครึ่งหรือน้อยกว่า "เมาแล้วแม่น" ทุกการโจมตีปามีดเพิ่ม 1 เล่ม',
+  icon: (P, f) => { ICON_SHIRT(P, '#6a5a4a', '#4a3e32'); P(5, 3, 4, 8, '#8a7a5a'); P(10, 8, 2, 4, '#9aa0ac'); P(10, 7, 2, 1, '#c8ccd4'); if (f % 2) P(12, 5, 1, 1, '#ffd0a0'); },
+  look: L => cosL({ top: 'jacket', jacket: '#6a5a4a', jacket2: '#4a3e32', jacket3: '#7a6a58', shirt: '#c8c0a8', shirt2: '#a8a088', sleeve: '#6a5a4a', sleeve2: '#4a3e32', thigh: '#3a3a40', thigh2: '#2a2a30', shin: '#3a3a40', shin2: '#2a2a30', sho: '#3a2a20', sho2: '#2a1a14',
+    cBack: H => { H.p([[-3.8, -13], [-1.4, -13], [-2, -4.4], [-5, -4]], '#6a5a4a'); }, cMid: H => { H.p([[2.4, -13], [4, -13], [4.8, -4.4], [3, -4.4]], '#6a5a4a'); H.r(-2, -20.6, 4.4, 7, '#8a7a5a'); H.r(3.4, -12.4, 1.6, 3, '#9aa0ac'); H.px(4, -12.8, '#c8ccd4'); } }),
+  mech: { attack(p, g, S, fx, fy, d) { if (p.hp > p.maxHp / 2) return; CX.shot(g, p, { x: fx, y: fy, vx: d * 5.4, vy: rand(-0.3, 0.3), life: 30, dmg: 1, pierce: false, box: [8, 6], draw: XSHOT.knife }); if (S.an % 4 === 0) g.popText('เมาแล้วแม่น…', p.cx, p.y - 8, '#ffd0a0', 26, 0.7); } } });
+XC('kishibe', 'c_ks3', 'ชุดครูฝึกนักล่า', 470, { head: 'kscap', desc: 'ของตำนาน! เครื่องแบบครูฝึกเขียวเข้มแขนยาว สายสะพายแดง นกหวีดเงิน หมวกแก๊ปติดตรา ● ลงพื้นแรงๆ เป่านกหวีด "ตั้งแถว!!" ศัตรูรอบตัวยืนตัวแข็งมึน',
+  icon: (P, f) => { ICON_SHIRT(P, '#2a3a2a', '#1e2a1e'); P(3, 2, 2, 10, '#c41a1a'); P(9, 4, 2, 2, '#c8ccd4'); P(9, 6, 1, 3, '#c8ccd4'); if (f % 2) P(12, 2, 1, 1, '#ffffff'); },
+  look: L => cosL({ top: 'jacket', jacket: '#2a3a2a', jacket2: '#1e2a1e', jacket3: '#3a4a3a', shirt: '#c8c0a8', shirt2: '#a8a088', sleeve: '#2a3a2a', sleeve2: '#1e2a1e', thigh: '#2a3a2a', thigh2: '#1e2a1e', shin: '#1a1a20', shin2: '#101014', sho: '#1a1a20', sho2: '#101014', belt: '#3a2a20', buckle: '#c8a020',
+    cMid: H => { H.l(-3.4, -21.4, 3.6, -13.4, '#c41a1a'); H.l(-3, -21.4, 4, -13.8, '#a8101a'); H.e(2.2, -17.6, 1, 0.8, '#c8ccd4'); H.l(1.4, -21.4, 2.2, -18.4, '#c8ccd4'); for (const y of [-19.6, -16.6]) H.px(-1.4, y, '#c8a020'); } }),
+  mech: { land(p, g, S, air) { if (air < 10) return; let n = 0; for (const e of CX.near(g, p.cx, p.cy, 64)) { CX.stun(e, 70, 'dizzy'); n++; } UMECH.ring(g, p.cx, p.cy, ['#c8ccd4', '#ffffff', '#c41a1a'], 40, 20); g.popText(n ? 'ตั้งแถว!!' : 'ปี๊ด!', p.cx, p.y - 10, '#ffffff', 34, 1); AU.sfx('glint'); } } });
+XC('kishibe', 'c_ks4', 'ชุดนักล่ายุคเก่า', 0, { ss: true, head: 'felthat', desc: 'ซีเครท! โค้ทหนังยาวสีดำคลุมเข่า ผ้าพันคอแดงเลือดหมู หมวกเฟลต์ปีกกว้าง (สมัยหนุ่มยังเท่อยู่) ● โดนโจมตี 30% หลบแล้วสวนกลับด้วยมีดฟันกว้างอัตโนมัติ (พัก 4 วิ)',
+  icon: (P, f) => { ICON_SHIRT(P, '#1a1a1e', '#101012'); P(3, 1, 8, 2, '#7a1a1a'); P(2, 10, 10, 3, '#1a1a1e'); P(11 + (f % 2), 5, 2, 1, '#d8dde4'); },
+  look: L => cosL({ top: 'jacket', jacket: '#1a1a1e', jacket2: '#101012', jacket3: '#2a2a30', shirt: '#2a2a30', shirt2: '#1e1e24', sleeve: '#1a1a1e', sleeve2: '#101012', thigh: '#2a2a30', thigh2: '#1e1e24', shin: '#1a1a1e', shin2: '#101012', sho: '#2a1a14', sho2: '#1a100c',
+    cBack: H => { const w = [0, 0.8, 1.4, 0.8][CPH()]; H.p([[-3.8, -13], [-1.4, -13], [-2, -3.6], [-5.6 - w, -3.2]], '#1a1a1e'); H.t([-2.6, -21.6], [-7 - w, -20 + w * 0.4], 1.2, '#7a1a1a'); },
+    cMid: H => { H.p([[2.4, -13], [4, -13], [4.8, -3.6], [3, -3.6]], '#1a1a1e'); H.r(-3.6, -22.4, 7.4, 1.8, '#7a1a1a'); H.r(-3.8, -13.6, 7.6, 1, '#3a2a20'); } }),
+  mech: { block(p, g, S) { if (g.t - S.last < 240 || Math.random() > 0.3) return false; S.last = g.t; p.inv = Math.max(p.inv, 30); CX.blast(g, p, p.cx + p.face * 18, p.cy, 22, 3, '#ffffff'); CX.shot(g, p, { x: p.cx + p.face * 14, y: p.y + p.h, vx: p.face * 0.5, life: 10, noHit: true, draw: XSHOT.claw }); g.popText('ช้าไป', p.cx, p.y - 10, '#ffffff', 36, 0.9); g.hitstop = Math.max(g.hitstop || 0, 5); AU.sfx('slash'); return true; } } });
+// ---- weapons (kishibe knife geometry) ----
+Object.assign(WSTYLE, {
+  xcombatknife: NWS({ grip: '#2a3a1e', gripL: 2.6, guard: '#3a3a44', gw: 1.8, blade: '#9aa0ac', edge: '#e8ecf2', w: 1.6, tip: '#ffffff', deco: (H, g) => { const [x, y] = g.at(0.5); for (let i = 0; i < 3; i++) H.px(x - g.nx * 0.9 + g.ux * i, y - g.ny * 0.9 + g.uy * i, '#5a5e66'); } }),
+  xchopsticks: (H, x0, y0, x1, y1) => { const g = WFX.geo(x0, y0, x1, y1), ph = WFX.ph; for (const o of [-0.9, 0.9]) { H.t([x0 - g.ux * 2 + g.nx * o * 1.6, y0 - g.uy * 2 + g.ny * o * 1.6], [x1 + g.nx * o * 0.4, y1 + g.ny * o * 0.4], 0.9, '#9aa0ac'); H.px(x1 + g.nx * o * 0.4, y1 + g.ny * o * 0.4, '#ffffff'); } H.r(x0 - 1.4, y0 - 1.4, 2.8, 1.6, '#c41a1a'); if (ph === 2) H.px(x1 + g.ux, y1 + g.uy, '#ffffff'); },
+  xneedleblade: NWS({ grip: '#1a1a20', guard: '#c8ccd4', gw: 1.2, blade: '#d8dde4', edge: '#ffffff', w: 0.9, taper: true, tip: '#ff3a3a', deco: (H, g) => { for (let i = 0; i < 3; i++) { const [x, y] = g.at(0.3 + i * 0.22); H.l(x + g.nx * 1.2, y + g.ny * 1.2, x + g.nx * 1.2 + g.ux * 2, y + g.ny * 1.2 + g.uy * 2, '#c8ccd4'); } } }),
+  xdevilclaw: (H, x0, y0, x1, y1) => { const g = WFX.geo(x0, y0, x1, y1), ph = WFX.ph; H.e(x0, y0, 2, 1.8, '#2a0a10'); for (const o of [-1.6, 0, 1.6]) { const bx = x0 + g.nx * o, by = y0 + g.ny * o, ex = x1 + g.nx * o * 1.6, ey = y1 + g.ny * o * 1.6; let px = bx, py = by;
+    for (let i = 1; i <= 4; i++) { const k = i / 4, c2 = -Math.sin(k * 3) * 1.4, x = bx + (ex - bx) * k + g.nx * c2, y = by + (ey - by) * k + g.ny * c2; H.l(px, py, x, y, i > 2 ? '#ff3a3a' : '#3a0a14'); px = x; py = y; } H.px(px, py, (ph + o) % 2 ? '#ffffff' : '#ff8a8a'); } },
+  uthirty: (H, x0, y0, x1, y1) => { const g = WFX.geo(x0, y0, x1, y1), ph = WFX.ph; H.t([x0 - g.ux * 2.4, y0 - g.uy * 2.4], [x0, y0], 1.5, '#1a1a20'); H.t([x0, y0], [x1, y1], 1.5, '#1a1a1e'); H.l(x0 + g.nx * 0.7, y0 + g.ny * 0.7, x1 + g.nx * 0.7, y1 + g.ny * 0.7, '#c41a1a');
+    for (let i = 0; i < 6; i++) { const a = ph * 0.52 + i * 1.047, r = 6, cx = x0 + g.dx * 0.5, cy = y0 + g.dy * 0.5, kx = cx + Math.cos(a) * r, ky = cy + Math.sin(a) * r * 0.6; H.l(kx, ky, kx + Math.cos(a + 1.57) * 2.2, ky + Math.sin(a + 1.57) * 1.3, i % 2 ? '#d8dde4' : '#ff3a3a'); } H.px(x1, y1, '#ffffff'); },
+});
+Object.assign(WFX.BY, {
+  xcombatknife: (H, g) => { WFX.glint(H, g, '#ffffff'); },
+  xchopsticks: (H, g) => { WFX.glint(H, g, '#ffffff'); WFX.motes(H, g, '#c8ccd4'); },
+  xneedleblade: (H, g) => { WFX.glint(H, g, '#ffffff'); WFX.bolt(H, g, '#ff3a3a'); },
+  xdevilclaw: (H, g) => { WFX.smoke(H, g, ['#3a0a14', '#5a0a1a', '#2a0a10']); WFX.ember(H, g, ['#ff3a3a', '#ff8a8a']); WFX.wisp(H, g, '#ff3a3a'); },
+  uthirty: (H, g) => { WFX.glow(H, g, '#ff3a3a'); WFX.smoke(H, g, ['#1a1a20', '#3a3a44', '#2a0a10']); WFX.bolt(H, g, '#ff3a3a'); WFX.prism(H, g); },
+});
+XW('kishibe', 'w_ks1', 'มีดทหารพราน', 190, { style: 'xcombatknife', desc: 'มีดทหารพรานด้ามเขียว สันหยัก ● ทุก 4 ครั้งปามีดอีกเล่มพุ่งตรงไปข้างหน้า',
+  sig: { attack(p, g, S, fx, fy, d) { if (S.n % 4) return; CX.shot(g, p, { x: fx, y: fy, vx: d * 6, life: 30, dmg: 1, pierce: false, box: [8, 6], draw: XSHOT.knife }); AU.sfx('spear'); } } });
+XW('kishibe', 'w_ks2', 'ตะเกียบเหล็กคู่', 320, { style: 'xchopsticks', desc: 'ตะเกียบเหล็กแหลมคู่ปลายแดง (คีบกับแกล้มก็ได้ แทงก็ได้) ● ตีโดน 20% "คริติคอล" เจาะจุดตาย ดาเมจ +2',
+  sig: { hit(p, g, x, y, t) { if (!t || Math.random() > 0.2) return; CX.hitT(g, t, 2, p.cx); g.popText('CRIT!', x, y - 12, '#ffffff', 26, 0.9); g.hitstop = Math.max(g.hitstop || 0, 3); AU.sfx('glint'); } } });
+XW('kishibe', 'w_ks3', 'ใบมีดเข็ม', 520, { style: 'xneedleblade', desc: 'ของตำนาน! ใบมีดเรียวยาวเหมือนเข็ม (พลังจากสัญญาปีศาจเข็ม) ● ตีโดนแล้วปักเข็มค้างไว้ อีก 0.7 วิเข็มระเบิด ดาเมจซ้ำ',
+  sig: { hit(p, g, x, y, t) { if (!t) return; CX.shot(g, p, { x, y: y + 2, vx: 0, life: 44, noHit: true, draw: XSHOT.needle, tick: (gg, s) => { if (t.x != null && !t.dead) { s.x = t.x + t.w / 2; s.y = t.y + t.h / 2; } if (s.t === 42) { CX.blast(gg, p, s.x, s.y, 12, 1, '#ff3a3a'); gg.particle(s.x, s.y, 0, -1, 12, '#ffffff', 2, 0); } } }); } } });
+XW('kishibe', 'w_ks4', 'กรงเล็บปีศาจ', 0, { ss: true, style: 'xdevilclaw', desc: 'ซีเครท! กรงเล็บสามนิ้วดำแดง (พลังจากสัญญาปีศาจเล็บ) ● ทุก 3 ครั้งข่วนรอยเล็บยักษ์สามเส้นพุ่งไปข้างหน้า ทะลุทุกตัว',
+  sig: { attack(p, g, S, fx, fy, d) { if (S.n % 3) return; CX.shot(g, p, { x: fx + d * 8, y: fy + 8, vx: d * 4.4, life: 18, dmg: 2, box: [16, 22], draw: XSHOT.claw }); g.popText('ข่วน!', fx, fy - 12, '#ff3a3a', 24, 0.8); AU.sfx('slash'); } } });
+// ---- ULTRA ----
+XU('kishibe', 'u_ks_cos', 'โค้ทนักล่าตำนาน', { head: 'medalcap', mv: 'LEGEND HUNTER!!', desc: 'โค้ทดำยาวคลุมเข่า ปกแดง เหรียญกล้าหาญเต็มอก ซองมีดรอบเอว มีดเงาลอยวนรอบตัว ● ทุก 10 วิหลบการโจมตีได้ 1 ครั้งแล้วสวนกลับฟันกว้างดาเมจ 3 อัตโนมัติ · มีดลอยรอบตัวบาดศัตรูที่เข้าใกล้',
+  icon: (P, f) => { ICON_SHIRT(P, '#1a1c22', '#101216'); P(3, 1, 8, 2, '#c41a1a'); for (let i = 0; i < 3; i++) P(4 + i * 2, 5, 1, 2, i === 1 ? '#ffd040' : '#c8ccd4'); P(2, 10, 10, 3, '#1a1c22'); P(0 + (f % 2), 3, 1, 4, '#d8dde4'); P(13 - (f % 2), 6, 1, 4, '#d8dde4'); },
+  look: L => cosL({ top: 'jacket', jacket: '#1a1c22', jacket2: '#101216', jacket3: '#c41a1a', shirt: '#2a2a30', shirt2: '#1e1e24', sleeve: '#1a1c22', sleeve2: '#101216', wristCuff: '#c41a1a', thigh: '#1a1c22', thigh2: '#101216', shin: '#1a1a1e', shin2: '#101012', sho: '#1a1a1e', sho2: '#101012', belt: '#3a2a20', buckle: '#ffd040',
+    cBack: H => { const ph = CPH(), w = [0, 0.8, 1.4, 0.8][ph]; H.p([[-3.8, -13], [-1.4, -13], [-2, -3.4], [-5.8 - w, -3]], '#1a1c22'); for (let i = 0; i < 4; i++) { const a = ph * 0.785 + i * 1.57, x = Math.cos(a) * 10, y = -15 + Math.sin(a) * 6; H.l(x, y, x + Math.cos(a + 1.57) * 2.6, y + Math.sin(a + 1.57) * 1.6, '#d8dde4'); H.px(x, y, '#ffffff'); } },
+    cMid: H => { const ph = CPH(); H.p([[2.4, -13], [4, -13], [4.8, -3.4], [3, -3.4]], '#1a1c22'); for (let i = 0; i < 4; i++) { H.r(-3 + (i % 2) * 2.6, -20 + (i >> 1) * 2.4, 1.2, 1.4, i === 0 ? '#ffd040' : '#c8ccd4'); H.px(-2.6 + (i % 2) * 2.6, -20.6 + (i >> 1) * 2.4, '#c41a1a'); }
+      for (const x of [-3.6, -2, 2.2, 3.8]) H.l(x, -13, x, -11, '#5a5e66'); if (ph === 1) H.px(-2.4, -20, '#ffffff'); } }),
+  mech: { block(p, g, S) { if (g.t - S.last < 600) return false; S.last = g.t; p.inv = Math.max(p.inv, 40); for (const d of [1, -1]) CX.shot(g, p, { x: p.cx + d * 16, y: p.y + p.h, vx: d * 0.4, life: 12, noHit: true, draw: XSHOT.claw }); CX.blast(g, p, p.cx, p.cy, 30, 3, '#ffffff');
+      g.popText('แก่แล้ว… แต่ยังเก่งที่สุด', p.cx, p.y - 12, '#ffffff', 50, 0.9); g.hitstop = Math.max(g.hitstop || 0, 6); g.shake(5); AU.sfx('slash'); return true; },
+    tick(p, g, S) { if (S.t % 45) return; const e = CX.nearest(g, p.cx, p.cy, 26); if (!e) return; e.hit(g, 1, p.cx, false); g.particle(e.x + e.w / 2, e.y + e.h / 2, 0, -1, 12, '#d8dde4', 2, 0); AU.sfx('hit'); },
+    transform(p, g) { g.popText('สัญญาทั้งสาม… มาทำงานได้แล้ว', p.cx, p.y - 12, '#ff3a3a', 60, 0.9); } } });
+XU2('kishibe', 'u2_kishibe', 'พายุสามสิบมีด', { style: 'uthirty' }, 'THIRTY BLADES!!', 'มีดดำขอบแดง วงแหวนมีดเงาหมุนรอบใบ ● ทุกการฟันปามีด 3 เล่มกระจาย · ทุก 3 ครั้งมีด 12 เล่มหมุนวงรอบตัวแล้วพุ่งออกทุกทิศ');
+CX.U2.u2_kishibe = (p, g, w, big, fx, fy, d) => {
+  if (!big) { for (let i = -1; i <= 1; i++) CX.shot(g, p, { x: fx, y: fy, vx: d * 5.4, vy: i * 0.7, life: 30, dmg: 1, box: [8, 6], draw: XSHOT.knife, col: '#ff8a8a' }); AU.sfx('spear'); return; }
+  for (let i = 0; i < 12; i++) { const a0 = i / 12 * 6.28; CX.shot(g, p, { x: p.cx, y: p.cy, vx: 0, life: 56, dmg: 2, box: [8, 8], draw: XSHOT.knife, spin: true, a0, tick: (gg, s) => { if (s.t < 22) { const a = s.a0 + s.t * 0.25, r = 6 + s.t; s.x = p.cx + Math.cos(a) * r; s.y = p.cy + Math.sin(a) * r * 0.7 + 4; s.vx = 0; s.vy = 0; } else if (s.t === 22) { s.hit.clear(); const a = s.a0 + 22 * 0.25; s.vx = Math.cos(a) * 5.4; s.vy = Math.sin(a) * 3.6; s.spin = false; } } }); }
+  AU.sfx('slash'); AU.sfx('spear'); g.shake(6); };
+ULINES.u2_kishibe = { big: ['THIRTY BLADES!! …หลบให้พ้นละกัน', 'มีดสามสิบเล่ม… นับทันไหม', 'จบงานได้แล้ว'], cut: ['แก่แล้ว… แต่ยังเก่งที่สุด', 'ปีศาจทุกตัวต้องตาย… แค่นั้น'], equip: ['มีดสามสิบเล่ม… แก่แล้ว แต่ยังเก่งที่สุด'], first: ['ไปทำงาน… แล้วค่อยไปดื่ม'] };
+ULINES.u_ks_cos = { cut: ['แก่แล้ว… แต่ยังเก่งที่สุด', 'ช้าไป เด็กน้อย'], equip: ['โค้ทนี้หนักเหรียญ… แต่ละเหรียญคือเพื่อนที่ตายไป'], first: ['ตำนานยังไม่เกษียณหรอก'] };
+ULINES.u_kishibe = { big: ['TRIPLE CONTRACT!! มีด เล็บ เข็ม'], cut: ['สามสัญญา… มาครบแล้ว'], first: ['สัญญาสามปีศาจ… ใช้งานได้ดี'] };
+Object.assign(SHOP_ITEM_LINES, { c_ks1: 'ชุดวอร์ม… ยังซ้อมทุกเช้านะ', c_ks2: 'เสื้อคลุมกับขวดเหล้า… นี่แหละตัวฉัน', c_ks3: 'ชุดครูฝึก… พวกเด็กใหม่ต้องเจอหนัก', c_ks4: 'ชุดสมัยหนุ่ม… ตอนนั้นยังหล่ออยู่',
+  w_ks1: 'มีดทหารพราน… ใช้ง่ายดี', w_ks2: 'ตะเกียบเหล็ก… คีบกับแกล้มก็ได้', w_ks3: 'เข็มปีศาจ… เจ็บแปลบ', w_ks4: 'เล็บปีศาจ… อย่าเข้าใกล้มาก', u_ks_cos: ULINES.u_ks_cos.equip[0], u2_kishibe: ULINES.u2_kishibe.equip[0] });
+
+// ---------------------------------------------------------------- ANGEL: exclusive costumes / weapons / ultras
+// weapons are held only in the transformed (gold) form; their mechanics work in both forms
+Object.assign(XSHOT, {
+  feather(c, x, y, s) { const a = Math.atan2(s.vy || 0.01, s.vx || 0.01) + (s.spin ? s.t * 0.2 : 0), ux = Math.cos(a), uy = Math.sin(a), col = s.col || '#f8f6f0'; line(c, x - ux * 4, y - uy * 4, x + ux * 3, y + uy * 3, col); R(c, x - uy - ux, y + ux - uy, 1, 1, s.col2 || '#d6d2ca'); R(c, x + ux * 3, y + uy * 3, 1, 1, '#ffffff'); if (s.t % 4 < 2) R(c, x - ux * 6, y - uy * 6, 1, 1, s.col2 || '#ffe070'); },
+  note(c, x, y, s) { const b = Math.sin(s.t * 0.4) * 1.5; R(c, x - 2, y - 2 + b, 3, 2, '#ffd040'); R(c, x, y - 7 + b, 1, 6, '#ffd040'); R(c, x + 1, y - 7 + b, 2, 1, '#ffd040'); if (s.t % 6 < 3) R(c, x - 4, y - 6 + b, 1, 1, '#ffffff'); },
+  lbolt(c, x, y, s) { const k = s.life < 6 ? s.life / 6 : 1; c.save(); c.globalAlpha = k; let px = x, py = y - 120; for (let i = 0; i < 8; i++) { const nx = x + (i % 2 ? 4 : -4) * (1 - i / 8), ny = y - 120 + (i + 1) * 15; line(c, px, py, nx, ny, '#fff4b0'); line(c, px + 1, py, nx + 1, ny, '#ffd040'); px = nx; py = ny; } ell(c, x, y - 2, 6, 2, '#fff4b0'); c.restore(); },
+  larrow(c, x, y, s) { const a = Math.atan2(s.vy || 0, s.vx || 1), ux = Math.cos(a), uy = Math.sin(a); c.save(); c.globalAlpha = 0.35; line(c, x - ux * 12, y - uy * 12, x, y, '#fff4b0'); c.restore(); line(c, x - ux * 6, y - uy * 6, x + ux * 3, y + uy * 3, '#fff4b0'); R(c, x + ux * 3, y + uy * 3, 1, 1, '#ffffff'); R(c, x - ux * 6 - uy, y - uy * 6 + ux, 1, 1, '#ffd040'); R(c, x - ux * 6 + uy, y - uy * 6 - ux, 1, 1, '#ffd040'); },
+});
+Object.assign(XHATS, {
+  nightcap(P, E, f) { P(-4.6, -1.6, 9.2, 2, '#8ab4e8'); P(-3.6, -4, 7, 2.6, '#8ab4e8'); P(-5.4, -5.6 + (f % 2) * 0.4, 4, 2, '#8ab4e8'); P(-7.4, -4.6 + (f % 2) * 0.6, 2.4, 2.4, '#ffffff'); P(-4.6, -0.6, 9.2, 1, '#ffffff'); for (const [x, y] of [[-1.6, -3], [1.6, -2.4]]) P(x, y, 0.8, 0.8, '#ffe070'); },
+  featherpin(P, E, f) { P(2.6, -3.4, 1, 4, '#f8f6f0'); P(3.4, -3, 1, 3, '#d6d2ca'); P(3.6, -4.2 - (f % 2) * 0.4, 0.8, 1, '#ffffff'); P(2.4, 0, 1.6, 1, '#ffd040'); },
+  choircap(P, E, f) { P(-4.6, -2.4, 9.2, 2.6, '#7a1a2a'); P(-4.6, -3, 9.2, 0.8, '#5a0e1e'); P(-0.6, -4.6, 1.2, 1.6, '#ffd040'); P(-1.4, -5, 2.8, 0.6, '#ffd040'); },
+  flamehalo(P, E, f) { const fl = [1, 2, 1.4, 2.4]; for (let i = 0; i < 6; i++) { const x = -4.8 + i * 1.9, h = fl[(i + f) % 4]; P(x, -5 - h, 1.2, h, i % 2 ? '#ff8a1a' : '#ffd040'); } P(-5, -5.4, 10, 1, '#ff5a1a'); P(-5, -4.6, 10, 0.5, '#fff4b0'); },
+  dawnhalo(P, E, f) { P(-5, -6.2, 10, 1.2, '#ffd040'); P(-5, -6.2, 10, 0.4, '#fff4b0'); for (let i = 0; i < 5; i++) P(-4.4 + i * 2.2, -7.8 - (i % 2), 0.8, 1.4, `hsl(${(i * 72 + f * 90) % 360},100%,72%)`); P(-1, -9.2, 2, 1, '#ffffff'); },
+});
+XC('angel', 'c_an1', 'ชุดนอนขี้เกียจ', 160, { head: 'nightcap', desc: 'ชุดนอนผ้านุ่มสีฟ้าลายดาว แขนยาวขายาว หมวกนอนพู่ หมอนข้างใบเล็ก ● ยืนนิ่ง 3 วิ งีบหลับ "ซซซ…" เกจแปลงร่าง +8 (ขี้เกียจแต่ได้ผล)',
+  icon: (P, f) => { ICON_SHIRT(P, '#8ab4e8', '#6a94c8'); for (const [x, y] of [[4, 4], [9, 7], [5, 10]]) P(x, y, 1, 1, '#ffe070'); P(2, 11, 10, 2, '#8ab4e8'); if (f < 3) P(11, 1 - f, 2, 1, '#ffffff'); },
+  look: L => cosL({ shirt: '#8ab4e8', shirt2: '#6a94c8', sleeve: '#8ab4e8', sleeve2: '#6a94c8', wristCuff: '#ffffff', thigh: '#8ab4e8', thigh2: '#6a94c8', shin: '#8ab4e8', shin2: '#6a94c8', sho: '#f4d0e0', sho2: '#d8b0c4', sole: '#f4d0e0',
+    cMid: H => { for (const [x, y] of [[-2.4, -20], [2, -18], [-1, -15], [2.6, -13.6], [-2.2, -9], [1.8, -6]]) H.px(x, y, '#ffe070'); H.r(-3.8, -13.4, 7.6, 0.8, '#ffffff'); for (const y of [-20, -17, -14]) H.px(0.4, y, '#ffffff'); },
+    cFace: H => { const ph = CPH(); if (ph < 3) { H.px(5 + ph, -32 - ph * 1.6, '#ffffff'); H.px(6 + ph, -32 - ph * 1.6, '#ffffff'); H.px(5 + ph, -31 - ph * 1.6, '#ffffff'); H.px(6 + ph, -30 - ph * 1.6, '#ffffff'); } } }),
+  mech: { tick(p, g, S) { const still = p.onGround && Math.abs(p.vx) < 0.15 && !(p.attackT > 0); S.still = still ? (S.still || 0) + 1 : 0; if (still && S.still % 30 === 15) g.popText('z', p.cx + 6, p.y - 4, '#ffffff', 30, 0.6);
+    if (S.still >= 180) { S.still = 0; p.addGauge(8); g.popText('ซซซ… +8', p.cx, p.y - 10, '#8ab4e8', 40, 0.8); } } } });
+XC('angel', 'c_an2', 'สูทเทวดาขาว', 300, { head: 'featherpin', desc: 'สูทขาวทั้งตัวเนคไททอง ปกประดับขนนก ปีกขาวสะอาดเป็นพิเศษ ● ลอยกลางอากาศโปรยขนนกคมตกใส่ศัตรูข้างล่าง',
+  icon: (P, f) => { ICON_SHIRT(P, '#f4f4f8', '#d0d0dc'); P(6, 2, 2, 7, '#ffd040'); P(10, 1, 2, 4, '#f8f6f0'); P(3, 9 + (f % 2), 1, 3, '#ffffff'); },
+  look: L => cosL({ top: 'suit', jacket: '#f4f4f8', jacket2: '#d0d0dc', jacket3: '#ffffff', shirt: '#f4f0e0', shirt2: '#d8d4c4', sleeve: '#f4f4f8', sleeve2: '#d0d0dc', thigh: '#f4f4f8', thigh2: '#d0d0dc', shin: '#f4f4f8', shin2: '#d0d0dc', sho: '#e8e8e8', sho2: '#c8c8c8', tie: '#ffd040',
+    cMid: H => { H.l(-2.6, -21.4, -3.4, -18.6, '#f8f6f0'); H.px(-3.6, -18.2, '#ffffff'); } }),
+  mech: { tick(p, g, S) { if (p.onGround || S.t % 14) return; CX.shot(g, p, { x: p.cx + rand(-6, 6), y: p.y + p.h, vx: rand(-0.4, 0.4), vy: 2.6, life: 40, dmg: 1, pierce: false, box: [6, 8], draw: XSHOT.feather }); } } });
+XC('angel', 'c_an3', 'ชุดนักร้องประสานเสียง', 460, { head: 'choircap', desc: 'ของตำนาน! เสื้อคลุมยาวแดงเลือดหมูถึงข้อเท้า ปกขาวระบาย หมวกนักร้องพู่ทอง ● ทุก 3 การโจมตีร้องโน้ตเพลงลอยไปข้างหน้า ศัตรูที่ได้ยินเคลิ้มหลับ (มึน)',
+  icon: (P, f) => { P(4, 2, 6, 3, '#7a1a2a'); P(3, 5, 8, 4, '#7a1a2a'); P(2, 9, 10, 4, '#7a1a2a'); P(4, 2, 6, 2, '#ffffff'); P(11, 1 + f % 2, 1, 4, '#ffd040'); P(10, 4 + f % 2, 2, 1, '#ffd040'); },
+  look: L => cosL({ shirt: '#7a1a2a', shirt2: '#5a0e1e', sleeve: '#7a1a2a', sleeve2: '#5a0e1e', wristCuff: '#ffffff', thigh: '#7a1a2a', thigh2: '#5a0e1e', shin: '#7a1a2a', shin2: '#5a0e1e', sho: '#1a1a20', sho2: '#101014',
+    cMid: H => { const ph = CPH(); H.p([[-3.8, -13.4], [3.8, -13.4], [5, -1], [-5, -1]], '#7a1a2a'); H.p([[-3.8, -13.4], [-2.2, -13.4], [-3, -1], [-5, -1]], '#5a0e1e'); for (let i = 0; i < 5; i++) H.e(-3 + i * 1.6, -21.4, 1, 0.8, '#ffffff'); H.l(-4.8, -1.4, 4.8, -1.4, '#ffd040');
+      if (ph < 3) { H.px(5.6, -26 - ph * 1.6, '#ffd040'); H.px(5.6, -27 - ph * 1.6, '#ffd040'); H.px(6.6, -27 - ph * 1.6, '#ffd040'); } } }),
+  mech: { attack(p, g, S, fx, fy, d) { if (S.an % 3) return; CX.shot(g, p, { x: fx, y: fy - 6, vx: d * 2.2, life: 46, dmg: 0, box: [12, 12], draw: XSHOT.note, onHit: (gg, s) => { for (const e of CX.near(gg, s.x, s.y, 20)) CX.stun(e, 60, 'sleep'); } }); g.popText('♪ ลา~ ♪', fx, fy - 12, '#ffd040', 26, 0.7); AU.sfx('heart'); } } });
+XC('angel', 'c_an4', 'ชุดเทวดาเพลิง', 0, { ss: true, head: 'flamehalo', desc: 'ซีเครท! โค้ทยาวสีส้มแดงลายเปลวไฟทอง เชิ้ตดำ ปีกปลายลุกไฟ วงแหวนเปลวไฟบนหัว ● พุ่งแล้วสะบัดปีกยิงขนนกไฟ 5 ดอกกระจายไปข้างหน้า',
+  icon: (P, f) => { ICON_SHIRT(P, '#c43a1a', '#8a2a10'); P(5, 3, 4, 9, '#1a1a20'); P(2, 6 + f % 2, 1, 4, '#ffd040'); P(11, 5 - f % 2, 1, 4, '#ffd040'); P(4, -1, 6, 1, '#ff8a1a'); },
+  look: L => cosL({ top: 'jacket', jacket: '#c43a1a', jacket2: '#8a2a10', jacket3: '#ffd040', shirt: '#1a1a20', shirt2: '#101014', sleeve: '#c43a1a', sleeve2: '#8a2a10', wristCuff: '#ffd040', thigh: '#2a1a1a', thigh2: '#1a1010', shin: '#2a1a1a', shin2: '#1a1010', sho: '#3a2a20', sho2: '#2a1a14',
+    cBack: H => { const ph = CPH(); H.p([[-3.8, -13], [-1.4, -13], [-2, -3.6], [-5.4, -3.2]], '#c43a1a'); for (let i = 0; i < 4; i++) { const x = -15 - i * 1.2, y = -26 + i * 4 + (ph % 2); H.px(x, y, (i + ph) % 2 ? '#ff8a1a' : '#ffd040'); H.px(x - 1, y - 1 - ((i + ph) % 3), '#ffe070'); } },
+    cMid: H => { const ph = CPH(); H.p([[2.4, -13], [4, -13], [4.8, -3.6], [3, -3.6]], '#c43a1a'); for (let i = 0; i < 3; i++) H.px(-3.4 + ((i + ph) % 3) * 0.4, -10 + i * 2.4, '#ffd040'); } }),
+  mech: { dash(p, g) { for (let i = -2; i <= 2; i++) CX.shot(g, p, { x: p.cx, y: p.cy, vx: p.face * 4.6, vy: i * 0.6, life: 26, dmg: 1, box: [8, 8], draw: XSHOT.feather, col: '#ff8a1a', col2: '#ffd040' }); AU.sfx('fwlaunch'); } } });
+// ---- weapons (transformed form; swordFn('angel')) ----
+Object.assign(WSTYLE, {
+  xfeatherspear: NWS({ grip: '#f4f0e0', gripL: 4, guard: '#ffd040', gw: 1.6, blade: '#e8ecf2', edge: '#ffffff', w: 1.2, tip: '#ffffff', taper: true, back: (H, g) => { for (const sd of [-1, 1]) for (let i = 0; i < 3; i++) { const [x, y] = g.at(0.05 + i * 0.05); H.l(x, y, x + g.nx * sd * (3 - i * 0.6) - g.ux * 2, y + g.ny * sd * (3 - i * 0.6) - g.uy * 2, '#f8f6f0'); } } }),
+  xlightsword: NWS({ grip: '#c8a020', guard: '#ffd040', gw: 2, pommel: '#ffffff', blade: '#fff4b0', edge: '#ffffff', w: 1.6, tip: '#ffffff' }),
+  xcloudtrident: (H, x0, y0, x1, y1) => { const g = WFX.geo(x0, y0, x1, y1), ph = WFX.ph; H.t([x0 - g.ux * 3, y0 - g.uy * 3], [x1 - g.ux * 3, y1 - g.uy * 3], 1, '#c8ccd4'); const cx = x1 - g.ux * 3, cy = y1 - g.uy * 3; H.l(cx - g.nx * 2.4, cy - g.ny * 2.4, cx + g.nx * 2.4, cy + g.ny * 2.4, '#c8ccd4');
+    for (const o of [-2.4, 0, 2.4]) { H.l(cx + g.nx * o, cy + g.ny * o, cx + g.nx * o + g.ux * 4, cy + g.ny * o + g.uy * 4, '#e8ecf2'); H.px(cx + g.nx * o + g.ux * 4, cy + g.ny * o + g.uy * 4, '#ffffff'); } for (let i = 0; i < 3; i++) H.e(x0 + g.dx * 0.35 + (i - 1) * 1.6, y0 + g.dy * 0.35 - 1 + (i % 2) * 0.6, 1.6, 1.2, '#e8f0ff'); if (ph % 2 === 0) H.px(cx + g.ux * 5, cy + g.uy * 5, '#ffe070'); },
+  xsilversword: NWS({ grip: '#2a3a6a', gripL: 3, guard: '#c8ccd4', gw: 2.6, pommel: '#9ad8ff', blade: '#d8dde4', edge: '#ffffff', w: 1.8, tip: '#ffffff', deco: (H, g) => { for (let i = 0; i < 3; i++) { const [x, y] = g.at(0.3 + i * 0.22); H.px(x, y, (i + g.ph) % 3 ? '#9ad8ff' : '#ffffff'); } for (const sd of [-1, 1]) H.l(g.x0 + g.nx * sd * 2.6, g.y0 + g.ny * sd * 2.6, g.x0 + g.nx * sd * 3.6 - g.ux * 1.6, g.y0 + g.ny * sd * 3.6 - g.uy * 1.6, '#f8f6f0'); } }),
+  uhalobow: (H, x0, y0, x1, y1) => { const g = WFX.geo(x0, y0, x1, y1), ph = WFX.ph, cx = x0 + g.dx * 0.5, cy = y0 + g.dy * 0.5; let px = x0 + g.nx * 0, py = y0;
+    for (let i = 1; i <= 8; i++) { const k = i / 8, o = Math.sin(k * Math.PI) * 4.2, x = x0 + g.dx * k + g.nx * o, y = y0 + g.dy * k + g.ny * o; H.l(px, py, x, y, i % 2 ? '#ffd040' : '#fff4b0'); px = x; py = y; } H.l(x0, y0, x1, y1, '#ffffffa0');
+    H.e(cx + g.nx * 4.6, cy + g.ny * 4.6, 2, 1.2, '#ffd040'); for (let i = 0; i < 6; i++) { const a = ph * 0.52 + i * 1.047; H.px(cx + Math.cos(a) * 6, cy + Math.sin(a) * 3.4, `hsl(${(i * 60 + ph * 90) % 360},100%,74%)`); } H.l(cx - g.ux * 3, cy - g.uy * 3, cx + g.ux * 6, cy + g.uy * 6, '#fff4b0'); },
+});
+Object.assign(WFX.BY, {
+  xfeatherspear: (H, g) => { WFX.glint(H, g, '#ffffff'); WFX.motes(H, g, '#f8f6f0'); },
+  xlightsword: (H, g) => { WFX.glow(H, g, '#ffe070'); WFX.motes(H, g, '#fff4b0'); },
+  xcloudtrident: (H, g) => { WFX.bolt(H, g, '#ffe070'); WFX.rain(H, g, '#9ad8ff'); },
+  xsilversword: (H, g) => { WFX.glow(H, g, '#9ad8ff'); WFX.frost(H, g, '#c8e8ff'); WFX.motes(H, g, '#ffffff'); },
+  uhalobow: (H, g) => { WFX.glow(H, g, '#ffe070'); WFX.star(H, g, '#fff4b0'); WFX.motes(H, g, '#ffd040'); WFX.prism(H, g); },
+});
+XW('angel', 'w_an1', 'หอกขนนก', 190, { style: 'xfeatherspear', desc: 'หอกเงินโคนประดับขนนกขาว (เห็นในมือตอนร่างแปลง) ● ทุก 3 ครั้งยิงขนนกคมพุ่งไปข้างหน้า',
+  sig: { attack(p, g, S, fx, fy, d) { if (S.n % 3) return; CX.shot(g, p, { x: fx, y: fy, vx: d * 5, life: 30, dmg: 1, pierce: false, box: [8, 6], draw: XSHOT.feather }); AU.sfx('dash'); } } });
+XW('angel', 'w_an2', 'ดาบแสงสั้น', 320, { style: 'xlightsword', desc: 'ดาบสั้นเรืองแสงทอง (ร่างแปลง) ● ตีโดนครบ 8 ครั้ง ดูดอายุขัย ฟื้น HP +1',
+  sig: { hit(p, g, x, y, t, S) { g.particle(x, y, (p.cx - x) * 0.06, (p.cy - y) * 0.06, 16, '#ffe070', 1, 0); if (S.h % 8) return; CX.heal(p, g, 1, 'ดูดอายุขัย +1', '#ffe070'); } } });
+XW('angel', 'w_an3', 'ตรีศูลเมฆ', 520, { style: 'xcloudtrident', desc: 'ของตำนาน! ตรีศูลเงินพันเมฆฝน ประกายสายฟ้า (ร่างแปลง) ● ทุก 4 ครั้งเรียกฟ้าผ่าลงศัตรูที่ใกล้ที่สุด ดาเมจ 3',
+  sig: { attack(p, g, S, fx, fy, d) { if (S.n % 4) return; const e = CX.nearest(g, p.cx, p.cy, 140, d), B = g.phase === 'boss' && g.boss && !g.boss.dying ? g.boss : null, T = e || B; const x = T ? T.x + T.w / 2 : p.cx + d * 50;
+    CX.shot(g, p, { x, y: FLOOR, vx: 0, life: 12, noHit: true, draw: XSHOT.lbolt }); if (T) CX.hitT(g, T, 3, x); CX.blast(g, p, x, FLOOR - 8, 12, 1, '#fff4b0'); g.flash = Math.max(g.flash || 0, 0.2); g.shake(4); AU.sfx('snipe'); } } });
+XW('angel', 'w_an4', 'ดาบสวรรค์สีเงิน', 0, { ss: true, style: 'xsilversword', desc: 'ซีเครท! ดาบยาวสีเงินปีกเล็กที่โกร่ง อัญมณีฟ้า (ร่างแปลง) ● ทุก 3 ครั้งฟันปล่อยลำแสงสวรรค์ยาวทะลุทุกอย่าง',
+  sig: { attack(p, g, S, fx, fy, d) { if (S.n % 3) return; CX.shot(g, p, { x: fx + d * 34, y: fy + 5, vx: 0, d, life: 20, dmg: 2, box: [64, 12], draw: XSHOT.beam }); g.popText('HEAVEN!', fx, fy - 12, '#9ad8ff', 28, 0.9); AU.sfx('spear'); } } });
+// ---- ULTRA ----
+XU('angel', 'u_an_cos', 'อาภรณ์เทวทูตรุ่งอรุณ', { head: 'dawnhalo', mv: 'DAWN SERAPH!!', desc: 'เสื้อคลุมยาวขาวทองถึงข้อเท้า สายคาดอกรุ้ง ปีกหกปีก (เพิ่มสองคู่ปลายรุ้ง) วงแหวนรุ่งอรุณ ● อยู่กลางอากาศ/ร่อนสะสมแสง ครบ 5 วิฟื้น HP +1 · โปรยขนนกรุ้ง · ออร่ารุ่งอรุณเต็มตัว',
+  icon: (P, f) => { P(4, 2, 6, 3, '#f8f4e8'); P(3, 5, 8, 4, '#f8f4e8'); P(2, 9, 10, 4, '#f8f4e8'); P(5, 4, 4, 1, '#ffd040'); for (let i = 0; i < 3; i++) { P(0, 2 + i * 3, 2, 2, `hsl(${(i * 120 + f * 90) % 360},100%,74%)`); P(12, 2 + i * 3, 2, 2, `hsl(${(i * 120 + f * 90 + 60) % 360},100%,74%)`); } P(4, -1, 6, 1, '#ffd040'); },
+  look: L => cosL({ shirt: '#f8f4e8', shirt2: '#d8d0bc', sleeve: '#f8f4e8', sleeve2: '#d8d0bc', wristCuff: '#ffd040', thigh: '#f8f4e8', thigh2: '#d8d0bc', shin: '#f8f4e8', shin2: '#d8d0bc', sho: '#ffd040', sho2: '#c8a020',
+    cBack: H => { const ph = CPH(), fl = [0, -1, -2, -1][ph]; for (const [y0, L1, s] of [[-26, 12, 0], [-14, 10, 1]]) { H.p([[-2, y0 + 4], [-2 - L1, y0 - 3 + fl], [-4 - L1, y0 + 3 + fl], [-3, y0 + 8]], '#f8f6f0'); for (let i = 0; i < 3; i++) H.px(-4 - L1 + i * 2, y0 + 2 + fl + i, `hsl(${(i * 120 + s * 60 + ph * 90) % 360},100%,74%)`); } },
+    cMid: H => { const ph = CPH(); H.p([[-3.8, -13.6], [3.8, -13.6], [5.6, -0.8], [-5.6, -0.8]], '#f8f4e8'); H.p([[-3.8, -13.6], [-2, -13.6], [-3, -0.8], [-5.6, -0.8]], '#d8d0bc'); H.l(-5.4, -1.2, 5.4, -1.2, '#ffd040'); H.r(-3.8, -14.2, 7.6, 1.4, '#ffd040');
+      for (let i = 0; i < 6; i++) H.px(-3 + i * 1.3, -21 + i * 1.2, `hsl(${(i * 60 + ph * 90) % 360},100%,70%)`); H.l(0.4, -13, 0.4, -1.4, '#ffd040'); } }),
+  mech: { tick(p, g, S) { if (!p.onGround) { S.air = (S.air || 0) + 1; if (g.t % 8 === 0) g.particle(p.cx + rand(-10, 10), p.cy, rand(-0.3, 0.3), 0.6, 30, `hsl(${(g.t * 9) % 360},100%,76%)`, 1, 0); if (S.air >= 300) { S.air = 0; CX.heal(p, g, 1, 'แสงรุ่งอรุณ +1', '#fff4b0'); } } },
+    transform(p, g) { UMECH.ring(g, p.cx, p.cy, ['#ffd040', '#fff4b0', '#ff9ad0', '#9ad8ff'], 44, 26); g.popText('…ขี้เกียจจัง แต่จะไม่ตาย', p.cx, p.y - 12, '#fff4b0', 60, 0.9); } } });
+XU2('angel', 'u2_angel', 'คันธนูรัศมี', { style: 'uhalobow' }, 'HALO ARROWS!!', 'คันธนูทองโค้งเป็นวงแหวนรัศมี สายธนูแสง (มือร่างแปลง; ร่างปกติยิงจากวงแหวน) ● ทุกการโจมตียิงลูกศรแสง 3 ดอก · ทุก 3 ครั้งฝนลูกศรแสง 8 ดอกจากฟ้า');
+CX.U2.u2_angel = (p, g, w, big, fx, fy, d) => {
+  for (let i = -1; i <= 1; i++) CX.shot(g, p, { x: fx, y: fy, vx: d * 6, vy: i * 0.5, life: 28, dmg: 1, box: [8, 6], draw: XSHOT.larrow });
+  if (big) for (let i = 0; i < 8; i++) CX.shot(g, p, { x: p.cx + d * (18 + i * 11), y: FLOOR - 110, vx: d * 0.6, vy: 7, delay: i * 2, life: 20, dmg: 2, box: [6, 12], draw: XSHOT.larrow, tick: (gg, s) => { if (s.y >= FLOOR - 2 && !s.done) { s.done = true; s.life = 3; for (let k = 0; k < 5; k++) gg.particle(s.x, FLOOR - 2, rand(-1.5, 1.5), -rand(0.5, 2), 14, k % 2 ? '#fff4b0' : '#ffd040', 1, 0.1); } } });
+  AU.sfx('dash'); if (big) { AU.sfx('spear'); g.flash = Math.max(g.flash || 0, 0.18); } };
+ULINES.u2_angel = { big: ['HALO ARROWS!! …ขี้เกียจเล็งเลยยิงหมดเลย', 'ฝนลูกศร… จบเร็วๆ จะได้กลับไปนอน', 'แสงรัศมี… ไปเลย'], cut: ['…ขี้เกียจจัง แต่จะไม่ตาย', 'อายุขัยของพวกแก… ฉันรับไว้นะ'], equip: ['คันธนูรัศมี… ยิงไกลๆ ไม่ต้องเดินเยอะ ดีจัง'], first: ['…ขี้เกียจจัง แต่จะไม่ตาย'] };
+ULINES.u_an_cos = { cut: ['…ขี้เกียจจัง แต่จะไม่ตาย', 'ปีกหกปีก… หนักนิดหน่อย'], equip: ['ชุดนี้สวยดี… ใส่แล้วนอนต่อได้ไหม'], first: ['รุ่งอรุณแล้ว… ง่วงจัง'] };
+ULINES.u_angel = { big: ['HEAVEN SPEARS!! …ตกลงมาเอง'], cut: ['หอกจากอายุขัย… ใช้ซะ'], first: ['หอกเทวทูต… ไม่ต้องออกแรงเยอะ'] };
+Object.assign(SHOP_ITEM_LINES, { c_an1: 'ชุดนอน… ขอนอนตรงนี้เลยได้ไหม', c_an2: 'สูทขาว… เหมือนเทวดาจริงๆ ไหม', c_an3: 'ชุดนักร้อง… ร้องเพลงกล่อมตัวเองหลับ', c_an4: 'ปีกไฟ… ร้อน แต่เท่',
+  w_an1: 'หอกขนนก… เบาดี ชอบ', w_an2: 'ดาบแสง… ดูดอายุขัยได้นิดหน่อย', w_an3: 'ตรีศูลเมฆ… ฝนตกตามมาด้วย', w_an4: 'ดาบเงิน… สวยเกินจะใช้', u_an_cos: ULINES.u_an_cos.equip[0], u2_angel: ULINES.u2_angel.equip[0] });
+
 // ---------- Physics body movement against the tilemap ----------
 function moveBody(b, lvl, breaker = null) {
   b.hitWall = 0;
@@ -8618,7 +8955,7 @@ function drawLogo(ctx, t, y0) {
   }
 }
 
-const GAME_VER = '1.45.0'; // shown on the title screen so players can check which version they run
+const GAME_VER = '1.46.0'; // shown on the title screen so players can check which version they run
 // ---------- Game state, world simulation & rendering ----------
 const low = mkCanvas(W, H), lctx = low.getContext('2d');
 const darkC = mkCanvas(W, H), dctx = darkC.getContext('2d');
