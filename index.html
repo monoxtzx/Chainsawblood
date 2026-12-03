@@ -6262,6 +6262,49 @@ ULINES.u2_pup = { big: ['วูฟ!! วูฟวูฟ!!! (METEOR ORBIT!!)', '�
 ULINES.u_pp_cos = { cut: ['วูฟ!! (บูสเตอร์เต็มกำลัง!)', 'วูฟวูฟ! (บินได้แล้ว!)'], equip: ['วูฟ~ (เกราะเท่มาก หางกระดิก)'], first: ['วูฟ! (เครื่องยนต์พร้อม!)'] };
 ULINES.u_pup = { big: ['วูฟฟฟ!! (HELL ENGINE!!)'], cut: ['วูฟ!! (หัวใจเครื่องยนต์ลุกเป็นไฟ!)'], first: ['วูฟ! (ร้อนจัง!)'] };
 Object.assign(SHOP_ITEM_LINES, { c_pp1: 'วูฟ! (ฮีโร่ตัวจิ๋ว!)', c_pp2: 'วูฟ~ (ไม่เปียกแล้ว)', c_pp3: 'วูฟวูฟ! (บินได้!)', c_pp4: 'วูฟ! (ซามูไรหมา!)', w_pp1: 'วูฟ! (เงาวับ)', w_pp2: 'วูฟ… (เย็นจัง)', w_pp3: 'วูฟ!! (ขนตั้งหมดเลย)', w_pp4: 'วูฟฟฟ! (กระดูก!!)', u_pp_cos: ULINES.u_pp_cos.equip[0], u2_pup: ULINES.u2_pup.equip[0] });
+// ---------------------------------------------------------------- devil-form spectacle for the new ULTRA items
+// effects only (anchored drawn objects + particles) around the existing devil sprite:
+//  u_pp_cos  -> twin jet boosters on the back, afterburner trail, sonic ring on dash, hover in devil form too
+//  u2_pup    -> 3 flaming saws orbiting the body (they cut what they touch); devil big move = 8 saws + meteor rain
+//  both      -> OVERDRIVE: bigger gold-red saws + flame aura
+Object.assign(XSHOT, {
+  jet(c, x, y, s) { const d = s.d || 1, L = s.L || 6; for (const oy of [-5, 3]) { R(c, x - (d > 0 ? 4 : 0), y + oy - 3, 4, 6, '#55555f'); R(c, x - (d > 0 ? 4 : 0), y + oy - 3, 4, 1, '#8d8d98'); R(c, x - (d > 0 ? 4 : 0), y + oy + 2, 4, 1, '#c41a1a');
+      const fl = L + ((s.t + (oy > 0 ? 2 : 0)) % 4); for (let i = 0; i < fl; i++) { const w = Math.max(1, 5 - i * 0.25); R(c, x - d * (3 + i) - (d > 0 ? 1 : 0), y + oy - w / 2, 1, w, i < 2 ? '#fff4b0' : i < 4 ? '#ffd040' : i < 7 ? '#ff8a1a' : '#c41a1a'); } } },
+  osaw(c, x, y, s) { const big = s.big, r = big ? 5.5 : 4; for (let i = 1; i < 4; i++) R(c, x - (s.vx0 || 0) * i * 2 - 1, y - (s.vy0 || 0) * i * 2 - 1, 2, 2, i < 2 ? '#ffd040' : '#ff5a1a');
+    XSHOT.sawdisc(c, x, y, Object.assign({}, s, { r, col: big ? '#ffb020' : '#c41a1a', col2: big ? '#c41a1a' : '#ffd040', col3: big ? '#fff4b0' : '#ff8a1a' })); },
+});
+const PUPDEV = {
+  has(p) { const cs = CX.ucOf(p), w = UMECH.of(p); return { jet: !!(cs && cs.id === 'u_pp_cos'), orb: !!(w && w.id === 'u2_pup') }; },
+  live(s) { return s && s.life > 1 && !s.dead; },
+  tick(p, g) { if (!p || !p.ch || p.ch.id !== 'pup') return; const H = this.has(p), on = p.devil && !p.dead, F = p.ppFx || (p.ppFx = { orbit: [], jet: null, was: false });
+    const both = H.jet && H.orb;
+    if (on && !F.was) { F.was = true; if (H.jet || H.orb) { UMECH.ring(g, p.cx, p.cy, both ? ['#ffd040', '#ff3a1a', '#ffffff', '#ff8a1a'] : H.jet ? ['#c8ccd4', '#ff8a1a', '#ffd040'] : ['#c41a1a', '#ffd040', '#ff8a1a'], 60, 30); g.shake(10); g.flash = Math.max(g.flash || 0, 0.3); AU.sfx('revfull');
+      g.popText(both ? 'HELL ENGINE OVERDRIVE!!' : H.jet ? 'BOOSTER IGNITION!!' : 'ORBIT SAWS!!', p.cx, p.y - 18, both ? '#ffd040' : '#ff8a1a', 70, 1.3); } }
+    if (!on) { F.was = false; for (const s of F.orbit) if (s) s.life = 1; F.orbit = []; if (F.jet) F.jet.life = 1; F.jet = null; return; }
+    // jet boosters
+    if (H.jet) { const moving = Math.abs(p.vx) > 1 || p.dashT > 0;
+      if (!this.live(F.jet)) F.jet = (CX.shot(g, p, { x: p.cx, y: p.cy, vx: 0, life: 99999, noHit: true, d: p.face, draw: XSHOT.jet, tick: (gg, s) => { s.life = 99999; s.d = p.face; s.x = p.cx - p.face * 12; s.y = p.cy - 6; s.L = p.dashT > 0 ? 22 : moving ? 14 : 8; } }), g.pshots ? g.pshots[g.pshots.length - 1] : null);
+      if (moving && g.t % 2 === 0) for (const oy of [-11, -3]) g.particle(p.cx - p.face * 20, p.cy + oy, -p.face * rand(1, 2.4), rand(-0.3, 0.3), 14, g.t % 4 ? '#ff8a1a' : '#ffd040', 2, 0);
+      if (p.dashT > 0 && !F.dashing) { F.dashing = true; UMECH.ring(g, p.cx - p.face * 10, p.cy, ['#ffffff', '#c8e8ff', '#ff8a1a'], 34, 18); AU.sfx('sonic'); g.shake(5); } if (!(p.dashT > 0)) F.dashing = false;
+      if (!p.onGround && p.vy > 1.4) { p.vy = Math.min(p.vy, 1.6); if (g.t % 2 === 0) g.particle(p.cx - p.face * 12, p.cy + 6, -p.face * 0.3, 2, 12, '#ffd040', 2, 0); } }
+    else if (F.jet) { F.jet.life = 1; F.jet = null; }
+    // orbiting saws
+    if (H.orb) { F.orbit = F.orbit.filter(s => this.live(s)); const want = 3;
+      while (F.orbit.length < want) { const i = F.orbit.length; CX.shot(g, p, { x: p.cx, y: p.cy, vx: 0, life: 99999, dmg: both ? 2 : 1, box: [both ? 12 : 9, both ? 12 : 9], big: both, draw: XSHOT.osaw,
+          tick: (gg, s) => { s.life = 99999; s.big = PUPDEV.has(p).jet; s.dmg = s.big ? 2 : 1; const a = gg.t * 0.09 + i * 2.094, r = 26, nx = p.cx + Math.cos(a) * r, ny = p.cy - 4 + Math.sin(a) * r * 0.6; s.vx0 = nx - s.x; s.vy0 = ny - s.y; s.x = nx; s.y = ny; s.vx = 0; s.vy = 0; if (s.t % 24 === 0 && s.hit) s.hit.clear(); } });
+        F.orbit.push(g.pshots ? g.pshots[g.pshots.length - 1] : null); if (!g.pshots) break; } }
+    else { for (const s of F.orbit) if (s) s.life = 1; F.orbit = []; }
+    // overdrive aura
+    if (both) { if (g.t % 3 === 0) g.particle(p.cx + rand(-16, 16), p.y + p.h, 0, -rand(1, 2.4), 22, g.t % 2 ? '#ff5a1a' : '#ffd040', 2, 0); if (g.t % 6 === 0) { const a = g.t * 0.2; g.particle(p.cx + Math.cos(a) * 22, p.cy + Math.sin(a) * 18, 0, -0.6, 16, '#fff4b0', 1, 0); } }
+  },
+};
+{ const t0 = CX.tick; CX.tick = function (p, g) { t0.call(this, p, g); PUPDEV.tick(p, g); }; }
+// cosmetic hover is shared with the devil form now (the jet code above handles it), so the normal-form costume tick only covers the small form
+// devil-form big move: more saws + meteor rain
+{ const u0 = CX.U2.u2_pup; CX.U2.u2_pup = (p, g, w, big, fx, fy, d) => { u0(p, g, w, big, fx, fy, d); if (!p.devil) return;
+    CX.shot(g, p, { x: fx, y: fy, vx: d * 6, life: 30, dmg: 2, box: [12, 12], draw: XSHOT.osaw, big: true });
+    if (big) { for (let i = 0; i < 5; i++) CX.shot(g, p, { x: p.cx + d * (24 + i * 18) - d * 30, y: FLOOR - 120, vx: d * 1.2, vy: 6, delay: i * 4, life: 24, dmg: 2, box: [10, 10], draw: XSHOT.meteor, tick: (gg, s) => { if (s.y >= FLOOR - 4 && !s.done) { s.done = true; s.life = 2; CX.blast(gg, p, s.x, FLOOR - 4, 16, 2, '#ff5a1a'); gg.shake(3); } } });
+      g.popText('METEOR RAIN!!', p.cx, p.y - 26, '#ffd040', 50, 1.1); AU.sfx('bigexplode'); } }; }
 
 // ---------- Physics body movement against the tilemap ----------
 function moveBody(b, lvl, breaker = null) {
@@ -9220,7 +9263,7 @@ function drawLogo(ctx, t, y0) {
   }
 }
 
-const GAME_VER = '1.47.1'; // shown on the title screen so players can check which version they run
+const GAME_VER = '1.48.0'; // shown on the title screen so players can check which version they run
 // ---------- Game state, world simulation & rendering ----------
 const low = mkCanvas(W, H), lctx = low.getContext('2d');
 const darkC = mkCanvas(W, H), dctx = darkC.getContext('2d');
