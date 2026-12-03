@@ -1,6 +1,6 @@
 // offline support. The game page is network-first (online = always the newest version,
 // offline = the cached copy); icons and Google Fonts are cache-first.
-const CACHE = 'chainsaw-blood-1.47.0';
+const CACHE = 'chainsaw-blood-1.47.1';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 // cache: 'reload' skips the browser's HTTP cache so a new version never stores an old page
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => Promise.all(FILES.map(u => fetch(new Request(u, { cache: 'reload' })).then(r => { if (r.ok) return c.put(u, r); }))))); self.skipWaiting(); });
