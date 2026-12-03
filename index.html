@@ -6394,6 +6394,19 @@ const DFX = {
 // devil-form big move extras
 for (const cid of Object.keys(DFX)) { const C = DFX[cid]; if (!C || !C.u2 || !C.big) continue; const u0 = CX.U2[C.u2] || (() => {});
   CX.U2[C.u2] = (p, g, w, big, fx, fy, d, cols) => { u0(p, g, w, big, fx, fy, d, cols); if (!big || !(p.devil > 0)) return; const name = C.big(p, g, d); if (name) g.popText(name, p.cx, p.y - 28, C.cols[0], 50, 1.1); AU.sfx('bigexplode'); g.shake(6); }; }
+// ---------------------------------------------------------------- big move names never overlap
+// Large pop texts (scale >= 1: move names, OVERDRIVE titles...) that spawn close together are stacked upward one
+// line at a time, and the ones that would land on a speech bubble are lifted above that bubble first.
+DFX.patchText = () => { if (DFX.ptDone || typeof Session === 'undefined') return; DFX.ptDone = true; const pt0 = Session.prototype.popText;
+  Session.prototype.popText = function (s, x, y, color, life, scale) { const sc = scale == null ? 1 : scale; if (sc < 1 || y == null) return pt0.call(this, s, x, y, color, life, scale);
+    const LH = k => 6 * k * 1.3;
+    for (const P of this.players || [this.player]) { if (!P || P.dead) continue; if (Math.abs(P.cx - x) < 70 && y > P.y - 44 && y < P.y + 4) y = P.y - 44; }
+    for (let it = 0; it < 8; it++) { let moved = false;
+      for (const t of this.texts || []) { if ((t.scale || 1) < 1 || t.life < 8) continue; const need = (LH(sc) + LH(t.scale || 1)) / 2 + 1;
+        if (Math.abs(t.x - x) < 80 && Math.abs(t.y - y) < need) { y = t.y - need; moved = true; } }
+      if (!moved) break; }
+    return pt0.call(this, s, x, Math.max(this.camY + 14, y), color, life, scale); }; };
+{ const t1 = CX.tick; CX.tick = function (p, g) { DFX.patchText(); t1.call(this, p, g); }; }
 
 // ---------- Physics body movement against the tilemap ----------
 function moveBody(b, lvl, breaker = null) {
@@ -9352,7 +9365,7 @@ function drawLogo(ctx, t, y0) {
   }
 }
 
-const GAME_VER = '1.49.0'; // shown on the title screen so players can check which version they run
+const GAME_VER = '1.49.1'; // shown on the title screen so players can check which version they run
 // ---------- Game state, world simulation & rendering ----------
 const low = mkCanvas(W, H), lctx = low.getContext('2d');
 const darkC = mkCanvas(W, H), dctx = darkC.getContext('2d');
