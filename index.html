@@ -1584,6 +1584,27 @@ function zoneSpawnWave(g, z) {
   }
   AU.sfx('warn');
 }
+// keeps arena / mini-boss enemies inside the locked area, and rescues waves whose last enemies are out of reach
+function zoneKeep(g, z) {
+  const mine = g.enemies.filter(e => e.zoneTag && !e.dead);
+  const lo = z.x0 + 18, hi = z.x1 - 18;
+  for (const e of mine) {
+    if (e.x < lo) { e.x = lo; if (e.vx < 0) e.vx = 0; } if (e.x + e.w > hi) { e.x = hi - e.w; if (e.vx > 0) e.vx = 0; }
+    if (e.y < 4) { e.y = 4; if (e.vy < 0) e.vy = 0; } if (e.y > MAP_H * TS) { e.y = 40; e.vy = 0; }
+    if (e.baseY != null && e.baseY < 30) e.baseY = 40;
+  }
+  const hpSum = mine.reduce((a, e) => a + (e.hp || 0), 0) + mine.length * 1000;
+  if (hpSum !== z.lastHp) { z.lastHp = hpSum; z.stall = 0; return; }
+  if (!mine.length) { z.stall = 0; return; }
+  z.stall = (z.stall || 0) + 1;
+  const P = g.player;
+  if (z.stall === 60 * 12) { // nobody could hit them for 12 s: bring them down next to the players
+    for (const e of mine) { if (e === z.mb) continue; for (let j = 0; j < 8; j++) g.particle(e.x + e.w / 2, e.y + e.h / 2, rand(-2, 2), rand(-2, 1), 20, '#c8d8ff', 1, 0);
+      e.x = clamp(P.cx + rand(-50, 50), lo, hi - e.w); const gy = FLOOR; if (e.type === 'flyer') { e.y = gy - 50; e.baseY = gy - 50; } else { e.y = gy - e.h; e.vy = 0; } }
+    g.popText('ศัตรูถูกดึงลงมา!', P.cx, P.y - 20, '#c8d8ff', 70); AU.sfx('teleport');
+  }
+  if (z.stall >= 60 * 24) { for (const e of mine) if (e !== z.mb) e.kill(g, P.cx); z.stall = 0; } // last resort: never lock the player in
+}
 function zoneUpdate(g) {
   if (!g.zones || !g.zones.length) return;
   if (g.zoneBanner && ++g.zoneBanner.t > 110) g.zoneBanner = null;
@@ -1601,7 +1622,7 @@ function zoneUpdate(g) {
       }
     }
     if (z.st !== 'on') continue;
-    if (z.c0 != null) { g.camMin = z.x0; g.camMax = z.x1 - W; }
+    if (z.c0 != null) { g.camMin = z.x0; g.camMax = z.x1 - W; zoneKeep(g, z); }
     if (z.kind === 'arena') {
       const left = g.enemies.filter(e => e.zoneTag && !e.dead).length;
       if (!left && --z.wt <= 0) {
@@ -9397,7 +9418,7 @@ function drawLogo(ctx, t, y0) {
 }
 
 function fmtMult(m) { m = +m || 1; return Number.isInteger(m) ? String(m) : Math.round(m * 100) + '%'; }
-const GAME_VER = '1.49.3'; // shown on the title screen so players can check which version they run
+const GAME_VER = '1.49.4'; // shown on the title screen so players can check which version they run
 // ---------- Game state, world simulation & rendering ----------
 const low = mkCanvas(W, H), lctx = low.getContext('2d');
 const darkC = mkCanvas(W, H), dctx = darkC.getContext('2d');
