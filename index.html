@@ -1595,7 +1595,7 @@ function zoneUpdate(g) {
       if (z.kind === 'chase') { z.wx = z.x0 - 150; zoneBanner(g, 'วิ่ง!!', (CHASE_LOOK[g.lvl.theme.id] || {}).name || '', '#ffb030'); AU.sfx('roar'); g.shake(10); }
       else {
         zoneGates(g, z, T_GATE); g.shake(6); AU.sfx('stomp');
-        for (const q of g.players) if (!q.dead) q.x = clamp(q.x, z.x0 + 20, z.x1 - 30);
+        for (const q of g.players) if (!q.dead) { q.x = clamp(q.x, z.x0 + 20, z.x1 - 30); unstick(q, g.lvl); }
         if (z.kind === 'arena') { z.wave = 0; z.wt = 40; zoneBanner(g, 'อารีนา!', 'รอดให้ได้ 3 คลื่น'); }
         else { const gy = groundYAt(g, z.x0 + (z.x1 - z.x0) * 0.5) || FLOOR; z.mb = new MiniBoss(g, z.x0 + (z.x1 - z.x0) * 0.5, gy); z.mb.y = 10; z.mb.vy = 2; g.enemies.push(z.mb); zoneBanner(g, 'MINI BOSS', z.mb.name); AU.sfx('roar'); g.shake(12); }
       }
@@ -1620,7 +1620,7 @@ function zoneUpdate(g) {
       g.camMin = z.wx - 40;
       if (g.t % 6 === 0) g.shakeAmt = Math.max(g.shakeAmt, 1.5);
       if (g.t % 40 === 0) AU.sfx(g.lvl.theme.id === 'festival' ? 'explode' : 'stomp');
-      for (const q of g.players) if (!q.dead && q.x < z.wx) { q.hurt(g, 1, z.wx - 20); q.x = Math.max(q.x, z.wx + 6); q.vx = Math.max(q.vx, 3); }
+      for (const q of g.players) if (!q.dead && q.x < z.wx) { q.hurt(g, 1, z.wx - 20); if (!shiftX(q, Math.max(q.x, z.wx + 6), g.lvl)) { q.y -= 20; unstick(q, g.lvl); } q.vx = Math.max(q.vx, 3); }
       for (const e of g.enemies) if (!e.dead && e.active && e.x + e.w < z.wx) e.kill(g, z.wx - 20);
       if (g.lvl.theme.id === 'festival' && g.t % 12 === 0) g.boom(z.wx - rand(0, 30), rand(60, 160), randi(8, 16), RAINBOW[randi(0, RAINBOW.length - 1)]);
       if (lead > z.x1) { z.st = 'done'; g.zoneOn = null; g.camMin = null; zoneBanner(g, 'หนีพ้น!', '', '#ffd040'); g.addScore(800, P.cx, P.y - 20); AU.sfx('clear'); }
@@ -6409,7 +6409,36 @@ DFX.patchText = () => { if (DFX.ptDone || typeof Session === 'undefined') return
 { const t1 = CX.tick; CX.tick = function (p, g) { DFX.patchText(); t1.call(this, p, g); }; }
 
 // ---------- Physics body movement against the tilemap ----------
-function moveBody(b, lvl, breaker = null) {
+function moveBody(b, lvl, breaker = null) { // sub-steps fast falls/rises so a body can never skip through a tile row
+  const n = Math.ceil(Math.abs(b.vy || 0) / 10);
+  if (n <= 1) return moveBody1(b, lvl, breaker);
+  const vy = b.vy; let vx = b.vx, hw = 0;
+  for (let i = 0; i < n; i++) { b.vx = i === 0 ? vx : 0; b.vy = vy / n; moveBody1(b, lvl, breaker); if (i === 0) { vx = b.vx; hw = b.hitWall; } if (b.vy === 0) break; }
+  b.vx = vx; b.hitWall = hw; if (b.vy !== 0) b.vy = vy;
+}
+// true when the body (shrunk 1px) overlaps a solid tile at (x, y)
+function bodyInSolid(b, lvl, x, y) {
+  const tx0 = Math.floor((x + 1) / TS), tx1 = Math.floor((x + b.w - 1) / TS), ty0 = Math.floor((y + 1) / TS), ty1 = Math.floor((y + b.h - 1) / TS);
+  for (let ty = Math.max(0, ty0); ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) if (isSolid(lvl.get(tx, ty))) return true;
+  return false;
+}
+// pushes a body that ended up inside tiles (forced moves, teleports, spawns) out to the nearest free spot
+function unstick(b, lvl) {
+  if (!lvl || !bodyInSolid(b, lvl, b.x, b.y)) return false;
+  const row = Math.floor((b.y + b.h) / TS);
+  for (let k = 0; k <= 3; k++) { const ny = (row - k) * TS - b.h; if (ny <= b.y + 0.01 && !bodyInSolid(b, lvl, b.x, ny)) { b.y = ny; if (b.vy > 0) b.vy = 0; return true; } }
+  for (let d = 2; d <= 48; d += 2) for (const sgn of [1, -1]) { const nx = b.x + sgn * d; if (nx >= 0 && !bodyInSolid(b, lvl, nx, b.y)) { b.x = nx; return true; } }
+  for (let d = 2; d <= 48; d += 2) for (const sgn of [1, -1]) { const nx = b.x + sgn * d; for (let k = 1; k <= 3; k++) { const ny = (row - k) * TS - b.h; if (nx >= 0 && !bodyInSolid(b, lvl, nx, ny)) { b.x = nx; b.y = ny; b.vy = 0; return true; } } }
+  if (b.safe && !bodyInSolid(b, lvl, b.safe.x, b.safe.y)) { b.x = b.safe.x; b.y = b.safe.y; b.vx = b.vy = 0; return true; }
+  return false;
+}
+// horizontal forced move that stops flush against walls instead of entering them
+function shiftX(b, nx, lvl) {
+  const step = nx > b.x ? 2 : -2;
+  while (Math.abs(nx - b.x) > 0.01) { const tx = Math.abs(nx - b.x) < 2 ? nx : b.x + step; if (bodyInSolid(b, lvl, tx, b.y)) return false; b.x = tx; }
+  return true;
+}
+function moveBody1(b, lvl, breaker = null) {
   b.hitWall = 0;
   if (b.vx) {
     b.x += b.vx;
@@ -6472,7 +6501,7 @@ class Player {
     if (this.devil && this.ch.dodge && g.t - (this.lastDodge || -999) > this.ch.dodge) { // auto-dodge (future sight / survival instinct)
       this.lastDodge = g.t; this.inv = 30;
       g.afterimages.push({ x: this.x, y: this.y, face: this.face, devil: true, life: 14 });
-      this.x += (this.cx < fromX ? -1 : 1) * 22; this.x = Math.max(0, this.x); AU.sfx('teleport');
+      shiftX(this, Math.max(0, this.x + (this.cx < fromX ? -1 : 1) * 22), g.lvl); AU.sfx('teleport');
       g.popText('หลบ!', this.cx, this.y - 8, '#ffe070', 40); return false;
     }
     this.hp -= dmg; this.inv = 75; g.deaths += 0; g.hitsTaken++; this.hurtT = 22; g.hurtFlash = 1; g.popText('-' + dmg, this.cx, this.y - 6, '#ff5050', 40, 1.1); if (g.combo) g.combo = 0;
@@ -6509,6 +6538,7 @@ class Player {
   addGauge(n) { if (!this.devil) this.gauge = Math.min(100, this.gauge + n); }
   update(g) {
     const lvl = g.lvl, I = this.input || IN;
+    unstick(this, lvl);
     if (this.dead) { // fall over and bleed out
       this.dead++; this.vx *= 0.9; this.vy = Math.min(5, this.vy + 0.25); moveBody(this, g.lvl);
       if (this.onGround && !this.pooled) { this.pooled = true; g.shake(6); AU.sfx('stomp'); }
@@ -6637,6 +6667,7 @@ class Player {
       return false;
     } : null;
     moveBody(this, lvl, breaker);
+    unstick(this, lvl);
     if (this.diving && this.onGround) this.diveLand(g);
     if (this.x < 0) this.x = 0;
     if (g.arenaLock) this.x = clamp(this.x, g.lvl.arenaX, g.lvl.arenaX + W - this.w);
@@ -9366,7 +9397,7 @@ function drawLogo(ctx, t, y0) {
 }
 
 function fmtMult(m) { m = +m || 1; return Number.isInteger(m) ? String(m) : Math.round(m * 100) + '%'; }
-const GAME_VER = '1.49.2'; // shown on the title screen so players can check which version they run
+const GAME_VER = '1.49.3'; // shown on the title screen so players can check which version they run
 // ---------- Game state, world simulation & rendering ----------
 const low = mkCanvas(W, H), lctx = low.getContext('2d');
 const darkC = mkCanvas(W, H), dctx = darkC.getContext('2d');
@@ -9591,7 +9622,7 @@ class Session {
     if (this.arenaLock) this.camX += (this.lvl.arenaX - this.camX) * 0.1;
     else { let tx = clamp(fx - W * (this.players.length > 1 ? 0.5 : 0.42) + (this.players.length > 1 ? 0 : P.face * 16 + clamp(P.vx * 8, -24, 24)), 0, this.lvl.width - W); if (this.camMax != null) tx = Math.min(tx, this.camMax); if (this.camMin != null) tx = Math.max(tx, this.camMin); this.camX += (tx - this.camX) * 0.12; }
     { const top = Math.min(...this.players.filter(q => !q.dead).map(q => q.y), P.y), ty = clamp(top - 50, 0, TS * MAP_H - H); this.camY += (ty - this.camY) * 0.08; }
-    if (this.players.length > 1) for (const q of this.players) if (!q.dead) q.x = clamp(q.x, this.camX + 2, this.camX + W - q.w - 2);
+    if (this.players.length > 1) for (const q of this.players) if (!q.dead) { const nx = clamp(q.x, this.camX + 2, this.camX + W - q.w - 2); if (nx !== q.x) { q.x = nx; unstick(q, this.lvl); } }
     if (this.players.length > 1 && !this.arenaLock && !this.cut) { // co-op catch-up: a partner stuck at the left edge while someone waits at the right edge warps forward
       const live = this.players.filter(q => !q.dead), lead = live.reduce((m, q) => (!m || q.x > m.x ? q : m), null);
       for (const q of live) { const pinned = lead && q !== lead && q.x <= this.camX + 4 && lead.x >= this.camX + W - lead.w - 6; q.behindT = pinned ? (q.behindT || 0) + 1 : 0;
